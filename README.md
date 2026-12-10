@@ -18,6 +18,24 @@ Work in progress. Planned for the first version:
 Not published yet. Once released, install it in Foundry from the manifest URL:
 `https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json`.
 
+## Development
+
+```
+npm ci
+npm run build      # the module, in dist/
+npm run typecheck
+npm run lint
+npm test           # Vitest, also in CI
+```
+
+End-to-end tests (Playwright) run on the maintainer's machine only: they need a licensed Foundry VTT instance from the
+`foundry-atelier` workshop and download the official Stormlight modules. They are not run in CI.
+
+```
+npm run test:e2e                                        # GM and player gestures on a fresh instance
+MANIFEST_URL=<module.json of a release> npm run test:release   # install a published release by its manifest URL
+```
+
 ## License
 
 MIT. This module does not include any content, image or font of the Cosmere RPG books: the images it uses are those

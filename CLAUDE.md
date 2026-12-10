@@ -42,6 +42,28 @@ npm test
 - Système `cosmere-rpg` 2.1.0 minimum (installation de l'humain) ; vérifier dans les clones de l'atelier que ce qu'on
   utilise existe en 2.1.0 et en 3.1.2.
 
+### Banc e2e (Playwright, sur le poste seulement)
+
+```
+npm run test:e2e                                   # construit, puis joue tests/e2e/ sur une instance neuve
+$env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:release
+```
+
+- Licence de Foundry et modules payants : les e2e ne tournent **pas en CI**. Les rejouer sur `main` à jour avant chaque
+  pré-release, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
+- `tests/e2e/global-setup.ts` : instance de l'atelier neuve nommée `cjs-e2e-<empreinte du worktree>` (scripts extraits
+  d'`origin/main`), `dist/` lié, modules officiels Stormlight du registre **téléchargés depuis la source**
+  (`premium.ts`), tous actifs sauf Advanced Adversaries (essai de la liste), utilisateurs `Gamemaster` et `Joueur e2e`
+  sans mot de passe. Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>` rejoue sur
+  lui sans refaire l'instance (mise au point seulement : le banc de référence part d'une instance neuve).
+- Sessions MJ et joueur séparées (`fixtures.ts`), 1600 × 900, erreurs de console du module comptées à chaque essai.
+- Gestes réels : barre latérale → journal → menu ⋮ → « Style » → dialogue (`journal.ts`). Le contenu officiel est
+  retrouvé par critères (paquet, type, premier identifiant) : aucun nom ni texte sous licence dans le dépôt, ni capture
+  (les images de l'essai `sl-ra` restent dans `test-results/`, ignoré).
+- `test:release` : instance `…-release` sans module lié, installation par l'URL du manifeste dans `/setup`, version
+  vérifiée, puis un style posé dans le monde.
+- Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
+
 ### Contenu sous licence
 
 Ce dépôt est public et MIT. Rien des livres ni des modules officiels n'y entre : ni texte, ni image, ni police, ni CSS
