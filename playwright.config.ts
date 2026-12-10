@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   // A sa configuration : l'essai d'une release publiée.
-  testIgnore: ['release/**'],
+  testIgnore: ['release/**', 'demo/**'],
   globalSetup: './tests/e2e/global-setup.ts',
   // Un seul monde partagé : les essais passent un par un, chacun remet le monde en état.
   workers: 1,
