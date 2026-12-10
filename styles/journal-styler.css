@@ -1,1 +1,117 @@
 /* Styles du module. Préfixe des classes propres au module : `cjs-`. */
+
+/*
+ * Encart « à lire à voix haute » (`sl-ra`) : même rendu avec ou sans le premier paragraphe vide.
+ *
+ * La barre décorative est dessinée par `::before` au lieu de venir de ce paragraphe, masqué. Dimensions et mise en
+ * page reprises de `.mb-ra` des Starter Rules (`src/style/starter-rules/mb-journal.scss` de
+ * the-metalworks/cosmere-rpg, MIT, Copyright (c) 2025 The Metalworks).
+ *
+ * `.sl-ra.sl-ra` et `:nth-child(n)` passent devant les règles des modules officiels, quel que soit l'ordre de
+ * chargement. Un style ajouté au registre s'ajoute aux listes `:is()`.
+ */
+.sheet.journal-entry:is(.sljsr, .sljhb, .sljwg, .sljb9, .sljfs, .sljsw, .sljstw, .sljaa)
+  .journal-entry-page
+  .sl-ra.sl-ra {
+  position: relative;
+  display: flow-root;
+  width: auto;
+  height: auto;
+  padding: 0.5rem 0.5rem 0.5rem calc(22px + 0.5rem);
+  /* Le fond du texte, à droite de la colonne de la barre. */
+  background: linear-gradient(
+      var(--stormlight-journal-ra-background),
+      var(--stormlight-journal-ra-background)
+    )
+    right / calc(100% - 22px) 100% no-repeat;
+}
+
+.sheet.journal-entry:is(.sljsr, .sljhb, .sljwg, .sljb9, .sljfs, .sljsw, .sljstw, .sljaa)
+  .journal-entry-page
+  .sl-ra.sl-ra
+  p:nth-child(n) {
+  float: none;
+  width: auto;
+  min-height: 0;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  background: none;
+}
+
+.sheet.journal-entry:is(.sljsr, .sljhb, .sljwg, .sljb9, .sljfs, .sljsw, .sljstw, .sljaa)
+  .journal-entry-page
+  .sl-ra.sl-ra
+  > :last-child {
+  margin-bottom: 0;
+}
+
+.sheet.journal-entry:is(.sljsr, .sljhb, .sljwg, .sljb9, .sljfs, .sljsw, .sljstw, .sljaa)
+  .journal-entry-page
+  .sl-ra.sl-ra
+  > p:first-child:empty {
+  display: none;
+}
+
+/* Sans ornement du module (Starter Rules, Handbook, World Guide) : la barre est un trait. */
+.sheet.journal-entry:is(.sljsr, .sljhb, .sljwg, .sljb9, .sljfs, .sljsw, .sljstw, .sljaa)
+  .journal-entry-page
+  .sl-ra.sl-ra::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 8px;
+  width: 5px;
+  background: var(--stormlight-journal-ra-header);
+}
+
+/*
+ * Modules officiels : l'image du module installé, référencée sans copie. `sljhb` est la classe du Handbook et de
+ * Scenarios ; seul le second a l'image, et `body.cjs-scenarios` dit qu'il est actif.
+ */
+.sheet.journal-entry:is(.sljb9, .sljfs, .sljsw, .sljstw, .sljaa)
+  .journal-entry-page
+  .sl-ra.sl-ra::before,
+body.cjs-scenarios .sheet.journal-entry.sljhb .journal-entry-page .sl-ra.sl-ra::before {
+  top: 10px;
+  bottom: auto;
+  left: 0;
+  width: 22px;
+  height: 50px;
+}
+
+.sheet.journal-entry.sljb9 .journal-entry-page .sl-ra.sl-ra::before {
+  background: url('../../cosmere-rpg-stormlight-bridge-nine/assets/journal/ra-glyph.webp') right
+    center / contain no-repeat;
+}
+
+.sheet.journal-entry.sljfs .journal-entry-page .sl-ra.sl-ra::before {
+  background: url('../../cosmere-rpg-stormlight-first-step/assets/journal/ra-glyph.webp') right
+    center / contain no-repeat;
+}
+
+.sheet.journal-entry.sljsw .journal-entry-page .sl-ra.sl-ra::before {
+  background: url('../../cosmere-rpg-stormlight-stonewalkers/assets/journal/ra-glyph.webp') right
+    center / contain no-repeat;
+}
+
+.sheet.journal-entry.sljstw .journal-entry-page .sl-ra.sl-ra::before {
+  background: url('../../cosmere-rpg-stormlight-speak-the-words/assets/journal/ra-glyph.webp') right
+    center / contain no-repeat;
+}
+
+.sheet.journal-entry.sljaa .journal-entry-page .sl-ra.sl-ra::before {
+  background: url('../../cosmere-rpg-stormlight-advanced-adversaries/assets/journal/ra-glyph.webp')
+    right center / contain no-repeat;
+}
+
+body.cjs-scenarios .sheet.journal-entry.sljhb .journal-entry-page .sl-ra.sl-ra::before {
+  background: url('../../cosmere-rpg-stormlight-scenarios/assets/journal/ra-glyph.webp') right
+    center / contain no-repeat;
+}
+
+/* Une boîte basse garde l'ornement entier. */
+.sheet.journal-entry:is(.sljb9, .sljfs, .sljsw, .sljstw, .sljaa) .journal-entry-page .sl-ra.sl-ra,
+body.cjs-scenarios .sheet.journal-entry.sljhb .journal-entry-page .sl-ra.sl-ra {
+  min-height: 60px;
+}
