@@ -1,3 +1,4 @@
+import { createCatalog } from './catalog';
 import { MODULE_ID } from './constants';
 import { addStyleControl, canChooseStyle, chooseStyle, type HeaderControl } from './control';
 import { resolveStyle, type FlagDocument } from './flag';
@@ -22,9 +23,24 @@ const legacySettings = () => game.settings as unknown as LegacySettings;
 
 const isModuleActive = (moduleId: string) => game.modules?.get(moduleId)?.active === true;
 
+/** API publique : `game.modules.get('cosmere-journal-styler').api`. */
+const api = {
+  /** Crée le journal catalogue (chaque bloc des styles du module) et le rend. */
+  createCatalog: () =>
+    createCatalog({
+      create: (data) =>
+        foundry.documents.JournalEntry.create(
+          data as unknown as foundry.documents.JournalEntry.CreateData,
+        ),
+      localize: (key) => game.i18n?.localize(key) ?? key,
+    }),
+};
+
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | init`);
   registerLegacySetting(legacySettings());
+  const module = game.modules?.get(MODULE_ID) as { api?: unknown } | undefined;
+  if (module) module.api = api;
 });
 
 Hooks.once('ready', () => {
