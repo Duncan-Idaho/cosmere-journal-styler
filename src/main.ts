@@ -1,16 +1,23 @@
 import { createCatalog } from './catalog';
 import { MODULE_ID } from './constants';
 import { addStyleControl, canChooseStyle, chooseStyle, type HeaderControl } from './control';
+import {
+  addConvertControl,
+  isModuleStyle,
+  offerConversion,
+  type ConvertibleEntry,
+} from './conversion';
 import { resolveStyle, type FlagDocument } from './flag';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
 import { applyStyle } from './render';
 import { availableStyles, knownStyleIds } from './styles';
 
 interface JournalSheet {
-  document: FlagDocument & {
-    name: string;
-    canUserModify(user: unknown, action: 'update'): boolean;
-  };
+  document: FlagDocument &
+    ConvertibleEntry & {
+      name: string;
+      canUserModify(user: unknown, action: 'update'): boolean;
+    };
 }
 
 /** Les types de `Hooks.on` donnent à `controls` un type d'élément, pas de tableau : on passe par une signature simple. */
@@ -59,9 +66,32 @@ Hooks.once('ready', () => {
   });
 });
 
+const localize = (key: string) => game.i18n?.localize(key) ?? key;
+const format = (key: string, data: Record<string, string>) => game.i18n?.format(key, data) ?? key;
+
+/** Propose la conversion de la forme datée ; rend le nombre de pages concernées. */
+const askConversion = (entry: JournalSheet['document']) =>
+  offerConversion(entry, {
+    user: game.user,
+    confirm: (pages) =>
+      foundry.applications.api.DialogV2.confirm({
+        window: { title: localize('cosmere-journal-styler.convert.title') },
+        content: `<p>${format('cosmere-journal-styler.convert.question', { pages: String(pages) })}</p>`,
+        rejectClose: false,
+      }) as Promise<boolean | null>,
+    info: (pages) =>
+      ui.notifications?.info(
+        format('cosmere-journal-styler.convert.done', { pages: String(pages) }),
+      ),
+    error: (error) => {
+      console.error(`${MODULE_ID} | conversion`, error);
+      ui.notifications?.error(localize('cosmere-journal-styler.convert.failed'));
+    },
+  });
+
 hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: HeaderControl[]) => {
-  addStyleControl(controls, canChooseStyle(app.document, game.user ?? undefined), () => {
-    const localize = (key: string) => game.i18n?.localize(key) ?? key;
+  const canEdit = canChooseStyle(app.document, game.user ?? undefined);
+  addStyleControl(controls, canEdit, () => {
     void chooseStyle(app.document, {
       styles: availableStyles(isModuleActive),
       localize,
@@ -70,6 +100,11 @@ hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: Hea
           window: { title: localize('cosmere-journal-styler.dialog.title') },
           content,
         }),
+    }).then((style) => (isModuleStyle(style) ? askConversion(app.document) : undefined));
+  });
+  addConvertControl(controls, canEdit, () => {
+    void askConversion(app.document).then((pages) => {
+      if (!pages) ui.notifications?.info(localize('cosmere-journal-styler.convert.nothing'));
     });
   });
 });

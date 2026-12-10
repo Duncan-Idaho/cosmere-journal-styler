@@ -1,10 +1,13 @@
 {
   "cosmere-journal-styler.title": "Cosmere Journal Styler",
   "cosmere-journal-styler.control.style": "Style",
+  "cosmere-journal-styler.control.convert": "Convertir",
   "cosmere-journal-styler.dialog.title": "Style du journal",
   "cosmere-journal-styler.dialog.label": "Style",
   "cosmere-journal-styler.dialog.hint": "Automatique laisse le journal tel que le style le système ou un module officiel.",
   "cosmere-journal-styler.styles.automatic": "Automatique",
+  "cosmere-journal-styler.styles.cjs-stormlight": "Cosmere Journal Styler — Stormlight",
+  "cosmere-journal-styler.styles.cjs-mistborn": "Cosmere Journal Styler — Mistborn",
   "cosmere-journal-styler.styles.sljsr": "Starter Rules",
   "cosmere-journal-styler.styles.sljhb": "Stormlight Handbook / Scenarios",
   "cosmere-journal-styler.styles.sljwg": "Stormlight World Guide",
@@ -13,5 +16,10 @@
   "cosmere-journal-styler.styles.sljb9": "Bridge Nine",
   "cosmere-journal-styler.styles.sljstw": "Speak the Words",
   "cosmere-journal-styler.styles.sljaa": "Stormlight Advanced Adversaries",
-  "cosmere-journal-styler.catalog.name": "Cosmere Journal Styler — Catalogue"
+  "cosmere-journal-styler.catalog.name": "Cosmere Journal Styler — Catalogue",
+  "cosmere-journal-styler.convert.title": "Convertir la mise en page",
+  "cosmere-journal-styler.convert.question": "{pages} page(s) de ce journal ont une mise en page à l’ancienne, que les styles « Cosmere Journal Styler » n’affichent pas bien. La convertir ? Le HTML des pages sera réécrit.",
+  "cosmere-journal-styler.convert.done": "{pages} page(s) converties.",
+  "cosmere-journal-styler.convert.nothing": "Rien à convertir dans ce journal.",
+  "cosmere-journal-styler.convert.failed": "La conversion a échoué : voir la console."
 }

@@ -10,6 +10,9 @@ Work in progress. Planned for the first version:
 
 - a **Style** button in the journal sheet header (for anyone who can edit the journal) that applies the look of the Starter Rules or of an
   installed official module;
+- a **Convert** entry in the same menu, also offered when you pick a `Cosmere Journal Styler` style: it rewrites the
+  old book layout (boxes made of tables, empty paragraphs…) into the simple markup those styles expect (the styles
+  themselves are not written yet);
 - journals styled with the previous version of this module keep their style.
 
 ## Installation

@@ -4,7 +4,7 @@ export interface JournalStyle {
   id: string;
   /** Clé i18n du nom du style. */
   label: string;
-  /** Modules officiels qui fournissent le CSS (un seul suffit) ; absent : fourni par le système `cosmere-rpg`. */
+  /** Modules officiels qui fournissent le CSS (un seul suffit) ; absent : fourni par le système ou ce module. */
   moduleIds?: readonly string[];
 }
 
@@ -18,6 +18,9 @@ const official = (id: string, ...names: string[]): JournalStyle => ({
 });
 
 export const STYLES: readonly JournalStyle[] = [
+  // Les styles propres du module, en tête de liste (#14) : ils attendent la forme sémantique des blocs.
+  { id: 'cjs-stormlight', label: 'cosmere-journal-styler.styles.cjs-stormlight' },
+  { id: 'cjs-mistborn', label: 'cosmere-journal-styler.styles.cjs-mistborn' },
   { id: 'sljsr', label: 'cosmere-journal-styler.styles.sljsr' },
   // Classes relevées dans les modules 3.0.x ; Handbook et Scenarios posent la même.
   official('sljhb', 'handbook', 'scenarios'),
