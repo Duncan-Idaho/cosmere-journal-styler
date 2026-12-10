@@ -16,7 +16,7 @@ import {
   styleOfFamily,
 } from './e2e/pixel/content';
 import { findRegions } from './e2e/pixel/regions';
-import { formatReport, type Result } from './e2e/pixel/report';
+import { describeResult, formatReport, type Result } from './e2e/pixel/report';
 
 const fragment = (html: string) => {
   const template = document.createElement('template');
@@ -183,5 +183,12 @@ describe('rapport', () => {
     expect(report).toContain('sl-blue — p/A p2 #1 : écart de 7 pixel(s), 10×5 → 10×6');
     expect(report).toContain('sl-ra — p/B p1 #1 : structure, 2 occurrence(s)');
     expect(report).toContain('Blocs absents du contenu : sl-red.');
+  });
+
+  it('dit quand un écart a été repris', () => {
+    const retried = { ...results[0]!, attempts: 3 };
+    expect(describeResult(retried)).toBe(
+      'sl-blue — p/A p1 #1 : identique (10×5, 3 captures de chaque côté)',
+    );
   });
 });

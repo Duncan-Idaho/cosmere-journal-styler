@@ -233,14 +233,26 @@ function placeRegion(content: Locator, region: RegionSpec, index: number) {
   );
 }
 
+/** Vide les caches de Chromium (images décodées, tuiles) par une pression mémoire simulée. */
+async function purgeCaches(page: Page): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Memory.simulatePressureNotification', { level: 'critical' });
+  } finally {
+    await session.detach();
+  }
+}
+
 /** Une capture stable : deux images de suite identiques (chargements tardifs, polices, transitions). */
 async function stableShot(
   page: Page,
   clip: { x: number; y: number; width: number; height: number },
 ) {
+  // Après un défilement, Chromium peint les images réduites en basse qualité, puis les repeint : attendre.
+  await page.waitForTimeout(300);
   let previous = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
   for (let attempt = 0; attempt < 10; attempt++) {
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(250);
     const next = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
     if (next.equals(previous)) return next;
     previous = next;
@@ -272,6 +284,11 @@ async function captureJournal(
     id,
     position: SHEET_POSITION,
   });
+  // Fiche ouverte et posée : animations finies, rien n'est peint pendant un changement d'échelle.
+  await journalSheet.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
+  await page.waitForTimeout(500);
   // Rien par-dessus la fiche pendant les captures (notifications, bulles) ; sabotage du cas témoin : une règle de
   // plus sur le contenu des pages de cette fiche seulement.
   const overlay = await page.addStyleTag({
@@ -312,6 +329,8 @@ async function captureJournal(
         let image: Buffer | undefined;
         let position = '';
         for (let attempt = 0; attempt < 5 && !image; attempt++) {
+          // Images décodées oubliées : chaque côté les décode et les réduit dans les mêmes conditions.
+          await purgeCaches(page);
           const placed = await placeRegion(content, spec.region, occurrence - 1);
           const shot = await stableShot(page, placed.clip);
           const again = await placeRegion(content, spec.region, occurrence - 1);
@@ -330,6 +349,9 @@ async function captureJournal(
   await closeSheet(page, id);
   return { shots, counts, classes };
 }
+
+/** Reprises d'un écart, fiches rouvertes de chaque côté. */
+const RETRIES = 2;
 
 export interface BenchOptions {
   /** Style du côté comparé ; `undefined` : Automatique, et pas de conversion (cas témoin). */
@@ -368,7 +390,53 @@ export async function benchJournal(
       { plan: before.shots, css: sabotage },
     );
     const journal = journalKey(picked);
-    return before.shots.map((shot): Result => {
+    const sameShot = (a: Shot) => (b: Shot) =>
+      a.page === b.page && a.block === b.block && a.occurrence === b.occurrence;
+    // Rendus obtenus de chaque côté, par capture : une image SVG, par exemple, peut être rastérisée de deux façons
+    // d'une ouverture à l'autre. Un écart est repris (fiches rouvertes) ; identique si un rendu officiel égale un
+    // rendu comparé. Un écart de style, lui, reste dans toutes les reprises.
+    const variants = before.shots.map((shot) => {
+      const other = after.shots.find(sameShot(shot));
+      return { shot, official: [shot], compared: other ? [other] : [] };
+    });
+    const identical = (v: (typeof variants)[number]) =>
+      v.official.some((a) => v.compared.some((b) => comparePng(a.image, b.image).identical));
+    const sameSize = (a: Buffer, b: Buffer) => {
+      const [first, second] = comparePng(a, b).sizes;
+      return first === second;
+    };
+    const countsMatch = (shot: Shot) =>
+      before.counts.get(`${shot.page}|${shot.block}`) ===
+      after.counts.get(`${shot.page}|${shot.block}`);
+    for (let retry = 0; retry < RETRIES; retry++) {
+      // Une taille différente n'est pas une question de rendu : écart sans reprise.
+      const pending = variants.filter(
+        (v) =>
+          v.compared.length &&
+          countsMatch(v.shot) &&
+          sameSize(v.shot.image, v.compared[0]!.image) &&
+          !identical(v),
+      );
+      if (!pending.length) break;
+      const plan = pending.map((v) => v.shot);
+      const again = await captureJournal(
+        page,
+        official,
+        wanted.map((spec) => ({ id: spec.id, region: spec.dated })),
+        { plan },
+      );
+      const againCompared = await captureJournal(
+        page,
+        compared,
+        wanted.map((spec) => ({ id: spec.id, region: style ? spec.semantic : spec.dated })),
+        { plan, css: sabotage },
+      );
+      for (const v of pending) {
+        v.official.push(...again.shots.filter(sameShot(v.shot)));
+        v.compared.push(...againCompared.shots.filter(sameShot(v.shot)));
+      }
+    }
+    return variants.map(({ shot, official: officialShots, compared: comparedShots }): Result => {
       const base = {
         source: source.label,
         block: shot.block,
@@ -380,15 +448,11 @@ export async function benchJournal(
         before.counts.get(`${shot.page}|${shot.block}`) ?? 0,
         after.counts.get(`${shot.page}|${shot.block}`) ?? 0,
       ];
-      const other = after.shots.find(
-        (candidate) =>
-          candidate.page === shot.page &&
-          candidate.block === shot.block &&
-          candidate.occurrence === shot.occurrence,
-      );
+      const other = comparedShots[0];
       if (counts[0] !== counts[1] || !other) return { ...base, status: 'structure', counts };
+      const same = identical({ shot, official: officialShots, compared: comparedShots });
       const comparison = comparePng(shot.image, other.image);
-      if (!comparison.identical) {
+      if (!same) {
         const name = `${journal}-p${shot.page}-${shot.block}-${shot.occurrence}`.replace(
           /[^\w.-]+/g,
           '_',
@@ -399,10 +463,11 @@ export async function benchJournal(
       }
       return {
         ...base,
-        status: comparison.identical ? 'identique' : 'ecart',
-        differentPixels: comparison.differentPixels,
+        status: same ? 'identique' : 'ecart',
+        differentPixels: same ? 0 : comparison.differentPixels,
         positions: [shot.position, other.position],
         sizes: comparison.sizes,
+        attempts: officialShots.length,
       };
     });
   } finally {

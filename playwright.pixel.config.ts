@@ -25,6 +25,7 @@ export default defineConfig({
         '--disable-gpu-rasterization',
         '--force-color-profile=srgb',
         '--font-render-hinting=none',
+        '--disable-checker-imaging',
       ],
     },
   },

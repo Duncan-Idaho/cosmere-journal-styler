@@ -18,6 +18,8 @@ export interface Result {
   sizes?: [string, string];
   /** Positions exactes dans la fenêtre (`x,y largeur×hauteur`, fractions comprises), officielle puis comparée. */
   positions?: [string, string];
+  /** Captures de chaque côté : plus d'une quand un écart a été repris. */
+  attempts?: number;
   /** Occurrences dans la page, officielle puis convertie (statut `structure`). */
   counts?: [number, number];
 }
@@ -26,12 +28,13 @@ export const failed = (result: Result): boolean => result.status !== 'identique'
 
 export function describeResult(result: Result): string {
   const where = `${result.block} — ${result.journal} p${result.page} #${result.occurrence}`;
-  if (result.status === 'identique') return `${where} : identique (${result.sizes?.[0]})`;
+  const retried = (result.attempts ?? 1) > 1 ? `, ${result.attempts} captures de chaque côté` : '';
+  if (result.status === 'identique') return `${where} : identique (${result.sizes?.[0]}${retried})`;
   if (result.status === 'structure') {
     return `${where} : structure, ${result.counts?.[0]} occurrence(s) sous le style officiel, ${result.counts?.[1]} après conversion`;
   }
   const positions = result.positions ? ` (à ${result.positions[0]} → ${result.positions[1]})` : '';
-  return `${where} : écart de ${result.differentPixels} pixel(s), ${result.sizes?.[0]} → ${result.sizes?.[1]}${positions}`;
+  return `${where} : écart de ${result.differentPixels} pixel(s), ${result.sizes?.[0]} → ${result.sizes?.[1]}${positions}${retried}`;
 }
 
 /** Le rapport d'une source, en Markdown : un résumé par bloc, puis chaque capture. */
