@@ -25,6 +25,9 @@ Hooks.once('init', () => {
 });
 
 Hooks.once('ready', () => {
+  // La classe `sljhb` sert au Handbook et à Scenarios : le CSS ne prend l'ornement de Scenarios que s'il est actif.
+  if (isModuleActive('cosmere-rpg-stormlight-scenarios'))
+    document.body.classList.add('cjs-scenarios');
   // Posé à `ready` : les modules officiels, chargés après celui-ci, enregistrent leur hook de rendu au chargement ;
   // le nôtre doit passer après pour que le style choisi l'emporte sur celui du module d'origine du journal.
   hooks.on('renderJournalEntrySheet', (app: JournalSheet, element: HTMLElement) => {
@@ -38,12 +41,6 @@ Hooks.once('ready', () => {
     fromUuid: (uuid) => fromUuid(uuid),
     warn: (message, ...details) => console.warn(message, ...details),
   });
-});
-
-// La classe `sljhb` sert au Handbook et à Scenarios : le CSS ne prend l'ornement de Scenarios que s'il est actif.
-Hooks.once('ready', () => {
-  if (isModuleActive('cosmere-rpg-stormlight-scenarios'))
-    document.body.classList.add('cjs-scenarios');
 });
 
 hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: HeaderControl[]) => {
