@@ -20,10 +20,14 @@ describe('banc e2e : contenu du monde d’essai', () => {
 
   it('attend les styles des modules actifs et celui du système, pas celui du module inactif', () => {
     const ids = expectedStyles().map((style) => style.id);
-    expect(ids[0]).toBe('sljsr');
+    expect(ids.slice(0, 3)).toEqual(['cjs-stormlight', 'cjs-mistborn', 'sljsr']);
     expect(ids).toContain('sljhb');
     expect(ids).not.toContain(styleOfModule(DISABLED_MODULE));
-    expect(expectedStyles([]).map((style) => style.id)).toEqual(['sljsr']);
+    expect(expectedStyles([]).map((style) => style.id)).toEqual([
+      'cjs-stormlight',
+      'cjs-mistborn',
+      'sljsr',
+    ]);
   });
 
   it('donne le style posé par un module officiel', () => {

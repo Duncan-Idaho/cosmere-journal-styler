@@ -1,10 +1,13 @@
 {
   "cosmere-journal-styler.title": "Cosmere Journal Styler",
   "cosmere-journal-styler.control.style": "Style",
+  "cosmere-journal-styler.control.convert": "Convert",
   "cosmere-journal-styler.dialog.title": "Journal style",
   "cosmere-journal-styler.dialog.label": "Style",
   "cosmere-journal-styler.dialog.hint": "Automatic leaves the journal as the system or an official module styles it.",
   "cosmere-journal-styler.styles.automatic": "Automatic",
+  "cosmere-journal-styler.styles.cjs-stormlight": "Cosmere Journal Styler — Stormlight",
+  "cosmere-journal-styler.styles.cjs-mistborn": "Cosmere Journal Styler — Mistborn",
   "cosmere-journal-styler.styles.sljsr": "Starter Rules",
   "cosmere-journal-styler.styles.sljhb": "Stormlight Handbook / Scenarios",
   "cosmere-journal-styler.styles.sljwg": "Stormlight World Guide",
@@ -13,5 +16,10 @@
   "cosmere-journal-styler.styles.sljb9": "Bridge Nine",
   "cosmere-journal-styler.styles.sljstw": "Speak the Words",
   "cosmere-journal-styler.styles.sljaa": "Stormlight Advanced Adversaries",
-  "cosmere-journal-styler.catalog.name": "Cosmere Journal Styler — Catalog"
+  "cosmere-journal-styler.catalog.name": "Cosmere Journal Styler — Catalog",
+  "cosmere-journal-styler.convert.title": "Convert layout",
+  "cosmere-journal-styler.convert.question": "{pages} page(s) of this journal use the old book layout, which the “Cosmere Journal Styler” styles do not display well. Convert it? The HTML of the pages will be rewritten.",
+  "cosmere-journal-styler.convert.done": "{pages} page(s) converted.",
+  "cosmere-journal-styler.convert.nothing": "Nothing to convert in this journal.",
+  "cosmere-journal-styler.convert.failed": "The conversion failed: see the console."
 }

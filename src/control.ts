@@ -78,17 +78,21 @@ export interface ChooseStyleOptions {
   localize: (key: string) => string;
 }
 
-/** Ouvre le dialogue de choix et enregistre le choix sur le journal. */
+/** Ouvre le dialogue de choix et enregistre le choix sur le journal ; rend le style choisi, s'il y en a un. */
 export async function chooseStyle(
   entry: FlagDocument,
   { input, styles, localize }: ChooseStyleOptions,
-): Promise<void> {
+): Promise<string | undefined> {
   const current = readStyle(entry);
   const selected = styles.some((style) => style.id === current) ? current : undefined;
   const data = await input({ content: buildDialogContent(styles, selected, localize) });
-  if (data === null || typeof data !== 'object') return;
+  if (data === null || typeof data !== 'object') return undefined;
   const value = (data as { style?: unknown }).style;
-  if (value === '' || value === undefined) return writeStyle(entry, undefined);
-  if (typeof value === 'string' && styles.some((style) => style.id === value))
-    return writeStyle(entry, value);
+  if (value === '' || value === undefined) {
+    await writeStyle(entry, undefined);
+  } else if (typeof value === 'string' && styles.some((style) => style.id === value)) {
+    await writeStyle(entry, value);
+    return value;
+  }
+  return undefined;
 }

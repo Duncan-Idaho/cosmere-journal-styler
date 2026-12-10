@@ -47,10 +47,14 @@ describe('registre des styles', () => {
     const ids = availableStyles((id) => id === `cosmere-rpg-stormlight-${name}`).map(
       (style) => style.id,
     );
-    expect(ids).toEqual(['sljsr', 'sljhb']);
+    expect(ids).toEqual(['cjs-stormlight', 'cjs-mistborn', 'sljsr', 'sljhb']);
   });
 
-  it('propose Starter Rules seul sans module actif', () => {
-    expect(availableStyles(() => false).map((style) => style.id)).toEqual(['sljsr']);
+  it('propose les styles du module puis Starter Rules sans module actif', () => {
+    expect(availableStyles(() => false).map((style) => style.id)).toEqual([
+      'cjs-stormlight',
+      'cjs-mistborn',
+      'sljsr',
+    ]);
   });
 });
