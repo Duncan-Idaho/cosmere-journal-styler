@@ -61,11 +61,22 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   retrouvé par critères (paquet, type, premier identifiant) : aucun nom ni texte sous licence dans le dépôt, ni capture
   (les images de l'essai `sl-ra` restent dans `test-results/`, ignoré).
 - `npm run demo` : instance de feuilletage `cjs-feuilletage` laissée en marche pour l'humain (module lié, **tous** les
-  modules officiels Cosmere que la licence donne, Stormlight et Mistborn, actifs, aventures importées) ; adresse affichée
-  à la fin ; arrêt par `instance.ps1 arreter -Nom cjs-feuilletage` (par pid). `DEMO_INSTANCE=<nom>` en choisit un autre.
+  modules officiels Cosmere que la licence donne, Stormlight et Mistborn, actifs, aventures importées, journal
+  catalogue créé) ; adresse affichée à la fin ; arrêt par `instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
+  `DEMO_INSTANCE=<nom>` en choisit un autre.
 - `test:release` : instance `…-release` sans module lié, installation par l'URL du manifeste dans `/setup`, version
   vérifiée, puis un style posé dans le monde.
 - Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
+
+### Forme sémantique des blocs
+
+- `src/blocks.ts` : la forme de chaque bloc des styles du module (`cjs-stormlight`, `cjs-mistborn`) : un élément qui
+  porte la classe officielle et un contenu libre fait de blocs ; ni paragraphe vide, ni tableau pour faire une boîte,
+  ni `limited`. Choix détaillés dans l'issue #18.
+- `src/catalog.ts` : le journal catalogue (une page par famille, chaque bloc en trois exemples, texte du module),
+  créé par `game.modules.get('cosmere-journal-styler').api.createCatalog()`.
+- `tests/semantic.ts` : les règles de la forme, sous Vitest ; `tests/e2e/semantic-form.spec.ts` : le passage par le
+  schéma ProseMirror de Foundry, sans perte.
 
 ### Contenu sous licence
 
