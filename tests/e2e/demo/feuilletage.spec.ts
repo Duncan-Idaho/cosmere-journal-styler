@@ -1,6 +1,6 @@
 // Instance de feuilletage pour l'humain (`npm run demo`) : module construit lié, tous les modules officiels Cosmere
 // (Stormlight et Mistborn) que la licence de l'atelier donne, installés depuis la source et actifs, aventures
-// importées. L'instance reste en marche ; arrêt : `instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
+// importées, journal catalogue du module créé. L'instance reste en marche ; arrêt : `instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
 // Rien de ce contenu n'entre dans le dépôt : il est téléchargé dans l'instance, hors du dépôt.
 import { chromium, test } from '@playwright/test';
 import { GM, MODULE_ID, PLAYER, WORLD, withoutUrls } from '../content';
@@ -78,6 +78,13 @@ test('instance de feuilletage : tous les modules officiels actifs', async () => 
       return lines;
     });
     for (const line of report) console.log(line);
+
+    // 4. Journal catalogue du module : chaque bloc des styles du module, texte écrit pour le module.
+    const catalog = await session.page.evaluate(
+      async (id) => (await game.modules.get(id).api.createCatalog()).name as string,
+      MODULE_ID,
+    );
+    console.log(`Journal catalogue créé : ${catalog}`);
     await leave(session);
 
     console.log(
