@@ -17,11 +17,12 @@
   display: flow-root;
   width: auto;
   height: auto;
-  padding: 0.5rem 0.5rem 0.5rem calc(22px + 0.5rem);
-  /* Le fond du texte, à droite de la colonne de la barre. */
+  margin: 0.5rem 0;
+  padding: 1rem 0.5rem 1rem calc(22px + 0.5rem);
+  /* Le jaune clair des Starter Rules, à droite de la colonne de la barre. */
   background: linear-gradient(
-      var(--stormlight-journal-ra-background),
-      var(--stormlight-journal-ra-background)
+      var(--stormlight-journal-yellow-2),
+      var(--stormlight-journal-yellow-2)
     )
     right / calc(100% - 22px) 100% no-repeat;
 }
