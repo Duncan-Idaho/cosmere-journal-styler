@@ -1,0 +1,61 @@
+// Essais 1 et 2 : le geste du MJ (menu d'en-tête → « Style » → dialogue), vu par le joueur ; le joueur n'a pas l'entrée.
+import { expect, test } from './fixtures';
+import {
+  chooseStyle,
+  createJournal,
+  deleteJournal,
+  flagOf,
+  openHeaderMenu,
+  openJournal,
+  styleClasses,
+} from './journal';
+
+test('le MJ choisit un style depuis la fiche ; le joueur le voit ; retour à Automatique', async ({
+  gm,
+  player,
+}) => {
+  const id = await createJournal(gm, { name: 'Essai style' });
+  try {
+    const gmSheet = await openJournal(gm, id);
+    expect(await styleClasses(gmSheet)).toEqual([]);
+
+    await chooseStyle(gm, gmSheet, 'sljwg');
+    await expect(gmSheet).toHaveClass(/(^|\s)sljwg(\s|$)/);
+    await expect(gmSheet.locator('.journal-header .cjs-chapter-header')).toHaveCount(1);
+    expect(await flagOf(gm, id)).toBe('sljwg');
+
+    // Le joueur ouvre le journal après le choix, puis voit le changement suivant sans rien faire.
+    const playerSheet = await openJournal(player, id);
+    await expect(playerSheet).toHaveClass(/(^|\s)sljwg(\s|$)/);
+    await expect(playerSheet.locator('.journal-header .cjs-chapter-header')).toHaveCount(1);
+
+    await chooseStyle(gm, gmSheet, 'sljsr');
+    await expect(playerSheet).toHaveClass(/(^|\s)sljsr(\s|$)/);
+    await expect.poll(() => styleClasses(playerSheet)).toEqual(['sljsr']);
+    expect(await styleClasses(gmSheet)).toEqual(['sljsr']);
+
+    await chooseStyle(gm, gmSheet, '');
+    await expect.poll(() => styleClasses(gmSheet)).toEqual([]);
+    await expect.poll(() => styleClasses(playerSheet)).toEqual([]);
+    await expect(gmSheet.locator('.cjs-chapter-header')).toHaveCount(0);
+    await expect(playerSheet.locator('.cjs-chapter-header')).toHaveCount(0);
+    expect(await flagOf(gm, id)).toBeNull();
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});
+
+test('le joueur n’a pas l’entrée « Style » dans le menu d’en-tête', async ({ gm, player }) => {
+  const id = await createJournal(gm, { name: 'Essai joueur' });
+  try {
+    // Le MJ l'a : la même fiche, le même menu.
+    const gmEntries = await openHeaderMenu(await openJournal(gm, id));
+    await expect(gmEntries.and(gm.locator('[data-action="cjsStyle"]'))).toHaveCount(1);
+
+    const entries = await openHeaderMenu(await openJournal(player, id));
+    await expect(entries.first()).toBeVisible();
+    await expect(entries.and(player.locator('[data-action="cjsStyle"]'))).toHaveCount(0);
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});
