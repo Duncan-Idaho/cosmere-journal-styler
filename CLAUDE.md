@@ -68,6 +68,33 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   vérifiée, puis un style posé dans le monde.
 - Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
 
+### Banc pixel perfect (`npm run test:pixel`, sur le poste seulement)
+
+- Projet Playwright à part (`playwright.pixel.config.ts`, `tests/e2e/pixel/`) : il est **rouge tant que les styles
+  `cjs-*` ne rendent pas le contenu officiel comme les styles officiels** (#21, #22), et ne doit pas bloquer
+  `test:e2e`. À rejouer avant de fusionner une PR qui touche au CSS des styles du module.
+- Instance `cjs-e2e-<empreinte>-pixel` : les 12 modules officiels (8 Stormlight, 4 Mistborn) installés depuis la source
+  et actifs ; `E2E_KEEP` et `E2E_URL` comme pour `test:e2e`. Fenêtre 1600 × 2400, fiche 1000 × 2340.
+- Sources (`content.ts`) : Starter Rules du système (Stormlight et Mistborn), puis chaque module. Pour chaque bloc de
+  `src/blocks.ts` de la famille, le premier journal qui le porte (compendiums triés, documents par identifiant) ; deux
+  copies importées telles quelles (source de compendium gardée : le module officiel y reconnaît ses journaux). L'une
+  reste sous le style officiel ; l'autre est convertie par le geste réel (Style → `cjs-<famille>` → Oui). Les
+  `PIXEL_LIMIT` (3) premières occurrences de chaque bloc sont capturées des deux côtés (bloc en haut de la page, images
+  décodées, polices chargées, contenu repeint à cette position, boîte re-mesurée après capture, deux captures de
+  suite identiques) et comparées au pixel (`compare.ts`). Chromium lancé pour un rendu déterministe (texte sans
+  lissage sous-pixel, rastérisation logicielle, sRGB) : sans ces précautions, le témoin voyait des écarts d'un pixel
+  sur des lignes de texte, d'un passage à l'autre.
+- Une image SVG peut être rastérisée de deux façons d'une ouverture de la fiche à l'autre : un écart **de même taille**
+  est repris deux fois (fiches rouvertes de chaque côté) ; identique si un rendu officiel égale un rendu comparé. Un
+  écart de style reste dans toutes les reprises (le sabotage le vérifie) ; un écart de taille n'est pas repris.
+- Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : conteneur et tableau,
+  lus comme la conversion les lit), vérifiée sous Vitest (`tests/pixel.test.ts`). Nombre d'occurrences différent :
+  écart de `structure`.
+- Rapport par source et par bloc (identique / écart en pixels, tailles et positions exactes / structure) joint à chaque essai ; images
+  des écarts (officiel, comparé) dans `test-results/pixel/`, ignoré. Rien d'autre que des identifiants et des nombres.
+- Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
+  (`filter: brightness(0.99)`) vu en écart sur chaque capture.
+
 ### Forme sémantique des blocs
 
 - `src/blocks.ts` : la forme de chaque bloc des styles du module (`cjs-stormlight`, `cjs-mistborn`) : un élément qui

@@ -3,26 +3,40 @@
 import { chromium } from '@playwright/test';
 import { ACTIVE_MODULES, GM, MODULE_ID, OFFICIAL_MODULES, PLAYER, WORLD } from './content';
 import { join, leave } from './foundry';
-import { startInstance } from './instance';
+import { INSTANCE_NAME, startInstance } from './instance';
 import { installModules } from './premium';
 import { enableModules, seedWorld } from './seed';
 
-export default async function globalSetup(): Promise<() => void> {
+export interface SetupOptions {
+  /** Nom de l'instance de l'atelier. */
+  name: string;
+  /** Modules officiels installés depuis la source. */
+  installed: readonly string[];
+  /** Ceux d'entre eux qui sont cochés dans le monde. */
+  active: readonly string[];
+}
+
+/** Met en place l'instance d'un banc ; rend la fonction de fin. */
+export async function setUpInstance({
+  name,
+  installed,
+  active,
+}: SetupOptions): Promise<() => void> {
   // Mise au point : rejouer sur une instance laissée en marche par E2E_KEEP=1, sans la refaire.
   if (process.env.E2E_URL) {
     process.env.E2E_BASE_URL = process.env.E2E_URL;
     return () => undefined;
   }
-  // dist/ : le module construit (`npm run build`, fait par `npm run test:e2e`).
-  const instance = startInstance(['dist']);
+  // dist/ : le module construit (`npm run build`, fait par le script npm du banc).
+  const instance = startInstance(['dist'], name);
   try {
     // Lu par la configuration dans les processus des essais.
     process.env.E2E_BASE_URL = instance.url;
     const browser = await chromium.launch();
     try {
-      await installModules(browser, instance.url, OFFICIAL_MODULES, WORLD);
+      await installModules(browser, instance.url, [...installed], WORLD);
       const gm = await join(browser, instance.url, GM);
-      await enableModules(gm.page, [MODULE_ID, ...ACTIVE_MODULES]);
+      await enableModules(gm.page, [MODULE_ID, ...active]);
       await seedWorld(gm.page);
       await leave(gm);
     } finally {
@@ -43,4 +57,12 @@ export default async function globalSetup(): Promise<() => void> {
       instance.stop();
     }
   };
+}
+
+export default function globalSetup(): Promise<() => void> {
+  return setUpInstance({
+    name: INSTANCE_NAME,
+    installed: OFFICIAL_MODULES,
+    active: ACTIVE_MODULES,
+  });
 }
