@@ -465,6 +465,7 @@ export async function benchJournal(
         ...base,
         status: same ? 'identique' : 'ecart',
         differentPixels: same ? 0 : comparison.differentPixels,
+        maxDelta: same ? 0 : comparison.maxDelta,
         positions: [shot.position, other.position],
         sizes: comparison.sizes,
         attempts: officialShots.length,

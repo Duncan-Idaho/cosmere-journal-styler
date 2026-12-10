@@ -448,3 +448,46 @@
     background-color: var(--stormlight-journal-table-background-2);
   }
 }
+
+/*
+ * En-tête de chapitre dans une page (sl-chapter-header) : un `h1` qui porte la classe ; les volutes de part et
+ * d'autre du titre et le trait dessous viennent du CSS (images du système), comme le bandeau des Starter Rules.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page h1.sl-chapter-header {
+  display: flex;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 0.5rem 0 14px;
+  border: none;
+  background: url('../../../systems/cosmere-rpg/assets/journal/header-line.webp') no-repeat center
+    bottom / 90% auto;
+  color: var(--cosmere-color-opportunity);
+  font-family: var(--cosmere-font-header-sc);
+  font-size: 2rem;
+  font-weight: normal;
+  line-height: 2rem;
+  text-align: center;
+  text-wrap: nowrap;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    align-self: stretch;
+    min-width: 2rem;
+    background-size: auto 2rem;
+    background-repeat: no-repeat;
+  }
+
+  &::before {
+    margin-right: 0.5rem;
+    background-image: url('../../../systems/cosmere-rpg/assets/journal/header-left.webp');
+    background-position: right center;
+  }
+
+  &::after {
+    margin-left: 0.5rem;
+    background-image: url('../../../systems/cosmere-rpg/assets/journal/header-right.webp');
+    background-position: left center;
+  }
+}

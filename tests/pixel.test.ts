@@ -125,6 +125,7 @@ describe('comparaison de captures', () => {
       identical: true,
       sizes: ['4×3', '4×3'],
       differentPixels: 0,
+      maxDelta: 0,
     });
   });
 
@@ -132,7 +133,18 @@ describe('comparaison de captures', () => {
     const other = png(4, 3, (x, y) =>
       x === 1 && y === 2 ? [254, 255, 255, 255] : [255, 255, 255, 255],
     );
-    expect(comparePng(png(4, 3), other)).toMatchObject({ identical: false, differentPixels: 1 });
+    expect(comparePng(png(4, 3), other)).toMatchObject({
+      identical: false,
+      differentPixels: 1,
+      maxDelta: 1,
+    });
+  });
+
+  it('écart maximal : le plus grand écart d’un canal, sur la partie commune', () => {
+    const other = png(4, 3, (x, y) =>
+      x === 0 && y === 0 ? [250, 255, 200, 255] : [255, 254, 255, 255],
+    );
+    expect(comparePng(png(4, 3), other).maxDelta).toBe(55);
   });
 
   it('tailles différentes : la surface qui dépasse compte', () => {
@@ -140,6 +152,7 @@ describe('comparaison de captures', () => {
       identical: false,
       sizes: ['4×3', '4×4'],
       differentPixels: 4,
+      maxDelta: 0,
     });
   });
 });
@@ -163,6 +176,7 @@ describe('rapport', () => {
       occurrence: 1,
       status: 'ecart',
       differentPixels: 7,
+      maxDelta: 3,
       sizes: ['10×5', '10×6'],
     },
     {
@@ -180,7 +194,9 @@ describe('rapport', () => {
     const report = formatReport('s', results, ['sl-red']);
     expect(report).toContain('| sl-blue | 2 | 1 | 1 |');
     expect(report).toContain('| sl-ra | 1 | 0 | 1 |');
-    expect(report).toContain('sl-blue — p/A p2 #1 : écart de 7 pixel(s), 10×5 → 10×6');
+    expect(report).toContain(
+      'sl-blue — p/A p2 #1 : écart de 7 pixel(s) (au plus 3/255), 10×5 → 10×6',
+    );
     expect(report).toContain('sl-ra — p/B p1 #1 : structure, 2 occurrence(s)');
     expect(report).toContain('Blocs absents du contenu : sl-red.');
   });

@@ -14,6 +14,8 @@ export interface Result {
   /** `ecart` : images différentes ; `structure` : le bloc manque d'un côté (nombre d'occurrences différent). */
   status: 'identique' | 'ecart' | 'structure';
   differentPixels?: number;
+  /** Plus grand écart d'un canal, de 0 à 255 (`ecart`). */
+  maxDelta?: number;
   /** Tailles officielle puis convertie, `largeur×hauteur`. */
   sizes?: [string, string];
   /** Positions exactes dans la fenêtre (`x,y largeur×hauteur`, fractions comprises), officielle puis comparée. */
@@ -34,7 +36,8 @@ export function describeResult(result: Result): string {
     return `${where} : structure, ${result.counts?.[0]} occurrence(s) sous le style officiel, ${result.counts?.[1]} après conversion`;
   }
   const positions = result.positions ? ` (à ${result.positions[0]} → ${result.positions[1]})` : '';
-  return `${where} : écart de ${result.differentPixels} pixel(s), ${result.sizes?.[0]} → ${result.sizes?.[1]}${positions}${retried}`;
+  const delta = result.maxDelta === undefined ? '' : ` (au plus ${result.maxDelta}/255)`;
+  return `${where} : écart de ${result.differentPixels} pixel(s)${delta}, ${result.sizes?.[0]} → ${result.sizes?.[1]}${positions}${retried}`;
 }
 
 /** Le rapport d'une source, en Markdown : un résumé par bloc, puis chaque capture. */
