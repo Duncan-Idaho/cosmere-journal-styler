@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
-    "test:release": "playwright test --config playwright.release.config.ts"
+    "test:release": "playwright test --config playwright.release.config.ts",
+    "demo": "npm run build && playwright test --config playwright.demo.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -60,6 +60,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Gestes réels : barre latérale → journal → menu ⋮ → « Style » → dialogue (`journal.ts`). Le contenu officiel est
   retrouvé par critères (paquet, type, premier identifiant) : aucun nom ni texte sous licence dans le dépôt, ni capture
   (les images de l'essai `sl-ra` restent dans `test-results/`, ignoré).
+- `npm run demo` : instance de feuilletage `cjs-feuilletage` laissée en marche pour l'humain (module lié, **tous** les
+  modules officiels Cosmere que la licence donne, Stormlight et Mistborn, actifs, aventures importées) ; adresse affichée
+  à la fin ; arrêt par `instance.ps1 arreter -Nom cjs-feuilletage` (par pid). `DEMO_INSTANCE=<nom>` en choisit un autre.
 - `test:release` : instance `…-release` sans module lié, installation par l'URL du manifeste dans `/setup`, version
   vérifiée, puis un style posé dans le monde.
 - Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
