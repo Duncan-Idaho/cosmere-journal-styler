@@ -1,0 +1,390 @@
+// Le banc pixel perfect (#20), sur une page Foundry : choix des journaux par critères, copies, conversion par le geste
+// réel, captures bloc par bloc, comparaison. Aucun nom ni texte sous licence ne sort de la page : identifiants,
+// classes et nombres seulement ; les images vont dans test-results/ (ignoré).
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { chooseStyle, deleteJournal, openJournal } from '../journal';
+import { comparePng } from './compare';
+import { CAPTURE_LIMIT, type BlockSpec, type RegionSpec, type Source } from './content';
+import { findRegions } from './regions';
+import type { Result } from './report';
+
+/** Fenêtre du navigateur et de la fiche : assez hautes pour qu'un bloc entier tienne dans la page du journal. */
+export const PIXEL_VIEWPORT = { width: 1600, height: 2400 };
+const SHEET_POSITION = { left: 20, top: 20, width: 1000, height: 2340 };
+
+/** Un journal retenu : par compendium et identifiant (et journal d'une aventure), avec les blocs qu'il porte. */
+export interface Picked {
+  pack: string;
+  document: string;
+  journal?: string;
+  blocks: string[];
+}
+
+export const journalKey = (picked: Picked): string =>
+  [picked.pack, picked.document, picked.journal].filter(Boolean).join('/');
+
+/** Rend `findRegions` à la page : la fonction est autonome, injectée telle quelle. */
+export async function installRegions(page: Page): Promise<void> {
+  await page.addScriptTag({ content: `globalThis.cjsFindRegions = ${findRegions.toString()};` });
+}
+
+/**
+ * Pour chaque bloc, le premier journal de la source qui le porte (compendiums triés, documents et journaux par
+ * identifiant), lu dans sa forme datée.
+ */
+export function pickJournals(
+  page: Page,
+  source: Source,
+  specs: readonly BlockSpec[],
+): Promise<{ picked: Picked[]; missing: string[] }> {
+  return page.evaluate(
+    async ({ source, specs }) => {
+      const find = (globalThis as any).cjsFindRegions;
+      const packs = game.packs
+        .filter(
+          (pack: any) =>
+            ['JournalEntry', 'Adventure'].includes(pack.documentName) &&
+            (source.pack
+              ? pack.collection === source.pack
+              : pack.metadata.packageName === source.packageName),
+        )
+        .sort((a: any, b: any) => a.collection.localeCompare(b.collection));
+      const remaining = specs.map((spec) => spec.id);
+      const picked: { pack: string; document: string; journal?: string; blocks: string[] }[] = [];
+      const byId = (a: any, b: any) => (a._id ?? a.id).localeCompare(b._id ?? b.id);
+      for (const pack of packs) {
+        for (const document of (await pack.getDocuments()).sort(byId)) {
+          const adventure = pack.documentName === 'Adventure';
+          const journals = adventure
+            ? [...document.toObject().journal].sort(byId)
+            : [document.toObject()];
+          for (const journal of journals) {
+            const pages = (journal.pages ?? [])
+              .filter((p: any) => p.type === 'text')
+              .map((p: any) => {
+                const template = window.document.createElement('template');
+                template.innerHTML = p.text?.content ?? '';
+                return template.content;
+              });
+            const blocks = specs
+              .filter((spec) => remaining.includes(spec.id))
+              .filter((spec) => pages.some((content: any) => find(content, spec.dated).length > 0))
+              .map((spec) => spec.id);
+            if (!blocks.length) continue;
+            picked.push({
+              pack: pack.collection,
+              document: document.id,
+              journal: adventure ? journal._id : undefined,
+              blocks,
+            });
+            for (const id of blocks) remaining.splice(remaining.indexOf(id), 1);
+            if (!remaining.length) return { picked, missing: [] };
+          }
+        }
+      }
+      return { picked, missing: remaining };
+    },
+    { source, specs: [...specs] },
+  );
+}
+
+/**
+ * Une copie du journal dans le monde, importée telle quelle : sa source de compendium est gardée, c'est à elle que le
+ * module officiel reconnaît ses journaux.
+ */
+export function copyJournal(page: Page, picked: Picked): Promise<string> {
+  return page.evaluate(async (picked) => {
+    const pack = game.packs.get(picked.pack);
+    const document = await pack.getDocument(picked.document);
+    let data: any;
+    if (picked.journal) {
+      data = document.toObject().journal.find((j: any) => j._id === picked.journal);
+      delete data._id;
+      delete data.folder;
+      data._stats ??= {};
+      data._stats.compendiumSource ??= document.uuid;
+    } else {
+      data = game.journal.fromCompendium(document);
+      delete data.folder;
+    }
+    const entry = await JournalEntry.create(data);
+    return entry.id as string;
+  }, picked);
+}
+
+/** Les classes de style officielles posées sur la fiche (`sljhb`, `mbjhb`…). */
+export async function officialClasses(journalSheet: Locator): Promise<string[]> {
+  const classes = (await journalSheet.getAttribute('class'))?.split(/\s+/) ?? [];
+  return classes.filter((name) => /^(sl|mb)j[a-z0-9]+$/.test(name));
+}
+
+/** Convertit le journal par le geste réel : menu ⋮ → Style → style du module → Oui. */
+export async function convertWithStyle(page: Page, id: string, style: string): Promise<void> {
+  const journalSheet = await openJournal(page, id);
+  await chooseStyle(page, journalSheet, style);
+  const dialog = page
+    .locator('.application.dialog')
+    .filter({ has: page.locator('button[data-action="yes"]') });
+  // Pas de fenêtre : rien à convertir.
+  if (
+    await dialog.waitFor({ timeout: 5_000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
+    await dialog.locator('button[data-action="yes"]').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#notifications .notification.info').last()).toBeVisible();
+  }
+  await closeSheet(page, id);
+}
+
+async function closeSheet(page: Page, id: string): Promise<void> {
+  await page.evaluate((id) => game.journal.get(id)?.sheet?.close({ animate: false }), id);
+}
+
+/** Les pages de texte, dans l'ordre. */
+const textPages = (page: Page, id: string): Promise<string[]> =>
+  page.evaluate(
+    (id) =>
+      game.journal
+        .get(id)
+        .pages.filter((p: any) => p.type === 'text')
+        .sort((a: any, b: any) => a.sort - b.sort)
+        .map((p: any) => p.id as string),
+    id,
+  );
+
+/** Affiche une page dans la fiche ouverte et attend son contenu, ses images et ses polices. */
+async function showPage(
+  page: Page,
+  journalSheet: Locator,
+  id: string,
+  pageId: string,
+): Promise<Locator> {
+  await page.evaluate(
+    async ({ id, pageId }) => {
+      const sheet = game.journal.get(id).sheet;
+      await sheet.goToPage(pageId);
+    },
+    { id, pageId },
+  );
+  const content = journalSheet.locator(
+    `.journal-entry-page[data-page-id="${pageId}"] .journal-page-content`,
+  );
+  await expect(content).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  return content;
+}
+
+/** Occurrences de chaque bloc dans le contenu affiché. */
+function countRegions(content: Locator, specs: readonly { id: string; region: RegionSpec }[]) {
+  return content.evaluate(
+    (root, specs) =>
+      Object.fromEntries(
+        specs.map(({ id, region }) => [
+          id,
+          (globalThis as any).cjsFindRegions(root, region).length,
+        ]),
+      ) as Record<string, number>,
+    [...specs],
+  );
+}
+
+/** Amène la région en haut de la page du journal, attend ses images, et rend sa boîte en pixels entiers. */
+function placeRegion(content: Locator, region: RegionSpec, index: number) {
+  return content.evaluate(
+    async (root, { region, index }) => {
+      const elements: Element[] = (globalThis as any).cjsFindRegions(root, region)[index];
+      elements[0]!.scrollIntoView({ block: 'start', inline: 'nearest' });
+      const images = elements.flatMap((element) =>
+        element.tagName === 'IMG' ? [element] : [...element.querySelectorAll('img')],
+      ) as HTMLImageElement[];
+      await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const rects = elements.map((element) => element.getBoundingClientRect());
+      const left = Math.floor(Math.min(...rects.map((r) => r.left)));
+      const top = Math.floor(Math.min(...rects.map((r) => r.top)));
+      const right = Math.ceil(Math.max(...rects.map((r) => r.right)));
+      const bottom = Math.ceil(Math.max(...rects.map((r) => r.bottom)));
+      return {
+        x: left,
+        y: top,
+        width: Math.max(1, right - left),
+        height: Math.max(1, bottom - top),
+      };
+    },
+    { region, index },
+  );
+}
+
+/** Une capture stable : deux images de suite identiques (chargements tardifs, polices, transitions). */
+async function stableShot(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+) {
+  let previous = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await page.waitForTimeout(100);
+    const next = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+    if (next.equals(previous)) return next;
+    previous = next;
+  }
+  throw new Error('capture instable');
+}
+
+/** Une capture : page de texte (rang), bloc, occurrence dans la page. */
+interface Shot {
+  page: number;
+  block: string;
+  occurrence: number;
+  image: Buffer;
+}
+
+/**
+ * Ouvre le journal, et capture les blocs voulus page par page. `plan` : les occurrences à prendre (sinon les
+ * premières, `CAPTURE_LIMIT` par bloc). Rend les captures et le nombre d'occurrences par page et par bloc.
+ */
+async function captureJournal(
+  page: Page,
+  id: string,
+  specs: readonly { id: string; region: RegionSpec }[],
+  { plan, css }: { plan?: readonly Shot[]; css?: string } = {},
+): Promise<{ shots: Shot[]; counts: Map<string, number>; classes: string[] }> {
+  const journalSheet = await openJournal(page, id);
+  await page.evaluate(({ id, position }) => game.journal.get(id).sheet.setPosition(position), {
+    id,
+    position: SHEET_POSITION,
+  });
+  // Rien par-dessus la fiche pendant les captures (notifications, bulles) ; sabotage du cas témoin : une règle de
+  // plus sur le contenu des pages de cette fiche seulement.
+  const overlay = await page.addStyleTag({
+    content:
+      '#notifications, #tooltip, .locked-tooltip { display: none !important; }' +
+      (css ? `.application.sheet.journal-entry[id$="${id}"] .journal-page-content { ${css} }` : ''),
+  });
+  // Le pointeur hors de la fiche : aucun survol.
+  await page.mouse.move(PIXEL_VIEWPORT.width - 400, PIXEL_VIEWPORT.height - 10);
+  const classes = await officialClasses(journalSheet);
+
+  const shots: Shot[] = [];
+  const counts = new Map<string, number>();
+  const taken = new Map<string, number>();
+  const pages = await textPages(page, id);
+  for (const [index, pageId] of pages.entries()) {
+    const number = index + 1;
+    const wanted = plan
+      ? specs.filter((spec) => plan.some((shot) => shot.page === number && shot.block === spec.id))
+      : specs.filter((spec) => (taken.get(spec.id) ?? 0) < CAPTURE_LIMIT);
+    if (!wanted.length) continue;
+    const content = await showPage(page, journalSheet, id, pageId);
+    const found = await countRegions(content, wanted);
+    for (const spec of wanted) {
+      const count = found[spec.id] ?? 0;
+      counts.set(`${number}|${spec.id}`, count);
+      const occurrences = plan
+        ? plan
+            .filter((shot) => shot.page === number && shot.block === spec.id)
+            .map((shot) => shot.occurrence)
+        : Array.from(
+            { length: Math.min(count, CAPTURE_LIMIT - (taken.get(spec.id) ?? 0)) },
+            (_, i) => i + 1,
+          );
+      for (const occurrence of occurrences) {
+        if (occurrence > count) continue;
+        const clip = await placeRegion(content, spec.region, occurrence - 1);
+        shots.push({
+          page: number,
+          block: spec.id,
+          occurrence,
+          image: await stableShot(page, clip),
+        });
+        taken.set(spec.id, (taken.get(spec.id) ?? 0) + 1);
+      }
+    }
+  }
+  await overlay.evaluate((element) => (element as Element).remove());
+  await closeSheet(page, id);
+  return { shots, counts, classes };
+}
+
+export interface BenchOptions {
+  /** Style du côté comparé ; `undefined` : Automatique, et pas de conversion (cas témoin). */
+  style?: string;
+  /** Règle CSS ajoutée du côté comparé (sabotage du cas témoin). */
+  sabotage?: string;
+}
+
+/**
+ * Un journal retenu : copie officielle capturée sous son style d'origine, copie convertie capturée sous `style`,
+ * comparées capture par capture. Les images des écarts vont dans le dossier de l'essai.
+ */
+export async function benchJournal(
+  page: Page,
+  source: Source,
+  picked: Picked,
+  specs: readonly BlockSpec[],
+  { style, sabotage }: BenchOptions,
+  testInfo: TestInfo,
+): Promise<Result[]> {
+  const wanted = specs.filter((spec) => picked.blocks.includes(spec.id));
+  const official = await copyJournal(page, picked);
+  const compared = await copyJournal(page, picked);
+  try {
+    if (style) await convertWithStyle(page, compared, style);
+    const before = await captureJournal(
+      page,
+      official,
+      wanted.map((spec) => ({ id: spec.id, region: spec.dated })),
+    );
+    expect(before.classes, `${journalKey(picked)} : style officiel sur la fiche`).not.toEqual([]);
+    const after = await captureJournal(
+      page,
+      compared,
+      wanted.map((spec) => ({ id: spec.id, region: style ? spec.semantic : spec.dated })),
+      { plan: before.shots, css: sabotage },
+    );
+    const journal = journalKey(picked);
+    return before.shots.map((shot): Result => {
+      const base = {
+        source: source.label,
+        block: shot.block,
+        journal,
+        page: shot.page,
+        occurrence: shot.occurrence,
+      };
+      const counts: [number, number] = [
+        before.counts.get(`${shot.page}|${shot.block}`) ?? 0,
+        after.counts.get(`${shot.page}|${shot.block}`) ?? 0,
+      ];
+      const other = after.shots.find(
+        (candidate) =>
+          candidate.page === shot.page &&
+          candidate.block === shot.block &&
+          candidate.occurrence === shot.occurrence,
+      );
+      if (counts[0] !== counts[1] || !other) return { ...base, status: 'structure', counts };
+      const comparison = comparePng(shot.image, other.image);
+      if (!comparison.identical) {
+        const name = `${journal}-p${shot.page}-${shot.block}-${shot.occurrence}`.replace(
+          /[^\w.-]+/g,
+          '_',
+        );
+        mkdirSync(testInfo.outputDir, { recursive: true });
+        writeFileSync(path.join(testInfo.outputDir, `${name}-officiel.png`), shot.image);
+        writeFileSync(path.join(testInfo.outputDir, `${name}-compare.png`), other.image);
+      }
+      return {
+        ...base,
+        status: comparison.identical ? 'identique' : 'ecart',
+        differentPixels: comparison.differentPixels,
+        sizes: comparison.sizes,
+      };
+    });
+  } finally {
+    await deleteJournal(page, official);
+    await deleteJournal(page, compared);
+  }
+}

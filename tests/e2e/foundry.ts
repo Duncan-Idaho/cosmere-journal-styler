@@ -20,8 +20,13 @@ export async function waitForReady(page: Page): Promise<void> {
 }
 
 /** Ouvre un navigateur séparé (donc une session Foundry séparée) et rejoint le monde, sans canvas. */
-export async function join(browser: Browser, baseURL: string, userName: string): Promise<Session> {
-  const context = await browser.newContext({ baseURL, viewport: VIEWPORT });
+export async function join(
+  browser: Browser,
+  baseURL: string,
+  userName: string,
+  viewport = VIEWPORT,
+): Promise<Session> {
+  const context = await browser.newContext({ baseURL, viewport });
   // Réglage client : posé avant le chargement, il évite un rechargement.
   await context.addInitScript(() => localStorage.setItem('core.noCanvas', 'true'));
   const page = await context.newPage();
