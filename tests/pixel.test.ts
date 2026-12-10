@@ -69,6 +69,9 @@ describe('régions d’un bloc, avant et après conversion', () => {
     `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', '<strong>N</strong>', '<p class="limited">t</p>')}</div>`,
     `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
     box('sl-rp-img', 'Alone', '<p>t</p>'),
+    // Portrait seul, sans encart : ni région datée, ni région sémantique.
+    `<div class="sl-rp-wrapper">${hex('hex')}</div>`,
+    '<div class="sl-rp-wrapper"><h2>Wrapped</h2></div>',
     `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-legacy-img', 'N', '<p>t</p>')}</div>`,
     `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-rp-img', 'N', '<p>t</p>')}</div>`,
     box('mb-tsc forward', 'Era', '<p>t</p>'),

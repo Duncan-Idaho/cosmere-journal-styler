@@ -26,17 +26,28 @@ describe('encart à lire', () => {
     check(`<div class="${cls}"><p>&nbsp;</p><p>Text.</p></div>`, readAloud([cls], ['Text.']));
   });
 
-  it('une ligne devient un paragraphe, même à travers un élément en ligne', () => {
+  it('une ligne vide sépare deux paragraphes ; un saut de ligne seul reste dans le paragraphe', () => {
     check(
       '<div class="sl-ra"><p></p><p>One.<br>Two.<br><br>Three.</p></div>',
-      readAloud(['sl-ra'], ['One.', 'Two.', 'Three.']),
+      readAloud(['sl-ra'], ['One.<br>Two.', 'Three.']),
     );
     check(
-      '<div class="mb-ra"><p></p><p><span class="fontstyle0">One.<br>Two.</span> End.</p></div>',
+      '<div class="sl-ra"><p></p><p>One.<br><br><br>Two.<br></p></div>',
+      readAloud(['sl-ra'], ['One.', 'Two.']),
+    );
+  });
+
+  it('même à travers un élément en ligne', () => {
+    check(
+      '<div class="mb-ra"><p></p><p><span class="fontstyle0">One.<br><br>Two.</span> End.</p></div>',
       readAloud(
         ['mb-ra'],
         ['<span class="fontstyle0">One.</span>', '<span class="fontstyle0">Two.</span> End.'],
       ),
+    );
+    check(
+      '<div class="mb-ra"><p></p><p><span class="fontstyle0">One.<br>Two.</span> End.</p></div>',
+      readAloud(['mb-ra'], ['<span class="fontstyle0">One.<br>Two.</span> End.']),
     );
   });
 
@@ -205,8 +216,29 @@ describe('encart de personnage', () => {
     );
   });
 
-  it('un conteneur sans tableau reste tel quel', () => {
-    const html = `<div class="sl-rp-wrapper">${hex('hex')}</div>`;
+  it.each(['sl', 'mb'])(
+    '%s : un conteneur qui n’a qu’un portrait hexagonal devient le portrait seul',
+    (p) => {
+      check(
+        `<div class="${p}-rp-wrapper"><p></p>${hex('hex')}</div>`,
+        `<div class="${p}-rp-wrapper"><img src="a.webp" alt="A"></div>`,
+      );
+    },
+  );
+
+  it('le portrait seul respecte la forme sémantique', () => {
+    const classes = new Set(BLOCKS.flatMap((block) => block.classes));
+    expect(
+      semanticProblems(convertHtml(`<div class="sl-rp-wrapper">${hex('hex')}</div>`), classes),
+    ).toEqual([]);
+  });
+
+  it('un conteneur sans tableau ni portrait est retiré, son contenu reste', () => {
+    check('<div class="sl-rp-wrapper"><h2>T</h2><p></p><p>u</p></div>', '<h2>T</h2><p>u</p>');
+  });
+
+  it('un conteneur qui n’a qu’un portrait rond reste tel quel', () => {
+    const html = `<div class="mb-rp-wrapper">${hex('circle')}</div>`;
     expect(convertHtml(html)).toBe(html);
   });
 });

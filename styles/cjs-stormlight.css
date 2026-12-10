@@ -267,8 +267,8 @@
     --cjs-sl-box-header: transparent;
     --cjs-sl-box-body: transparent;
     position: relative;
+    z-index: 0;
     display: flow-root;
-    isolation: isolate;
     anchor-scope: --cjs-sl-box-title;
     margin: 0;
     padding: 0 1rem 0.5rem;
@@ -280,6 +280,8 @@
       border-bottom: 0.5rem solid transparent;
       background-color: var(--cjs-sl-box-header);
       background-clip: padding-box;
+      position: relative;
+      z-index: -2;
       transform: scaleX(0.998);
       color: var(--cosmere-color-white);
       font-family: var(--cosmere-font-normal);
@@ -301,14 +303,13 @@
       padding-top: 0.5rem;
     }
 
-    backdrop-filter: blur(5px);
-
     &::before {
       content: '';
       position: absolute;
       z-index: -1;
       inset: 0;
       background-color: var(--cjs-sl-box-body);
+      backdrop-filter: blur(5px);
       clip-path: polygon(
         -2px -2px,
         calc(100% + 0.5px) -2px,
@@ -385,7 +386,7 @@
         width: 30px;
         height: 30px;
         z-index: 100;
-        top: calc(100% - 36px);
+        top: calc(100% - 37.5px);
         left: 3px;
       }
     }
@@ -507,9 +508,9 @@
 }
 
 /*
- * Encart à lire aux joueurs (sl-ra) : un ou plusieurs paragraphes. Rendu de l'encart des aventures : bloc en ligne
- * réduit de la colonne du soleil (22 px), boîte jaune à rembourrage de 8 px et de 3rem au moins, les lignes du
- * texte se suivant sans marge (dans les livres, des sauts de ligne d'un même paragraphe).
+ * Encart à lire aux joueurs (sl-ra) : un ou plusieurs paragraphes (un saut de ligne `<br>` dans un paragraphe).
+ * Rendu de l'encart des aventures : bloc en ligne réduit de la colonne du soleil (22 px), boîte jaune à rembourrage
+ * de 8 px et de 3rem au moins ; une ligne vide entre deux paragraphes.
  *
  * - le soleil : `::before`, dans la colonne de gauche, image d'un module officiel actif posée sur la fiche
  *   (`.cjs-sl-glyph`, `--cjs-sl-glyph`, src/render.ts) ; sans elle, la colonne reste vide ;
@@ -528,6 +529,11 @@
   > * {
     margin-top: 0;
     margin-bottom: 0;
+  }
+
+  /* Deux paragraphes : une ligne vide entre eux (dans les livres, deux sauts de ligne). */
+  > * + * {
+    margin-top: 1lh;
   }
 
   > :last-child {
@@ -575,15 +581,19 @@
 .sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-rp-wrapper {
   --cjs-sl-hexagon: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><polygon points='50,0 93.3,25 93.3,75 50,100 6.7,75 6.7,25'/></svg>");
   position: relative;
+  z-index: 0;
   display: flow-root;
   anchor-scope: --cjs-sl-rp-title;
   margin: 0;
   padding: 0 1rem 1rem;
-  backdrop-filter: blur(5px);
-  clip-path: polygon(0 -40px, 100% -40px, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%);
 
   strong {
     color: inherit;
+  }
+
+  /* Le texte passe au-dessus du fond du corps, peint après le bandeau (comme la case du corps des livres). */
+  > :not(h4:first-child, img) {
+    position: relative;
   }
 
   > h4:first-child {
@@ -610,13 +620,17 @@
     }
 
     &::before {
-      z-index: -1;
-      background-color: var(--stormlight-journal-ra-background);
+      /*
+       * Le fond du corps sur celui des rangées paires des tableaux de Foundry, que la case des livres peint aussi :
+       * une ombre intérieure pleine sur la couleur de fond (un dégradé serait tramé).
+       */
+      background-color: var(--table-row-color-even);
+      box-shadow: inset 0 0 0 100vmax var(--stormlight-journal-ra-background);
+      backdrop-filter: blur(5px);
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%);
     }
 
     &::after {
-      z-index: 0;
       background: var(--stormlight-journal-ra-header);
       clip-path: polygon(
         0 0,
@@ -663,5 +677,22 @@
     mask-size: contain;
     mask-repeat: no-repeat;
     mask-position: center;
+  }
+}
+
+/*
+ * Portrait seul (conteneur des livres sans encart, `div.sl-rp-wrapper` à l'image seule) : un bloc de hauteur nulle,
+ * le portrait posé en haut à droite, sur ce qui précède, comme dans les aventures.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-rp-wrapper:not(:has(> :not(img))) {
+  display: block;
+  padding: 0;
+
+  &::before {
+    float: none;
+    position: absolute;
+    top: -20px;
+    right: 4px;
+    margin: 0;
   }
 }
