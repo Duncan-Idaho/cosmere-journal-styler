@@ -40,6 +40,12 @@ Hooks.once('ready', () => {
   });
 });
 
+// La classe `sljhb` sert au Handbook et à Scenarios : le CSS ne prend l'ornement de Scenarios que s'il est actif.
+Hooks.once('ready', () => {
+  if (isModuleActive('cosmere-rpg-stormlight-scenarios'))
+    document.body.classList.add('cjs-scenarios');
+});
+
 hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: HeaderControl[]) => {
   addStyleControl(controls, game.user?.isGM === true, () => {
     const localize = (key: string) => game.i18n?.localize(key) ?? key;
