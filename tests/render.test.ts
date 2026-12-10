@@ -17,8 +17,8 @@ function sheet(): HTMLElement {
 }
 
 /** Ce que fait le hook du système pour un journal des Starter Rules. */
-function systemStyles(element: HTMLElement, name: string) {
-  element.classList.add('sljsr');
+function systemStyles(element: HTMLElement, name: string, styleClass = 'sljsr') {
+  element.classList.add(styleClass);
   const header = element.getElementsByClassName('journal-header')[0]!;
   header.removeChild(header.children[0]!);
   header.insertAdjacentHTML(
@@ -146,6 +146,41 @@ describe('application du style au rendu', () => {
     expect(element.classList.contains('sljsr')).toBe(true);
     expect(header(element).querySelector('.cjs-chapter-header')).toBeNull();
     expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(1);
+  });
+
+  describe('journal d’un module officiel', () => {
+    /** Ce que fait le hook d’un module : sa classe, et son bandeau à la place du premier enfant de l’en-tête. */
+    const moduleStyles = (target: HTMLElement) => systemStyles(target, 'Le journal', 'autre');
+
+    const backToAutomatic = () => {
+      rerenderPages(element);
+      moduleStyles(element);
+      applyStyle(element, 'Le journal', undefined, KNOWN);
+      const expected = sheet();
+      moduleStyles(expected);
+      expect(element.outerHTML).toBe(expected.outerHTML);
+    };
+
+    it('retour à Automatique après un autre style : rend celui du module', () => {
+      moduleStyles(element);
+      applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+      backToAutomatic();
+    });
+
+    it('retour à Automatique après le style du module : garde sa classe', () => {
+      moduleStyles(element);
+      applyStyle(element, 'Le journal', 'autre', KNOWN);
+      backToAutomatic();
+    });
+
+    it('d’un autre style au style du module, puis Automatique : garde sa classe', () => {
+      moduleStyles(element);
+      applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+      rerenderPages(element);
+      moduleStyles(element);
+      applyStyle(element, 'Le journal', 'autre', KNOWN);
+      backToAutomatic();
+    });
   });
 
   it('classe inconnue : posée sans toucher à l’en-tête ni au style du système', () => {

@@ -3,25 +3,8 @@ const CHAPTER_HEADER = 'sl-chapter-header';
 /** Marque le bandeau posé par le module, pour le distinguer de celui du système. */
 const OWN_HEADER = 'cjs-chapter-header';
 
-const CHAPTER_HEADER_SUFFIX = '-chapter-header';
-
 const isChapterHeader = (element: Element) =>
-  [...element.classList].some((name) => name.endsWith(CHAPTER_HEADER_SUFFIX));
-
-/**
- * Classes posées par le hook du système d'après les bandeaux qu'il a mis dans l'en-tête : `sl-chapter-header` va
- * avec `sljsr`, `mb-chapter-header` avec `mbjsr` (`src/system/hooks/journal.ts` du système, 2.1.0 et 3.1.2).
- */
-function systemStyleClasses(header: Element | null): Set<string> {
-  const classes = new Set<string>();
-  for (const child of header?.children ?? []) {
-    for (const name of child.classList) {
-      if (name.endsWith(CHAPTER_HEADER_SUFFIX))
-        classes.add(`${name.slice(0, -CHAPTER_HEADER_SUFFIX.length)}jsr`);
-    }
-  }
-  return classes;
-}
+  [...element.classList].some((name) => name.endsWith('-chapter-header'));
 
 function chapterHeader(document: Document, name: string): HTMLElement {
   const banner = document.createElement('div');
@@ -39,22 +22,24 @@ function chapterHeader(document: Document, name: string): HTMLElement {
 /** Les classes d'un style : l'ancienne version a pu en enregistrer plusieurs, séparées par des espaces. */
 const classesOf = (style: string) => style.split(/\s+/).filter(Boolean);
 
-/** Retire ce que le module a posé pour `previous`, sauf la classe que le système vient de poser lui-même. */
-function removeStyle(element: HTMLElement, header: Element | null, previous: string): void {
+/**
+ * Retire ce que le module a posé : son bandeau, et les classes que `data-cjs-added` dit venir de lui. Une classe que
+ * le système ou un module officiel avait déjà posée reste.
+ */
+function removeStyle(element: HTMLElement, header: Element | null): void {
+  element.classList.remove(...classesOf(element.dataset.cjsAdded ?? ''));
   delete element.dataset.cjsStyle;
+  delete element.dataset.cjsAdded;
   header?.querySelectorAll(`.${OWN_HEADER}`).forEach((banner) => banner.remove());
-  const system = systemStyleClasses(header);
-  element.classList.remove(...classesOf(previous).filter((name) => !system.has(name)));
 }
 
 /**
- * Applique à la fiche d'un journal le style choisi, à chaque rendu (`renderJournalEntrySheet`, après le hook du
- * système). `style` absent : Automatique, la fiche reste telle que sans le module. Hors de `knownStyles`, seules
- * les classes sont posées : l'en-tête reste tel quel.
+ * Applique à la fiche d'un journal le style choisi, à chaque rendu (`renderJournalEntrySheet`, après les hooks du
+ * système et des modules officiels). `style` absent : Automatique, la fiche reste telle que sans le module. Hors de
+ * `knownStyles`, seules les classes sont posées : l'en-tête reste tel quel.
  *
- * La racine de la fiche garde ses classes d'un rendu à l'autre : `data-cjs-style` retient ce que le module a posé,
- * pour le retirer quand le choix change, sauf si le système vient de poser la même classe (son bandeau, non marqué,
- * est dans l'en-tête).
+ * La racine de la fiche garde ses classes d'un rendu à l'autre : `data-cjs-style` retient le style appliqué et
+ * `data-cjs-added` les classes que le module a lui-même ajoutées, les seules à retirer quand le choix change.
  */
 export function applyStyle(
   element: HTMLElement,
@@ -64,13 +49,16 @@ export function applyStyle(
 ): void {
   const header = element.querySelector('.journal-header');
   const previous = element.dataset.cjsStyle;
-  if (previous !== undefined && previous !== style) removeStyle(element, header, previous);
+  if (previous !== undefined && previous !== style) removeStyle(element, header);
   if (style === undefined) return;
 
   const known = knownStyles.includes(style);
   if (known) element.classList.remove(...knownStyles.filter((other) => other !== style));
+  const added = new Set(classesOf(element.dataset.cjsAdded ?? ''));
+  for (const name of classesOf(style)) if (!element.classList.contains(name)) added.add(name);
   element.classList.add(...classesOf(style));
   element.dataset.cjsStyle = style;
+  element.dataset.cjsAdded = [...added].join(' ');
 
   if (!known || header === null) return;
   for (const child of [...header.children]) {
