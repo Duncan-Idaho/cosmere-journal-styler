@@ -30,6 +30,10 @@
   --stormlight-journal-yellow-1: #dcbc88;
   --stormlight-journal-table-background-1: rgba(228, 232, 236, 0.75);
   --stormlight-journal-table-background-2: rgba(248, 249, 250, 0.75);
+  --stormlight-journal-yellow-2: #f8f0e2;
+  --stormlight-journal-ra-background: rgba(239, 237, 230, 0.75);
+  --stormlight-journal-ra-header: #cea453;
+  --stormlight-journal-me-header: #802728;
   --stormlight-journal-me-background: rgba(245, 227, 228, 0.75);
   --stormlight-journal-foundry-orange: #bc2e0a;
   --stormlight-journal-sl-sidebar-corner-size: 20px;
@@ -355,6 +359,16 @@
     --cjs-sl-box-body: var(--stormlight-journal-translucent-1);
   }
 
+  .sl-red {
+    --cjs-sl-box-header: var(--stormlight-journal-me-header);
+    --cjs-sl-box-body: var(--stormlight-journal-me-background);
+  }
+
+  .sl-sidebar {
+    --cjs-sl-box-header: var(--stormlight-journal-ra-header);
+    --cjs-sl-box-body: var(--stormlight-journal-ra-background);
+  }
+
   .sl-foundry {
     --cjs-sl-box-header: var(--stormlight-journal-foundry-orange);
     --cjs-sl-box-body: var(--stormlight-journal-me-background);
@@ -489,5 +503,165 @@
     margin-left: 0.5rem;
     background-image: url('../../../systems/cosmere-rpg/assets/journal/header-right.webp');
     background-position: left center;
+  }
+}
+
+/*
+ * Encart à lire aux joueurs (sl-ra) : un ou plusieurs paragraphes. Rendu de l'encart des aventures : bloc en ligne
+ * réduit de la colonne du soleil (22 px), boîte jaune à rembourrage de 8 px et de 3rem au moins, les lignes du
+ * texte se suivant sans marge (dans les livres, des sauts de ligne d'un même paragraphe).
+ *
+ * - le soleil : `::before`, dans la colonne de gauche, image d'un module officiel actif posée sur la fiche
+ *   (`.cjs-sl-glyph`, `--cjs-sl-glyph`, src/render.ts) ; sans elle, la colonne reste vide ;
+ * - la boîte jaune : `::after`, sous le texte, jusqu'au bas du dernier bloc (position d'ancrage).
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-ra {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  anchor-scope: --cjs-sl-ra-end;
+  width: calc(100% - 22px);
+  min-height: 76px;
+  padding: 24px 16px 16px 30px;
+
+  > * {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  > :last-child {
+    anchor-name: --cjs-sl-ra-end;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 16px;
+    right: 8px;
+    bottom: 8px;
+    bottom: calc(anchor(--cjs-sl-ra-end bottom) - 8px);
+    left: 22px;
+    min-height: 3rem;
+    background-color: var(--stormlight-journal-yellow-2);
+  }
+}
+
+.sheet.journal-entry.cjs-stormlight.cjs-sl-glyph .journal-entry-page .sl-ra::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 22px;
+  height: 50px;
+  background-image: var(--cjs-sl-glyph);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: right center;
+}
+
+/*
+ * Encart de personnage (sl-rp-wrapper) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
+ * l'encart des aventures : bandeau doré, corps translucide et flou à coin coupé de 40 px, filet doré de 3 px ;
+ * portrait hexagonal en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
+ *
+ * - le cadre doré du portrait : `::before`, flottant à droite (il écarte le texte de 120 px, sur la hauteur du
+ *   portrait), hexagone ;
+ * - le portrait : l'image, posée en absolu sur le cadre, hexagone ;
+ * - le fond du corps et le filet : `h4::before` et `h4::after`, du bas du titre (position d'ancrage) au bas du bloc.
+ * Masque hexagonal : mb-journal.scss du système (MIT).
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-rp-wrapper {
+  --cjs-sl-hexagon: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><polygon points='50,0 93.3,25 93.3,75 50,100 6.7,75 6.7,25'/></svg>");
+  position: relative;
+  display: flow-root;
+  anchor-scope: --cjs-sl-rp-title;
+  margin: 0;
+  padding: 0 1rem 1rem;
+  backdrop-filter: blur(5px);
+  clip-path: polygon(0 -40px, 100% -40px, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%);
+
+  strong {
+    color: inherit;
+  }
+
+  > h4:first-child {
+    anchor-name: --cjs-sl-rp-title;
+    margin: 0 -1rem;
+    padding: 8px 0 8px 1rem;
+    background-color: var(--stormlight-journal-ra-header);
+    color: var(--stormlight-journal-color-text);
+    font-family: var(--cosmere-font-normal);
+    font-size: 13px;
+    font-weight: 900;
+    font-variant: small-caps lining-nums;
+    line-height: 1.25;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      top: anchor(--cjs-sl-rp-title bottom);
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+
+    &::before {
+      z-index: -1;
+      background-color: var(--stormlight-journal-ra-background);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%);
+    }
+
+    &::after {
+      z-index: 0;
+      background: var(--stormlight-journal-ra-header);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - 40px),
+        calc(100% - 40px) 100%,
+        0 100%,
+        0 0,
+        3px 3px,
+        3px calc(100% - 3px),
+        calc(100% - 40px - 1.24px) calc(100% - 3px),
+        calc(100% - 3px) calc(100% - 40px - 1.24px),
+        calc(100% - 3px) 3px,
+        3px 3px
+      );
+    }
+  }
+
+  &:has(> img)::before {
+    content: '';
+    float: right;
+    position: relative;
+    z-index: 1;
+    width: 136px;
+    height: 136px;
+    margin: -20px -12px 0 -4px;
+    background-color: var(--stormlight-journal-ra-header);
+    mask-image: var(--cjs-sl-hexagon);
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+
+  > img {
+    position: absolute;
+    z-index: 2;
+    top: -17px;
+    right: 7px;
+    width: 130px;
+    height: 132px;
+    object-fit: cover;
+    background-color: white;
+    mask-image: var(--cjs-sl-hexagon);
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
   }
 }
