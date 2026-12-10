@@ -37,6 +37,9 @@ describe('module construit', () => {
     await import(pathToFileURL(join(outDir, 'cosmere-journal-styler.js')).href);
     expect(hooks.has('init')).toBe(true);
     expect(hooks.has('getHeaderControlsJournalEntrySheet')).toBe(true);
+    // Posé à `ready` seulement : après les hooks de rendu des modules officiels, chargés après celui-ci.
+    expect(hooks.has('renderJournalEntrySheet')).toBe(false);
+    hooks.get('ready')!();
     expect(hooks.has('renderJournalEntrySheet')).toBe(true);
   }, 60_000);
 });

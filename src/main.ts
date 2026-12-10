@@ -34,7 +34,11 @@ hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: Hea
   });
 });
 
-Hooks.on('renderJournalEntrySheet', (app: JournalSheet, element: HTMLElement) => {
-  const style = resolveStyle(app.document, availableStyles(isModuleActive));
-  applyStyle(element, app.document.name, style, knownStyleIds());
+// Posé à `ready` : les modules officiels, chargés après celui-ci, enregistrent leur hook de rendu au chargement ;
+// le nôtre doit passer après pour que le style choisi l'emporte sur celui du module d'origine du journal.
+Hooks.once('ready', () => {
+  hooks.on('renderJournalEntrySheet', (app: JournalSheet, element: HTMLElement) => {
+    const style = resolveStyle(app.document, availableStyles(isModuleActive));
+    applyStyle(element, app.document.name, style, knownStyleIds());
+  });
 });

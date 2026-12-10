@@ -5,5 +5,12 @@
   "cosmere-journal-styler.dialog.label": "Style",
   "cosmere-journal-styler.dialog.hint": "Automatic leaves the journal as the system or an official module styles it.",
   "cosmere-journal-styler.styles.automatic": "Automatic",
-  "cosmere-journal-styler.styles.sljsr": "Starter Rules"
+  "cosmere-journal-styler.styles.sljsr": "Starter Rules",
+  "cosmere-journal-styler.styles.sljhb": "Stormlight Handbook / Scenarios",
+  "cosmere-journal-styler.styles.sljwg": "Stormlight World Guide",
+  "cosmere-journal-styler.styles.sljfs": "The First Step",
+  "cosmere-journal-styler.styles.sljsw": "Stonewalkers",
+  "cosmere-journal-styler.styles.sljb9": "Bridge Nine",
+  "cosmere-journal-styler.styles.sljstw": "Speak the Words",
+  "cosmere-journal-styler.styles.sljaa": "Stormlight Advanced Adversaries"
 }

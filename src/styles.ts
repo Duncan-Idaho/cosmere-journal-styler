@@ -4,12 +4,29 @@ export interface JournalStyle {
   id: string;
   /** Clé i18n du nom du style. */
   label: string;
-  /** Module officiel qui fournit le CSS ; absent : fourni par le système `cosmere-rpg`. */
-  moduleId?: string;
+  /** Modules officiels qui fournissent le CSS (un seul suffit) ; absent : fourni par le système `cosmere-rpg`. */
+  moduleIds?: readonly string[];
 }
+
+const stormlight = (name: string) => `cosmere-rpg-stormlight-${name}`;
+
+/** Un style de module officiel ; la clé du nom suit la classe. */
+const official = (id: string, ...names: string[]): JournalStyle => ({
+  id,
+  label: `cosmere-journal-styler.styles.${id}`,
+  moduleIds: names.map(stormlight),
+});
 
 export const STYLES: readonly JournalStyle[] = [
   { id: 'sljsr', label: 'cosmere-journal-styler.styles.sljsr' },
+  // Classes relevées dans les modules 3.0.x ; Handbook et Scenarios posent la même.
+  official('sljhb', 'handbook', 'scenarios'),
+  official('sljwg', 'worldguide'),
+  official('sljfs', 'first-step'),
+  official('sljsw', 'stonewalkers'),
+  official('sljb9', 'bridge-nine'),
+  official('sljstw', 'speak-the-words'),
+  official('sljaa', 'advanced-adversaries'),
 ];
 
 /** Les classes de tous les styles connus, disponibles ou non : celles que le module retire avant de poser la sienne. */
@@ -22,5 +39,7 @@ export function availableStyles(
   isModuleActive: (moduleId: string) => boolean,
   styles: readonly JournalStyle[] = STYLES,
 ): JournalStyle[] {
-  return styles.filter((style) => style.moduleId === undefined || isModuleActive(style.moduleId));
+  return styles.filter(
+    (style) => style.moduleIds === undefined || style.moduleIds.some(isModuleActive),
+  );
 }

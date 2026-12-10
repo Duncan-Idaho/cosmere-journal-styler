@@ -3,25 +3,8 @@ const CHAPTER_HEADER = 'sl-chapter-header';
 /** Marque le bandeau posé par le module, pour le distinguer de celui du système. */
 const OWN_HEADER = 'cjs-chapter-header';
 
-const CHAPTER_HEADER_SUFFIX = '-chapter-header';
-
 const isChapterHeader = (element: Element) =>
-  [...element.classList].some((name) => name.endsWith(CHAPTER_HEADER_SUFFIX));
-
-/**
- * Classes posées par le hook du système d'après les bandeaux qu'il a mis dans l'en-tête : `sl-chapter-header` va
- * avec `sljsr`, `mb-chapter-header` avec `mbjsr` (`src/system/hooks/journal.ts` du système, 2.1.0 et 3.1.2).
- */
-function systemStyleClasses(header: Element | null): Set<string> {
-  const classes = new Set<string>();
-  for (const child of header?.children ?? []) {
-    for (const name of child.classList) {
-      if (name.endsWith(CHAPTER_HEADER_SUFFIX))
-        classes.add(`${name.slice(0, -CHAPTER_HEADER_SUFFIX.length)}jsr`);
-    }
-  }
-  return classes;
-}
+  [...element.classList].some((name) => name.endsWith('-chapter-header'));
 
 function chapterHeader(document: Document, name: string): HTMLElement {
   const banner = document.createElement('div');
@@ -37,12 +20,12 @@ function chapterHeader(document: Document, name: string): HTMLElement {
 }
 
 /**
- * Applique à la fiche d'un journal le style choisi, à chaque rendu (`renderJournalEntrySheet`, après le hook du
- * système). `style` absent : Automatique, la fiche reste telle que sans le module.
+ * Applique à la fiche d'un journal le style choisi, à chaque rendu (`renderJournalEntrySheet`, après les hooks du
+ * système et des modules officiels). `style` absent : Automatique, la fiche reste telle que sans le module.
  *
- * La racine de la fiche garde ses classes d'un rendu à l'autre : `data-cjs-style` retient la classe posée par le
- * module, pour la retirer au retour à Automatique, sauf si le système vient de poser la même (son bandeau, non
- * marqué, est dans l'en-tête).
+ * La racine de la fiche garde ses classes d'un rendu à l'autre : `data-cjs-style` retient le style appliqué et
+ * `data-cjs-added` dit que sa classe vient du module, pas du système ni d'un module officiel qui l'avait déjà
+ * posée. Au retour à Automatique, seule une classe venue du module est retirée.
  */
 export function applyStyle(
   element: HTMLElement,
@@ -51,17 +34,22 @@ export function applyStyle(
   knownStyles: readonly string[],
 ): void {
   const header = element.querySelector('.journal-header');
+  const previous = element.dataset.cjsStyle;
 
   if (style === undefined) {
-    const previous = element.dataset.cjsStyle;
     if (previous === undefined) return;
+    if (element.dataset.cjsAdded !== undefined) element.classList.remove(previous);
     delete element.dataset.cjsStyle;
+    delete element.dataset.cjsAdded;
     header?.querySelectorAll(`.${OWN_HEADER}`).forEach((banner) => banner.remove());
-    if (!systemStyleClasses(header).has(previous)) element.classList.remove(previous);
     return;
   }
 
   for (const known of knownStyles) if (known !== style) element.classList.remove(known);
+  if (previous !== style) {
+    if (element.classList.contains(style)) delete element.dataset.cjsAdded;
+    else element.dataset.cjsAdded = '';
+  }
   element.classList.add(style);
   element.dataset.cjsStyle = style;
 
