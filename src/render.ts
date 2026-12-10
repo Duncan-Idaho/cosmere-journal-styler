@@ -66,3 +66,21 @@ export function applyStyle(
   }
   header.append(chapterHeader(element.ownerDocument, name));
 }
+
+/** Classe et propriété du soleil de l'encart jaune, lues par `styles/cjs-stormlight.css`. */
+const GLYPH = 'cjs-sl-glyph';
+
+/**
+ * Le soleil de l'encart jaune : `src`, l'adresse de l'image d'un module officiel actif, posée sur la fiche (classe et
+ * propriété CSS) ; `undefined` : retirée, l'encart reste une boîte jaune sans image.
+ */
+export function applyGlyph(element: HTMLElement, src: string | undefined): void {
+  if (src === undefined) {
+    element.classList.remove(GLYPH);
+    element.style.removeProperty(`--${GLYPH}`);
+    if (element.getAttribute('style') === '') element.removeAttribute('style');
+    return;
+  }
+  element.classList.add(GLYPH);
+  element.style.setProperty(`--${GLYPH}`, `url("${src.replace(/["\\]/g, '\\$&')}")`);
+}

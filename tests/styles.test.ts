@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STYLES, availableStyles, knownStyleIds } from '../src/styles';
+import { STYLES, availableStyles, knownStyleIds, stormlightGlyph } from '../src/styles';
 
 describe('registre des styles', () => {
   it('contient Starter Rules, fourni par le système', () => {
@@ -56,5 +56,34 @@ describe('registre des styles', () => {
       'cjs-mistborn',
       'sljsr',
     ]);
+  });
+});
+
+describe('soleil de l’encart jaune Stormlight', () => {
+  const module = (name: string) => `cosmere-rpg-stormlight-${name}`;
+
+  it('vient du premier module officiel Stormlight actif', () => {
+    expect(stormlightGlyph((id) => id === module('first-step'))).toBe(
+      'modules/cosmere-rpg-stormlight-first-step/assets/journal/ra-glyph.webp',
+    );
+  });
+
+  it('suit l’ordre des modules officiels, de façon stable', () => {
+    const active = [module('speak-the-words'), module('bridge-nine')];
+    expect(stormlightGlyph((id) => active.includes(id))).toBe(
+      'modules/cosmere-rpg-stormlight-bridge-nine/assets/journal/ra-glyph.webp',
+    );
+  });
+
+  it('aucun sans module officiel Stormlight actif (un module Mistborn ne compte pas)', () => {
+    expect(stormlightGlyph((id) => id === 'cosmere-rpg-mistborn-handbook')).toBeUndefined();
+  });
+
+  it('chaque module d’un style officiel Stormlight peut le donner', () => {
+    for (const id of STYLES.flatMap((style) => style.moduleIds ?? [])) {
+      expect(stormlightGlyph((other) => other === id)).toBe(
+        `modules/${id}/assets/journal/ra-glyph.webp`,
+      );
+    }
   });
 });

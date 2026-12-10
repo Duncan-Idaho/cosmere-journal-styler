@@ -46,3 +46,15 @@ export function availableStyles(
     (style) => style.moduleIds === undefined || style.moduleIds.some(isModuleActive),
   );
 }
+
+/** Modules officiels Stormlight, dans l'ordre du registre : chacun livre le soleil de l'encart jaune. */
+const STORMLIGHT_MODULES = [...new Set(STYLES.flatMap((style) => style.moduleIds ?? []))].sort();
+
+/**
+ * Le soleil de l'encart jaune (`sl-ra`) : l'image du premier module officiel Stormlight actif (identique dans les
+ * huit), référencée, jamais copiée ; aucun sans module actif (boîte jaune sans image).
+ */
+export function stormlightGlyph(isModuleActive: (moduleId: string) => boolean): string | undefined {
+  const id = STORMLIGHT_MODULES.find(isModuleActive);
+  return id === undefined ? undefined : `modules/${id}/assets/journal/ra-glyph.webp`;
+}

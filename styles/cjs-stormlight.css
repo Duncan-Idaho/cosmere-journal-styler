@@ -1,0 +1,450 @@
+/*
+ * Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`), pour la forme sémantique des blocs (src/blocks.ts).
+ *
+ * Dérivé du SCSS des Starter Rules du système Cosmere RPG (the-metalworks/cosmere-rpg, src/style/starter-rules,
+ * journal-common.scss et journal.scss), sous licence MIT :
+ *
+ *   Copyright (c) 2025 The Metalworks
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+ *   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+ *   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+ *   the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+ *   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+ *   OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+ *   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ *
+ * Les images du système sont référencées (systems/cosmere-rpg/assets/…), jamais copiées. Rien des modules officiels :
+ * l'encart jaune et l'encart de personnage sont écrits pour le module, au rendu mesuré dans une instance.
+ */
+
+/* Couleurs (journal-common.scss) : propres au module, pour ne pas dépendre des variables internes du système. */
+.sheet.journal-entry.cjs-stormlight {
+  --stormlight-journal-color-text: #000000;
+  --stormlight-journal-translucent-1: rgba(215, 215, 215, 0.4);
+  --stormlight-journal-yellow-1: #dcbc88;
+  --stormlight-journal-table-background-1: rgba(228, 232, 236, 0.75);
+  --stormlight-journal-table-background-2: rgba(248, 249, 250, 0.75);
+  --stormlight-journal-me-background: rgba(245, 227, 228, 0.75);
+  --stormlight-journal-foundry-orange: #bc2e0a;
+  --stormlight-journal-sl-sidebar-corner-size: 20px;
+  --stormlight-journal-sl-sidebar-border-width: 2px;
+}
+
+/* Les images du système sont référencées depuis modules/cosmere-journal-styler/styles/ (../../../systems/…). */
+/* Fiche : cadre et fond de fenêtre, fond de page (journal-common.scss, sl-journal-common). */
+.sheet.journal-entry.cjs-stormlight {
+  border: 3px solid var(--stormlight-journal-yellow-1);
+  padding: 0px 5px 5px 5px;
+  border-image-outset: 5px;
+  background: url('../../../systems/cosmere-rpg/assets/journal/window-background.webp') repeat;
+  background-size:
+    1000px auto,
+    auto auto;
+
+  .journal-entry-content {
+    background: url('../../../systems/cosmere-rpg/assets/journal/page-background.webp');
+    background-size: 100% 100%;
+  }
+
+  .journal-sidebar:not(.collapsed) {
+    min-width: 15em;
+    animation-name: cjs-sl-scale-min;
+    animation-duration: 1s;
+  }
+
+  .scrollable {
+    scrollbar-color: var(--stormlight-journal-yellow-1) var(--color-scrollbar-track);
+  }
+
+  /* Bandeau de chapitre de l'en-tête de la fiche (posé par le module, src/render.ts) : forme du système. */
+  .journal-header .sl-chapter-header {
+    div:nth-child(1) {
+      display: flex;
+      height: 3rem;
+      padding-left: 0;
+      padding-right: 0;
+
+      p:nth-child(2) {
+        text-wrap: nowrap;
+        color: var(--cosmere-color-opportunity);
+        border-bottom-color: var(--stormlight-journal-yellow-1);
+        border-bottom-width: 3px;
+        margin-bottom: 12px;
+        margin-top: 0px;
+        padding: 0.5rem 0.5rem 0 0.5rem;
+        font-size: 2rem;
+        font-weight: normal;
+        font-family: var(--cosmere-font-header-sc);
+      }
+
+      p:first-child {
+        flex: 1;
+        background-image: url('../../../systems/cosmere-rpg/assets/journal/header-left.webp');
+        background-size: auto 2rem;
+        background-repeat: no-repeat;
+        background-position: right;
+        margin: 0;
+      }
+
+      p:last-child {
+        flex: 1;
+        background-image: url('../../../systems/cosmere-rpg/assets/journal/header-right.webp');
+        background-size: auto 2rem;
+        background-repeat: no-repeat;
+        background-position: left;
+        margin: 0;
+      }
+    }
+
+    div:nth-child(2) {
+      width: 100%;
+      background-image: url('../../../systems/cosmere-rpg/assets/journal/header-line.webp');
+      background-size: 90% auto;
+      background-repeat: no-repeat;
+      background-position: top;
+      margin: 0px;
+
+      p {
+        margin: 0px;
+      }
+    }
+  }
+}
+
+@keyframes cjs-sl-scale-min {
+  from {
+    min-width: inherit;
+  }
+
+  to {
+    min-width: 15em;
+  }
+}
+
+/* Page : texte, titres, liens, listes, images (journal-common.scss). */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page {
+  color: var(--stormlight-journal-color-text);
+  font-family: var(--cosmere-font-normal);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+
+  .journal-page-header h1 {
+    color: var(--cosmere-color-opportunity);
+    border-bottom-color: var(--stormlight-journal-yellow-1);
+    border-bottom-width: 3px;
+    padding-bottom: 3px;
+    font-weight: bold;
+    font-family: var(--cosmere-font-header-sc);
+  }
+
+  strong {
+    color: var(--cosmere-color-opportunity);
+  }
+
+  h2 {
+    font-family: var(--cosmere-font-header-sc);
+    font-size: 18pt;
+    color: var(--cosmere-color-opportunity);
+    border-bottom-color: var(--stormlight-journal-yellow-1);
+    border-bottom-width: 3px;
+    padding-bottom: 1px;
+    font-variant-numeric: lining-nums;
+  }
+
+  h3 {
+    color: var(--cosmere-color-opportunity);
+    font-family: var(--cosmere-font-header-sc);
+    font-weight: bold;
+    font-size: 14pt;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--cosmere-color-opportunity);
+    border-bottom-style: solid;
+    font-variant-numeric: lining-nums;
+  }
+
+  h4 {
+    color: black;
+    font-family: var(--cosmere-font-normal);
+    font-weight: bold;
+    font-variant: small-caps;
+    font-size: 14pt;
+  }
+
+  a.content-link {
+    position: relative;
+    padding: 0;
+    padding-right: 1.5ch;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    color: unset;
+
+    > i {
+      position: absolute;
+      font-size: 0.5em;
+      top: 2px;
+      right: 0;
+      color: var(--content-link-border-color);
+
+      &::before {
+        content: '\f0c1';
+      }
+    }
+  }
+
+  :is(h1, h2, h3, h4, h5, h6, .sl-table) a.content-link {
+    text-decoration: none;
+  }
+
+  ::marker {
+    font-variant-numeric: lining-nums;
+    font-weight: bold;
+    color: var(--cosmere-color-opportunity);
+  }
+
+  /* Listes à losanges, comme dans les livres. */
+  ul,
+  .sl-ul {
+    list-style: none;
+    padding-left: 0;
+    margin-left: 0;
+
+    li {
+      position: relative;
+      padding-left: 2px;
+      margin-bottom: 1px;
+    }
+
+    li:not(.stormlight-success, .stormlight-failure)::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 8px;
+      width: 5px;
+      height: 5px;
+      background-color: var(--cosmere-color-opportunity);
+      transform: rotate(45deg);
+    }
+
+    p {
+      margin-left: 16px;
+    }
+  }
+
+  img.centered {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  table {
+    background-color: unset;
+  }
+}
+
+/*
+ * Encadrés titrés (sl-blue, sl-red, sl-foundry, sl-sidebar) : `div` à la classe officielle, titre `h4` en tête, puis
+ * un contenu libre. Le rendu est celui du tableau à deux rangées des livres : bandeau du titre ; corps translucide et
+ * flou, coin bas droit coupé ; filet de la couleur du bandeau tout autour.
+ *
+ * - le bandeau : le `h4` (marges des paragraphes de la case comprises dans son rembourrage) ; sa bordure basse,
+ *   transparente, tient lieu du rembourrage haut de la case du corps ;
+ * - le fond du corps : `::before`, du bas du titre (position d'ancrage) au bas de l'encadré ;
+ * - le filet : `::after`, sur tout l'encadré, peint par-dessus.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page {
+  :is(.sl-blue, .sl-red, .sl-foundry, .sl-sidebar) {
+    --cjs-sl-box-header: transparent;
+    --cjs-sl-box-body: transparent;
+    position: relative;
+    display: flow-root;
+    isolation: isolate;
+    anchor-scope: --cjs-sl-box-title;
+    margin: 0;
+    padding: 0 1rem 0.5rem;
+
+    > h4:first-child {
+      anchor-name: --cjs-sl-box-title;
+      margin: 0 -1rem;
+      padding: 0.5rem 1rem;
+      border-bottom: 0.5rem solid transparent;
+      background-color: var(--cjs-sl-box-header);
+      background-clip: padding-box;
+      transform: scaleX(0.998);
+      color: var(--cosmere-color-white);
+      font-family: var(--cosmere-font-normal);
+      font-size: 20px;
+      font-weight: 900;
+      font-variant: small-caps lining-nums;
+      line-height: 1.25;
+
+      strong {
+        color: inherit;
+      }
+    }
+
+    p {
+      min-height: 1.2rem;
+    }
+
+    &:not(:has(> h4:first-child)) {
+      padding-top: 0.5rem;
+    }
+
+    backdrop-filter: blur(5px);
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: var(--cjs-sl-box-body);
+      clip-path: polygon(
+        -2px -2px,
+        calc(100% + 0.5px) -2px,
+        calc(100% + 0.5px) calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)),
+        calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)) 100%,
+        0 100%
+      );
+    }
+
+    &:has(> h4:first-child)::before {
+      top: calc(anchor(--cjs-sl-box-title bottom, 0px) - 0.5rem);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--cjs-sl-box-header);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)),
+        calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)) 100%,
+        0 100%,
+        0 0,
+        var(--stormlight-journal-sl-sidebar-border-width) 1px,
+        var(--stormlight-journal-sl-sidebar-border-width)
+          calc(100% - var(--stormlight-journal-sl-sidebar-border-width)),
+        calc(
+            100% - var(--stormlight-journal-sl-sidebar-corner-size) -
+              (var(--stormlight-journal-sl-sidebar-border-width) / 2) - 0.25px
+          )
+          calc(100% - var(--stormlight-journal-sl-sidebar-border-width)),
+        calc(100% - var(--stormlight-journal-sl-sidebar-border-width))
+          calc(
+            100% - var(--stormlight-journal-sl-sidebar-corner-size) -
+              (var(--stormlight-journal-sl-sidebar-border-width) / 2) + 0.25px
+          ),
+        calc(100% - var(--stormlight-journal-sl-sidebar-border-width))
+          var(--stormlight-journal-sl-sidebar-border-width),
+        3px var(--stormlight-journal-sl-sidebar-border-width)
+      );
+    }
+  }
+
+  .sl-blue {
+    --cjs-sl-box-header: var(--cosmere-color-opportunity);
+    --cjs-sl-box-body: var(--stormlight-journal-translucent-1);
+  }
+
+  .sl-foundry {
+    --cjs-sl-box-header: var(--stormlight-journal-foundry-orange);
+    --cjs-sl-box-body: var(--stormlight-journal-me-background);
+
+    > h4:first-child {
+      padding-left: calc(1rem + 2.5ch);
+
+      &::before {
+        content: '';
+        position: absolute;
+        display: inline-block;
+        background-image: url('../../../icons/vtt-512.png');
+        background-size: 30px 30px;
+        width: 30px;
+        height: 30px;
+        z-index: 100;
+        top: calc(100% - 36px);
+        left: 3px;
+      }
+    }
+
+    ::marker {
+      color: var(--stormlight-journal-foundry-orange);
+    }
+  }
+}
+
+/*
+ * Tableau (sl-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
+ * paragraphes. Rendu du tableau des livres, dont la première rangée est l'en-tête.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-table {
+  border-top: 0;
+  table-layout: auto;
+  border-right: 1px solid;
+  border-left: 1px solid;
+  border-bottom: 1px solid;
+  border-color: var(--cosmere-color-opportunity);
+
+  tbody tr:first-child {
+    > :is(td, th) {
+      color: var(--cosmere-color-white);
+      font-family: var(--cosmere-font-normal);
+      font-weight: bold;
+      font-size: 14px;
+      text-align: start;
+      background-color: var(--cosmere-color-opportunity);
+      font-variant-caps: small-caps;
+      font-variant-numeric: lining-nums;
+      padding-top: 0;
+      padding-bottom: 0;
+
+      strong {
+        color: inherit;
+        font-variant-numeric: lining-nums;
+      }
+
+      p {
+        white-space: nowrap;
+        padding-right: 0.75rem;
+        font-variant-numeric: lining-nums;
+      }
+    }
+
+    > :is(td, th):first-child {
+      padding-left: 0.5rem;
+    }
+  }
+
+  tbody tr {
+    vertical-align: text-top;
+
+    > :is(td, th):first-child {
+      padding-left: 0.5rem;
+    }
+
+    > :is(td, th):last-child {
+      padding-right: 0.5rem;
+    }
+
+    p {
+      padding-right: 0.5rem;
+    }
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: var(--stormlight-journal-table-background-1);
+  }
+
+  tbody tr:nth-child(odd) {
+    background-color: var(--stormlight-journal-table-background-2);
+  }
+}
