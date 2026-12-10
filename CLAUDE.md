@@ -78,6 +78,13 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - `tests/semantic.ts` : les règles de la forme, sous Vitest ; `tests/e2e/semantic-form.spec.ts` : le passage par le
   schéma ProseMirror de Foundry, sans perte.
 
+### Conversion de la forme datée
+
+- `src/convert.ts` : `convertHtml`, fonction pure forme datée des livres → forme sémantique, idempotente ; ce qui n'est
+  pas reconnu reste tel quel (au caractère près s'il n'y a rien à convertir).
+- `src/conversion.ts` : pages d'un journal concernées, fenêtre Oui / Non, une mise à jour par page ; entrée
+  « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
+
 ### Contenu sous licence
 
 Ce dépôt est public et MIT. Rien des livres ni des modules officiels n'y entre : ni texte, ni image, ni police, ni CSS
