@@ -36,6 +36,7 @@ describe('module construit', () => {
     vi.stubGlobal('console', { ...console, log: vi.fn() });
     await import(pathToFileURL(join(outDir, 'cosmere-journal-styler.js')).href);
     expect(hooks.has('init')).toBe(true);
+    expect(hooks.has('ready')).toBe(true);
     expect(hooks.has('getHeaderControlsJournalEntrySheet')).toBe(true);
     expect(hooks.has('renderJournalEntrySheet')).toBe(true);
   }, 60_000);

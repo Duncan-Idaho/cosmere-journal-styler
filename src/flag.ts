@@ -23,11 +23,16 @@ export async function writeStyle(entry: FlagDocument, style: string | undefined)
   else await entry.setFlag(MODULE_ID, STYLE_FLAG, style);
 }
 
-/** Le style à appliquer au rendu : celui du drapeau s'il est disponible, sinon Automatique. */
+/**
+ * Le style à appliquer au rendu : celui du drapeau, sauf s'il est dans le registre (`known`) sans être disponible
+ * (module inactif) : Automatique. Une classe hors registre, reprise de l'ancienne version, est posée telle quelle.
+ */
 export function resolveStyle(
   entry: FlagDocument,
   available: readonly JournalStyle[],
+  known: readonly string[],
 ): string | undefined {
   const style = readStyle(entry);
-  return available.some((candidate) => candidate.id === style) ? style : undefined;
+  if (style === undefined || available.some((candidate) => candidate.id === style)) return style;
+  return known.includes(style) ? undefined : style;
 }

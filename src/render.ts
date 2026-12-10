@@ -36,13 +36,25 @@ function chapterHeader(document: Document, name: string): HTMLElement {
   return banner;
 }
 
+/** Les classes d'un style : l'ancienne version a pu en enregistrer plusieurs, séparées par des espaces. */
+const classesOf = (style: string) => style.split(/\s+/).filter(Boolean);
+
+/** Retire ce que le module a posé pour `previous`, sauf la classe que le système vient de poser lui-même. */
+function removeStyle(element: HTMLElement, header: Element | null, previous: string): void {
+  delete element.dataset.cjsStyle;
+  header?.querySelectorAll(`.${OWN_HEADER}`).forEach((banner) => banner.remove());
+  const system = systemStyleClasses(header);
+  element.classList.remove(...classesOf(previous).filter((name) => !system.has(name)));
+}
+
 /**
  * Applique à la fiche d'un journal le style choisi, à chaque rendu (`renderJournalEntrySheet`, après le hook du
- * système). `style` absent : Automatique, la fiche reste telle que sans le module.
+ * système). `style` absent : Automatique, la fiche reste telle que sans le module. Hors de `knownStyles`, seules
+ * les classes sont posées : l'en-tête reste tel quel.
  *
- * La racine de la fiche garde ses classes d'un rendu à l'autre : `data-cjs-style` retient la classe posée par le
- * module, pour la retirer au retour à Automatique, sauf si le système vient de poser la même (son bandeau, non
- * marqué, est dans l'en-tête).
+ * La racine de la fiche garde ses classes d'un rendu à l'autre : `data-cjs-style` retient ce que le module a posé,
+ * pour le retirer quand le choix change, sauf si le système vient de poser la même classe (son bandeau, non marqué,
+ * est dans l'en-tête).
  */
 export function applyStyle(
   element: HTMLElement,
@@ -51,21 +63,16 @@ export function applyStyle(
   knownStyles: readonly string[],
 ): void {
   const header = element.querySelector('.journal-header');
+  const previous = element.dataset.cjsStyle;
+  if (previous !== undefined && previous !== style) removeStyle(element, header, previous);
+  if (style === undefined) return;
 
-  if (style === undefined) {
-    const previous = element.dataset.cjsStyle;
-    if (previous === undefined) return;
-    delete element.dataset.cjsStyle;
-    header?.querySelectorAll(`.${OWN_HEADER}`).forEach((banner) => banner.remove());
-    if (!systemStyleClasses(header).has(previous)) element.classList.remove(previous);
-    return;
-  }
-
-  for (const known of knownStyles) if (known !== style) element.classList.remove(known);
-  element.classList.add(style);
+  const known = knownStyles.includes(style);
+  if (known) element.classList.remove(...knownStyles.filter((other) => other !== style));
+  element.classList.add(...classesOf(style));
   element.dataset.cjsStyle = style;
 
-  if (header === null) return;
+  if (!known || header === null) return;
   for (const child of [...header.children]) {
     if (isChapterHeader(child) || child.matches('input.title')) child.remove();
   }

@@ -148,6 +148,37 @@ describe('application du style au rendu', () => {
     expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(1);
   });
 
+  it('classe inconnue : posée sans toucher à l’en-tête ni au style du système', () => {
+    systemStyles(element, 'Le journal');
+    const before = header(element).innerHTML;
+    applyStyle(element, 'Le journal', 'ancienne', KNOWN);
+    expect(element.classList.contains('ancienne')).toBe(true);
+    expect(element.classList.contains('sljsr')).toBe(true);
+    expect(header(element).innerHTML).toBe(before);
+  });
+
+  it('plusieurs classes inconnues : posées puis retirées au retour à Automatique', () => {
+    applyStyle(element, 'Le journal', ' ancienne  autre-ancienne ', KNOWN);
+    expect(element.classList.contains('ancienne')).toBe(true);
+    expect(element.classList.contains('autre-ancienne')).toBe(true);
+    applyStyle(element, 'Le journal', undefined, KNOWN);
+    expect(element.outerHTML).toBe(sheet().outerHTML);
+  });
+
+  it('d’une classe inconnue à un style connu : la classe inconnue est retirée', () => {
+    applyStyle(element, 'Le journal', 'ancienne', KNOWN);
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    expect(element.classList.contains('ancienne')).toBe(false);
+    expect(element.classList.contains('sljsr')).toBe(true);
+  });
+
+  it('d’un style connu à une classe inconnue : retire le bandeau et la classe du module', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    applyStyle(element, 'Le journal', 'ancienne', KNOWN);
+    expect(element.classList.contains('sljsr')).toBe(false);
+    expect(header(element).querySelector('.cjs-chapter-header')).toBeNull();
+  });
+
   it('sans en-tête de journal, pose seulement la classe', () => {
     element.querySelector('.journal-header')!.remove();
     applyStyle(element, 'Le journal', 'sljsr', KNOWN);
