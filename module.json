@@ -1,0 +1,20 @@
+{
+  "id": "cosmere-journal-styler",
+  "title": "Cosmere Journal Styler",
+  "description": "<p>Give your journals the look of the official Cosmere RPG books, chosen from the journal itself.</p><p><strong>AI notice:</strong> this module is written by an AI (Claude), under human direction.</p>",
+  "version": "0.0.0",
+  "authors": [{ "name": "Edouard Paumier" }],
+  "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
+  "relationships": {
+    "systems": [{ "id": "cosmere-rpg", "type": "system", "compatibility": { "minimum": "2.1.0" } }]
+  },
+  "esmodules": ["cosmere-journal-styler.js"],
+  "styles": ["styles/journal-styler.css"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" },
+    { "lang": "fr", "name": "Français", "path": "lang/fr.json" }
+  ],
+  "url": "https://github.com/Duncan-Idaho/cosmere-journal-styler",
+  "license": "LICENSE",
+  "readme": "README.md"
+}
