@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   addStyleControl,
   buildDialogContent,
+  canChooseStyle,
   chooseStyle,
   type HeaderControl,
 } from '../src/control';
@@ -15,7 +16,7 @@ const STYLES = [
 const localize = (key: string) => `«${key}»`;
 
 describe('contrôle d’en-tête « Style »', () => {
-  it('est ajouté pour le MJ', () => {
+  it('est ajouté pour qui peut modifier le journal', () => {
     const controls: HeaderControl[] = [{ icon: 'x', label: 'existant', action: 'a' }];
     const onClick = vi.fn();
     addStyleControl(controls, true, onClick);
@@ -28,10 +29,24 @@ describe('contrôle d’en-tête « Style »', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('n’est pas ajouté pour un joueur', () => {
+  it('n’est pas ajouté pour qui ne peut que le lire', () => {
     const controls: HeaderControl[] = [];
     addStyleControl(controls, false, vi.fn());
     expect(controls).toEqual([]);
+  });
+});
+
+describe('droit de choisir le style', () => {
+  const user = { name: 'utilisateur' };
+
+  it.each([true, false])('suit le droit de modifier le journal (%s)', (allowed) => {
+    const canUserModify = vi.fn(() => allowed);
+    expect(canChooseStyle({ canUserModify }, user)).toBe(allowed);
+    expect(canUserModify).toHaveBeenCalledWith(user, 'update');
+  });
+
+  it('refuse sans utilisateur', () => {
+    expect(canChooseStyle({ canUserModify: () => true }, undefined)).toBe(false);
   });
 });
 

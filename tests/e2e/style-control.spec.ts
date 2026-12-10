@@ -1,4 +1,5 @@
-// Essais 1 et 2 : le geste du MJ (menu d'en-tête → « Style » → dialogue), vu par le joueur ; le joueur n'a pas l'entrée.
+// Essais 1 et 2 : le geste du MJ (menu d'en-tête → « Style » → dialogue), vu par le joueur ; l'entrée n'apparaît qu'à qui
+// peut modifier le journal (décision de l'humain, recette #7) : le joueur propriétaire l'a, le joueur observateur non.
 import { expect, test } from './fixtures';
 import {
   chooseStyle,
@@ -9,6 +10,9 @@ import {
   openJournal,
   styleClasses,
 } from './journal';
+
+/** `CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER` : tous les utilisateurs propriétaires, le joueur compris. */
+const CONST_OWNER = 3;
 
 test('le MJ choisit un style depuis la fiche ; le joueur le voit ; retour à Automatique', async ({
   gm,
@@ -45,7 +49,10 @@ test('le MJ choisit un style depuis la fiche ; le joueur le voit ; retour à Aut
   }
 });
 
-test('le joueur n’a pas l’entrée « Style » dans le menu d’en-tête', async ({ gm, player }) => {
+test('le joueur observateur n’a pas l’entrée « Style » dans le menu d’en-tête', async ({
+  gm,
+  player,
+}) => {
   const id = await createJournal(gm, { name: 'Essai joueur' });
   try {
     // Le MJ l'a : la même fiche, le même menu.
@@ -64,6 +71,24 @@ test('le joueur n’a pas l’entrée « Style » dans le menu d’en-tête', as
       const entries = await openHeaderMenu(playerSheet);
       await expect(entries.and(player.locator('[data-action="cjsStyle"]'))).toHaveCount(0);
     }
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});
+
+test('le joueur propriétaire de son journal choisit son style', async ({ gm, player }) => {
+  const id = await createJournal(gm, {
+    name: 'Essai propriétaire',
+    defaultOwnership: CONST_OWNER,
+  });
+  try {
+    const playerSheet = await openJournal(player, id);
+    await chooseStyle(player, playerSheet, 'sljsw');
+    await expect(playerSheet).toHaveClass(/(^|\s)sljsw(\s|$)/);
+    await expect.poll(() => flagOf(gm, id)).toBe('sljsw');
+    await chooseStyle(player, playerSheet, '');
+    await expect.poll(() => styleClasses(playerSheet)).toEqual([]);
+    await expect.poll(() => flagOf(gm, id)).toBeNull();
   } finally {
     await deleteJournal(gm, id);
   }

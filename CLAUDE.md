@@ -39,8 +39,8 @@ npm test
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés.
 - Classes CSS propres au module : préfixe `cjs-`.
 - Foundry V13 est la version de travail ; rien qui casse en V14 (note `notes/foundry.md` de l'atelier).
-- Système `cosmere-rpg` 2.1.0 minimum (installation de l'humain) ; vérifier dans les clones de l'atelier que ce qu'on
-  utilise existe en 2.1.0 et en 3.1.2.
+- Système `cosmere-rpg` 3.0.0 minimum : le 2.1.0 installé chez l'humain n'est **pas** une cible (il migre son monde
+  en v3, décision du 2026-12-10) ; vérifier dans les clones de l'atelier que ce qu'on utilise existe en 3.1.2.
 
 ### Banc e2e (Playwright, sur le poste seulement)
 
