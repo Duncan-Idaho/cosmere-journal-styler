@@ -88,10 +88,11 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   est repris deux fois (fiches rouvertes de chaque côté) ; identique si un rendu officiel égale un rendu comparé. Un
   écart de style reste dans toutes les reprises (le sabotage le vérifie) ; un écart de taille n'est pas repris.
 - Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : conteneur et tableau,
-  lus comme la conversion les lit), vérifiée sous Vitest (`tests/pixel.test.ts`). Nombre d'occurrences différent :
-  écart de `structure`.
-- Rapport par source et par bloc (identique / écart en pixels, tailles et positions exactes / structure) joint à chaque essai ; images
-  des écarts (officiel, comparé) dans `test-results/pixel/`, ignoré. Rien d'autre que des identifiants et des nombres.
+  lus comme la conversion les lit ; le portrait seul n'est pas un encart), vérifiée sous Vitest
+  (`tests/pixel.test.ts`). Nombre d'occurrences différent : écart de `structure`.
+- Rapport par source et par bloc (identique / écart en pixels et écart maximal d'un canal sur 255, tailles et
+  positions exactes / structure) joint à chaque essai ; images des écarts (officiel, comparé) dans
+  `test-results/pixel/`, ignoré. Rien d'autre que des identifiants et des nombres.
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu en écart sur chaque capture.
 
@@ -111,6 +112,22 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   pas reconnu reste tel quel (au caractère près s'il n'y a rien à convertir).
 - `src/conversion.ts` : pages d'un journal concernées, fenêtre Oui / Non, une mise à jour par page ; entrée
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
+- Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur
+  de personnage sans tableau : portrait hexagonal seul → `div.sl-rp-wrapper > img` ; sans portrait → retiré.
+
+### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
+
+- `styles/cjs-stormlight.css`, déclaré dans `module.json` : forme sémantique seule, toutes les règles sous
+  `.sheet.journal-entry.cjs-stormlight` (`tests/css.test.ts`). Dérivé du SCSS MIT des Starter Rules (mention de
+  copyright en tête) ; encart jaune et encart de personnage écrits au rendu mesuré des aventures (aucun CSS copié).
+- Cible : le rendu commun des modules officiels Stormlight (les blocs y sont identiques d'un module à l'autre, sauf
+  l'icône de l'encadré Foundry : 3,5 px du haut dans Handbook, First Step, Bridge Nine, Speak the Words, retenu ;
+  5 px dans les Starter Rules, World Guide, Stonewalkers).
+- Soleil de l'encart jaune : `stormlightGlyph` (`src/styles.ts`) donne l'image du premier module officiel Stormlight
+  actif ; `applyGlyph` (`src/render.ts`) la pose sur la fiche (classe `cjs-sl-glyph`, propriété `--cjs-sl-glyph`).
+- Pièges du rendu au pixel (Chromium) : le corps flouté (`backdrop-filter`) doit être peint après le titre (son
+  fond voit le titre, comme la case des livres) ; un dégradé est tramé (fond de rangée par ombre intérieure pleine) ;
+  `clip-path` sur un ancêtre coupe le flou de ses descendants.
 
 ### Contenu sous licence
 
