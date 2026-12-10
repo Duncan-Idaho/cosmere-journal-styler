@@ -8,9 +8,8 @@ books (Starter Rules, Stormlight modules), chosen from the journal itself.
 
 Work in progress. Planned for the first version:
 
-- a **Style** button in the journal sheet header (GM only) that applies the look of the Starter Rules or of an
+- a **Style** button in the journal sheet header (for anyone who can edit the journal) that applies the look of the Starter Rules or of an
   installed official module;
-- the yellow read-aloud boxes no longer need an empty first paragraph;
 - journals styled with the previous version of this module keep their style.
 
 ## Installation

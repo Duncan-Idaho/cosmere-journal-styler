@@ -6,7 +6,7 @@
   "authors": [{ "name": "Edouard Paumier" }],
   "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
   "relationships": {
-    "systems": [{ "id": "cosmere-rpg", "type": "system", "compatibility": { "minimum": "2.1.0" } }]
+    "systems": [{ "id": "cosmere-rpg", "type": "system", "compatibility": { "minimum": "3.0.0" } }]
   },
   "esmodules": ["cosmere-journal-styler.js"],
   "styles": ["styles/journal-styler.css"],

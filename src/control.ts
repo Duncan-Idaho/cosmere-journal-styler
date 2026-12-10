@@ -10,9 +10,26 @@ export interface HeaderControl {
   onClick?: (event: Event) => void;
 }
 
-/** Ajoute le bouton « Style » à l'en-tête de la fiche, pour le MJ seulement. */
-export function addStyleControl(controls: HeaderControl[], isGM: boolean, open: () => void): void {
-  if (!isGM) return;
+/** Un document qui sait dire si un utilisateur peut le modifier (`Document#canUserModify`, V13 et V14). */
+export interface ModifiableDocument<User> {
+  canUserModify(user: User, action: 'update'): boolean;
+}
+
+/** Choisit le style quiconque peut modifier le journal : le MJ, et le joueur propriétaire (décision de l'humain, #7). */
+export function canChooseStyle<User>(
+  entry: ModifiableDocument<User>,
+  user: User | undefined,
+): boolean {
+  return user !== undefined && entry.canUserModify(user, 'update');
+}
+
+/** Ajoute le bouton « Style » à l'en-tête de la fiche, pour qui peut modifier le journal. */
+export function addStyleControl(
+  controls: HeaderControl[],
+  canEdit: boolean,
+  open: () => void,
+): void {
+  if (!canEdit) return;
   controls.push({
     icon: 'fa-solid fa-palette',
     label: 'cosmere-journal-styler.control.style',
