@@ -66,10 +66,15 @@ describe('drapeau du journal', () => {
     expect(empty.unsetFlag).not.toHaveBeenCalled();
   });
 
-  it('au rendu, un style inconnu ou indisponible vaut Automatique', () => {
+  it('au rendu, un style connu mais indisponible vaut Automatique', () => {
     const styles = [{ id: 'sljsr', label: 'x' }];
-    expect(resolveStyle(journal({ style: 'sljsr' }), styles)).toBe('sljsr');
-    expect(resolveStyle(journal({ style: 'disparu' }), styles)).toBeUndefined();
-    expect(resolveStyle(journal(), styles)).toBeUndefined();
+    const known = ['sljsr', 'inactif'];
+    expect(resolveStyle(journal({ style: 'sljsr' }), styles, known)).toBe('sljsr');
+    expect(resolveStyle(journal({ style: 'inactif' }), styles, known)).toBeUndefined();
+    expect(resolveStyle(journal(), styles, known)).toBeUndefined();
+  });
+
+  it('au rendu, une classe inconnue du registre est gardée', () => {
+    expect(resolveStyle(journal({ style: 'ancienne' }), [], ['sljsr'])).toBe('ancienne');
   });
 });

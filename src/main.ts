@@ -1,6 +1,7 @@
 import { MODULE_ID } from './constants';
 import { addStyleControl, chooseStyle, type HeaderControl } from './control';
 import { resolveStyle, type FlagDocument } from './flag';
+import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
 import { applyStyle } from './render';
 import { availableStyles, knownStyleIds } from './styles';
 
@@ -13,10 +14,23 @@ const hooks = Hooks as unknown as {
   on(hook: string, fn: (app: JournalSheet, ...args: never[]) => void): number;
 };
 
+/** Les types de `game.settings` n'acceptent que les réglages déclarés : même simplification que pour `Hooks`. */
+const legacySettings = () => game.settings as unknown as LegacySettings;
+
 const isModuleActive = (moduleId: string) => game.modules?.get(moduleId)?.active === true;
 
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | init`);
+  registerLegacySetting(legacySettings());
+});
+
+Hooks.once('ready', () => {
+  void convertLegacyStyles({
+    isActiveGM: game.users?.activeGM?.isSelf === true,
+    settings: legacySettings(),
+    fromUuid: (uuid) => fromUuid(uuid),
+    warn: (message, ...details) => console.warn(message, ...details),
+  });
 });
 
 hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: HeaderControl[]) => {
@@ -35,6 +49,7 @@ hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: Hea
 });
 
 Hooks.on('renderJournalEntrySheet', (app: JournalSheet, element: HTMLElement) => {
-  const style = resolveStyle(app.document, availableStyles(isModuleActive));
-  applyStyle(element, app.document.name, style, knownStyleIds());
+  const known = knownStyleIds();
+  const style = resolveStyle(app.document, availableStyles(isModuleActive), known);
+  applyStyle(element, app.document.name, style, known);
 });
