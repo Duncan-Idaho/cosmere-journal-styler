@@ -1,3 +1,9 @@
 {
-  "cosmere-journal-styler.title": "Cosmere Journal Styler"
+  "cosmere-journal-styler.title": "Cosmere Journal Styler",
+  "cosmere-journal-styler.control.style": "Style",
+  "cosmere-journal-styler.dialog.title": "Journal style",
+  "cosmere-journal-styler.dialog.label": "Style",
+  "cosmere-journal-styler.dialog.hint": "Automatic leaves the journal as the system or an official module styles it.",
+  "cosmere-journal-styler.styles.automatic": "Automatic",
+  "cosmere-journal-styler.styles.sljsr": "Starter Rules"
 }

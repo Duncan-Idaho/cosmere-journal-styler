@@ -1,0 +1,156 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { applyStyle } from '../src/render';
+
+const KNOWN = ['sljsr', 'autre'];
+
+/** Fiche telle que la rend Foundry V13 (`templates/journal/pages.hbs`), sans le système. */
+function sheet(): HTMLElement {
+  document.body.innerHTML = `
+    <form class="application sheet journal-sheet journal-entry">
+      <section class="journal-entry-content flexcol">
+        <header class="journal-header"><input class="title" name="name" type="text" value="Le journal"></header>
+        <div class="journal-entry-pages"></div>
+      </section>
+    </form>`;
+  return document.querySelector('form')!;
+}
+
+/** Ce que fait le hook du système pour un journal des Starter Rules. */
+function systemStyles(element: HTMLElement, name: string) {
+  element.classList.add('sljsr');
+  const header = element.getElementsByClassName('journal-header')[0]!;
+  header.removeChild(header.children[0]!);
+  header.insertAdjacentHTML(
+    'beforeend',
+    `<div class="sl-chapter-header"><div><p></p><p>${name.toUpperCase()}</p><p></p></div><div><p></p></div></div>`,
+  );
+}
+
+/** Nouveau rendu de la partie « pages » : l'en-tête revient du gabarit, la racine garde ses classes. */
+function rerenderPages(element: HTMLElement) {
+  element.querySelector('.journal-header')!.innerHTML =
+    '<input class="title" name="name" type="text" value="Le journal">';
+}
+
+const header = (element: HTMLElement) => element.querySelector('.journal-header')!;
+
+describe('application du style au rendu', () => {
+  let element: HTMLElement;
+  beforeEach(() => {
+    element = sheet();
+  });
+
+  it('Automatique ne touche à rien', () => {
+    const before = element.outerHTML;
+    applyStyle(element, 'Le journal', undefined, KNOWN);
+    expect(element.outerHTML).toBe(before);
+  });
+
+  it('Automatique laisse le style posé par le système', () => {
+    systemStyles(element, 'Le journal');
+    const before = element.outerHTML;
+    applyStyle(element, 'Le journal', undefined, KNOWN);
+    expect(element.outerHTML).toBe(before);
+  });
+
+  it('pose la classe choisie et le bandeau de chapitre', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    expect(element.classList.contains('sljsr')).toBe(true);
+    expect(header(element).querySelector('input.title')).toBeNull();
+    const banner = header(element).querySelectorAll('.sl-chapter-header');
+    expect(banner).toHaveLength(1);
+    expect(banner[0]!.classList.contains('cjs-chapter-header')).toBe(true);
+    // Structure lue par le CSS du système : deux div, la première avec trois p dont le titre au milieu.
+    const [title, line] = [...banner[0]!.children];
+    expect([...title!.children].map((p) => p.textContent)).toEqual(['', 'LE JOURNAL', '']);
+    expect(line!.innerHTML).toBe('<p></p>');
+  });
+
+  it('écrit le nom comme du texte, sans l’interpréter', () => {
+    applyStyle(element, '<img src=x onerror=alert(1)>', 'sljsr', KNOWN);
+    expect(header(element).querySelector('img')).toBeNull();
+    expect(header(element).textContent).toContain('<IMG SRC=X ONERROR=ALERT(1)>');
+  });
+
+  it('le choix l’emporte sur la classe du système', () => {
+    systemStyles(element, 'Le journal');
+    applyStyle(element, 'Le journal', 'autre', KNOWN);
+    expect(element.classList.contains('sljsr')).toBe(false);
+    expect(element.classList.contains('autre')).toBe(true);
+    const banners = header(element).querySelectorAll('[class*="-chapter-header"]');
+    expect(banners).toHaveLength(1);
+    expect(banners[0]!.classList.contains('cjs-chapter-header')).toBe(true);
+  });
+
+  it('laisse les classes qui ne sont pas des styles', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    expect([...element.classList]).toEqual([
+      'application',
+      'sheet',
+      'journal-sheet',
+      'journal-entry',
+      'sljsr',
+    ]);
+  });
+
+  it('est idempotent', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    const once = element.outerHTML;
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    expect(element.outerHTML).toBe(once);
+  });
+
+  it('un rendu partiel avec le hook du système ne double pas le bandeau', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    const once = element.outerHTML;
+    systemStyles(element, 'Le journal'); // le système retire le premier enfant de l'en-tête et ajoute le sien
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    expect(element.outerHTML).toBe(once);
+  });
+
+  it('suit le nouveau nom du journal', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    rerenderPages(element);
+    applyStyle(element, 'Autre nom', 'sljsr', KNOWN);
+    expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(1);
+    expect(header(element).textContent).toBe('AUTRE NOM');
+  });
+
+  it('retour à Automatique : retire ce que le module avait posé', () => {
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    rerenderPages(element);
+    applyStyle(element, 'Le journal', undefined, KNOWN);
+    const fresh = sheet();
+    expect(element.outerHTML).toBe(fresh.outerHTML);
+  });
+
+  it('retour à Automatique sur un journal du système : rend le style du système', () => {
+    systemStyles(element, 'Le journal');
+    applyStyle(element, 'Le journal', 'autre', KNOWN);
+    rerenderPages(element);
+    systemStyles(element, 'Le journal');
+    applyStyle(element, 'Le journal', undefined, KNOWN);
+
+    const expected = sheet();
+    systemStyles(expected, 'Le journal');
+    expect(element.outerHTML).toBe(expected.outerHTML);
+  });
+
+  it('retour à Automatique après le même style que le système : garde la classe du système', () => {
+    systemStyles(element, 'Le journal');
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    rerenderPages(element);
+    systemStyles(element, 'Le journal');
+    applyStyle(element, 'Le journal', undefined, KNOWN);
+    expect(element.classList.contains('sljsr')).toBe(true);
+    expect(header(element).querySelector('.cjs-chapter-header')).toBeNull();
+    expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(1);
+  });
+
+  it('sans en-tête de journal, pose seulement la classe', () => {
+    element.querySelector('.journal-header')!.remove();
+    applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+    expect(element.classList.contains('sljsr')).toBe(true);
+  });
+});
