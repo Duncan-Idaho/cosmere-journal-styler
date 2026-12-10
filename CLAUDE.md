@@ -84,6 +84,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   suite identiques) et comparées au pixel (`compare.ts`). Chromium lancé pour un rendu déterministe (texte sans
   lissage sous-pixel, rastérisation logicielle, sRGB) : sans ces précautions, le témoin voyait des écarts d'un pixel
   sur des lignes de texte, d'un passage à l'autre.
+- Une image SVG peut être rastérisée de deux façons d'une ouverture de la fiche à l'autre : un écart **de même taille**
+  est repris deux fois (fiches rouvertes de chaque côté) ; identique si un rendu officiel égale un rendu comparé. Un
+  écart de style reste dans toutes les reprises (le sabotage le vérifie) ; un écart de taille n'est pas repris.
 - Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : conteneur et tableau,
   lus comme la conversion les lit), vérifiée sous Vitest (`tests/pixel.test.ts`). Nombre d'occurrences différent :
   écart de `structure`.
