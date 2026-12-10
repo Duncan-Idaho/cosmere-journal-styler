@@ -80,11 +80,14 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   copies importées telles quelles (source de compendium gardée : le module officiel y reconnaît ses journaux). L'une
   reste sous le style officiel ; l'autre est convertie par le geste réel (Style → `cjs-<famille>` → Oui). Les
   `PIXEL_LIMIT` (3) premières occurrences de chaque bloc sont capturées des deux côtés (bloc en haut de la page, images
-  décodées, polices chargées, deux captures de suite identiques) et comparées au pixel (`compare.ts`).
+  décodées, polices chargées, contenu repeint à cette position, boîte re-mesurée après capture, deux captures de
+  suite identiques) et comparées au pixel (`compare.ts`). Chromium lancé pour un rendu déterministe (texte sans
+  lissage sous-pixel, rastérisation logicielle, sRGB) : sans ces précautions, le témoin voyait des écarts d'un pixel
+  sur des lignes de texte, d'un passage à l'autre.
 - Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : conteneur et tableau,
   lus comme la conversion les lit), vérifiée sous Vitest (`tests/pixel.test.ts`). Nombre d'occurrences différent :
   écart de `structure`.
-- Rapport par source et par bloc (identique / écart en pixels et tailles / structure) joint à chaque essai ; images
+- Rapport par source et par bloc (identique / écart en pixels, tailles et positions exactes / structure) joint à chaque essai ; images
   des écarts (officiel, comparé) dans `test-results/pixel/`, ignoré. Rien d'autre que des identifiants et des nombres.
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu en écart sur chaque capture.

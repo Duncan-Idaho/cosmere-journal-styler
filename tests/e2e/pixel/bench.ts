@@ -203,17 +203,30 @@ function placeRegion(content: Locator, region: RegionSpec, index: number) {
       const images = [...root.querySelectorAll('img')] as HTMLImageElement[];
       for (const image of images) image.loading = 'eager';
       await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const frames = () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // Repeint complet à cette position : des tuiles peintes plus tôt, à une autre position de défilement, ne
+      // sont pas réutilisées (le texte n'y tombe pas sur les mêmes fractions de pixel).
+      const page = root as HTMLElement;
+      page.style.visibility = 'hidden';
+      await frames();
+      page.style.visibility = '';
+      await frames();
       const rects = elements.map((element) => element.getBoundingClientRect());
       const left = Math.floor(Math.min(...rects.map((r) => r.left)));
       const top = Math.floor(Math.min(...rects.map((r) => r.top)));
       const right = Math.ceil(Math.max(...rects.map((r) => r.right)));
       const bottom = Math.ceil(Math.max(...rects.map((r) => r.bottom)));
+      const exact = (value: number) => Math.round(value * 1000) / 1000;
       return {
-        x: left,
-        y: top,
-        width: Math.max(1, right - left),
-        height: Math.max(1, bottom - top),
+        clip: {
+          x: left,
+          y: top,
+          width: Math.max(1, right - left),
+          height: Math.max(1, bottom - top),
+        },
+        // Position exacte (fractions de pixel comprises), pour le rapport d'un écart.
+        position: `${exact(Math.min(...rects.map((r) => r.left)))},${exact(Math.min(...rects.map((r) => r.top)))} ${exact(Math.max(...rects.map((r) => r.width)))}×${exact(Math.max(...rects.map((r) => r.height)))}`,
       };
     },
     { region, index },
@@ -241,6 +254,7 @@ interface Shot {
   block: string;
   occurrence: number;
   image: Buffer;
+  position: string;
 }
 
 /**
@@ -296,14 +310,18 @@ async function captureJournal(
         if (occurrence > count) continue;
         // La boîte doit être la même avant et après la capture : sinon la page a bougé, on recommence.
         let image: Buffer | undefined;
+        let position = '';
         for (let attempt = 0; attempt < 5 && !image; attempt++) {
-          const clip = await placeRegion(content, spec.region, occurrence - 1);
-          const shot = await stableShot(page, clip);
+          const placed = await placeRegion(content, spec.region, occurrence - 1);
+          const shot = await stableShot(page, placed.clip);
           const again = await placeRegion(content, spec.region, occurrence - 1);
-          if (JSON.stringify(again) === JSON.stringify(clip)) image = shot;
+          if (again.position === placed.position) {
+            image = shot;
+            position = placed.position;
+          }
         }
         if (!image) throw new Error(`${spec.id} p${number} #${occurrence} : boîte instable`);
-        shots.push({ page: number, block: spec.id, occurrence, image });
+        shots.push({ page: number, block: spec.id, occurrence, image, position });
         taken.set(spec.id, (taken.get(spec.id) ?? 0) + 1);
       }
     }
@@ -383,6 +401,7 @@ export async function benchJournal(
         ...base,
         status: comparison.identical ? 'identique' : 'ecart',
         differentPixels: comparison.differentPixels,
+        positions: [shot.position, other.position],
         sizes: comparison.sizes,
       };
     });

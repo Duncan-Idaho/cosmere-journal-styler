@@ -16,6 +16,8 @@ export interface Result {
   differentPixels?: number;
   /** Tailles officielle puis convertie, `largeur×hauteur`. */
   sizes?: [string, string];
+  /** Positions exactes dans la fenêtre (`x,y largeur×hauteur`, fractions comprises), officielle puis comparée. */
+  positions?: [string, string];
   /** Occurrences dans la page, officielle puis convertie (statut `structure`). */
   counts?: [number, number];
 }
@@ -28,7 +30,8 @@ export function describeResult(result: Result): string {
   if (result.status === 'structure') {
     return `${where} : structure, ${result.counts?.[0]} occurrence(s) sous le style officiel, ${result.counts?.[1]} après conversion`;
   }
-  return `${where} : écart de ${result.differentPixels} pixel(s), ${result.sizes?.[0]} → ${result.sizes?.[1]}`;
+  const positions = result.positions ? ` (à ${result.positions[0]} → ${result.positions[1]})` : '';
+  return `${where} : écart de ${result.differentPixels} pixel(s), ${result.sizes?.[0]} → ${result.sizes?.[1]}${positions}`;
 }
 
 /** Le rapport d'une source, en Markdown : un résumé par bloc, puis chaque capture. */
