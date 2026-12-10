@@ -17,5 +17,15 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL,
     trace: 'off',
     actionTimeout: 30_000,
+    // Un rendu déterministe : texte sans lissage sous-pixel, rastérisation logicielle, couleurs sRGB.
+    launchOptions: {
+      args: [
+        '--disable-lcd-text',
+        '--disable-gpu',
+        '--disable-gpu-rasterization',
+        '--force-color-profile=srgb',
+        '--font-render-hinting=none',
+      ],
+    },
   },
 });

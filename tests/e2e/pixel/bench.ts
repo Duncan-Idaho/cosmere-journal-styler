@@ -199,9 +199,9 @@ function placeRegion(content: Locator, region: RegionSpec, index: number) {
     async (root, { region, index }) => {
       const elements: Element[] = (globalThis as any).cjsFindRegions(root, region)[index];
       elements[0]!.scrollIntoView({ block: 'start', inline: 'nearest' });
-      const images = elements.flatMap((element) =>
-        element.tagName === 'IMG' ? [element] : [...element.querySelectorAll('img')],
-      ) as HTMLImageElement[];
+      // Toutes les images de la page : une image plus haut, chargée plus tard, déplacerait le bloc.
+      const images = [...root.querySelectorAll('img')] as HTMLImageElement[];
+      for (const image of images) image.loading = 'eager';
       await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const rects = elements.map((element) => element.getBoundingClientRect());
@@ -294,13 +294,16 @@ async function captureJournal(
           );
       for (const occurrence of occurrences) {
         if (occurrence > count) continue;
-        const clip = await placeRegion(content, spec.region, occurrence - 1);
-        shots.push({
-          page: number,
-          block: spec.id,
-          occurrence,
-          image: await stableShot(page, clip),
-        });
+        // La boîte doit être la même avant et après la capture : sinon la page a bougé, on recommence.
+        let image: Buffer | undefined;
+        for (let attempt = 0; attempt < 5 && !image; attempt++) {
+          const clip = await placeRegion(content, spec.region, occurrence - 1);
+          const shot = await stableShot(page, clip);
+          const again = await placeRegion(content, spec.region, occurrence - 1);
+          if (JSON.stringify(again) === JSON.stringify(clip)) image = shot;
+        }
+        if (!image) throw new Error(`${spec.id} p${number} #${occurrence} : boîte instable`);
+        shots.push({ page: number, block: spec.id, occurrence, image });
         taken.set(spec.id, (taken.get(spec.id) ?? 0) + 1);
       }
     }
