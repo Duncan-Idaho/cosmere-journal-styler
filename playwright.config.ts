@@ -18,5 +18,7 @@ export default defineConfig({
     // Posée par global-setup avant le démarrage des processus d'essai.
     baseURL: process.env.E2E_BASE_URL,
     trace: 'retain-on-failure',
+    // Un geste qui n'aboutit pas échoue vite, au lieu d'attendre la fin de l'essai.
+    actionTimeout: 30_000,
   },
 });

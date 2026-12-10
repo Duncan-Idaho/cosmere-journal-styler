@@ -7,3 +7,4 @@ declare const foundry: any;
 declare const fromUuid: any;
 declare const User: any;
 declare const JournalEntry: any;
+declare const CONFIG: any;

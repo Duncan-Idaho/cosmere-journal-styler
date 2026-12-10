@@ -35,30 +35,98 @@ export async function deleteJournal(page: Page, id: string): Promise<void> {
   }, id);
 }
 
-/** Importe un document d'un compendium de journaux tel quel (source de compendium gardée) ; rend l'identifiant. */
-export function importJournal(page: Page, packId: string, documentId: string): Promise<string> {
+/** Documents créés par un import, à supprimer en fin d'essai : nom du type → identifiants. */
+export type Created = Record<string, string[]>;
+
+/**
+ * Importe un journal d'un compendium tel quel (source de compendium gardée), comme le bouton « Importer » du
+ * compendium ; rend son identifiant et ce qui a été créé (dossiers compris).
+ */
+export function importJournal(
+  page: Page,
+  packId: string,
+  documentId: string,
+): Promise<{ id: string; created: Created }> {
   return page.evaluate(
     async ({ packId, documentId }) => {
+      const before = new Set(game.folders.map((folder: any) => folder.id));
       const pack = game.packs.get(packId);
-      const entry = await game.journal.importFromCompendium(
-        pack,
-        documentId,
-        {},
-        { renderSheet: false },
-      );
-      return entry.id as string;
+      const entry = await game.journal.importFromCompendium(pack, documentId);
+      const folders = game.folders.filter((folder: any) => !before.has(folder.id));
+      return {
+        id: entry.id as string,
+        created: { JournalEntry: [entry.id], Folder: folders.map((folder: any) => folder.id) },
+      };
     },
     { packId, documentId },
   );
+}
+
+/**
+ * Importe une aventure d'un compendium telle quelle (`Adventure#import`, sans le dialogue d'écrasement) ; rend ce
+ * qui a été créé.
+ */
+export function importAdventure(page: Page, packId: string, documentId: string): Promise<Created> {
+  return page.evaluate(
+    async ({ packId, documentId }) => {
+      const before = new Set(game.folders.map((folder: any) => folder.id));
+      const adventure = await game.packs.get(packId).getDocument(documentId);
+      const { created } = await adventure.import({ dialog: false });
+      const result: Record<string, string[]> = {};
+      for (const [name, documents] of Object.entries(created)) {
+        result[name] = (documents as any[]).map((document) => document.id);
+      }
+      const folders = game.folders.filter((folder: any) => !before.has(folder.id));
+      result.Folder = [...new Set([...(result.Folder ?? []), ...folders.map((f: any) => f.id)])];
+      return result;
+    },
+    { packId, documentId },
+  );
+}
+
+/** Supprime ce qu'un import a créé (fiches fermées d'abord, dossiers en dernier). */
+export async function deleteCreated(page: Page, created: Created): Promise<void> {
+  await page.evaluate(async (created) => {
+    const names = Object.keys(created).sort(
+      (a, b) => Number(a === 'Folder') - Number(b === 'Folder'),
+    );
+    for (const name of names) {
+      const collection = game.collections.get(name);
+      const ids = created[name].filter((id) => collection?.get(id));
+      for (const id of ids) await collection.get(id).sheet?.close?.({ animate: false });
+      if (ids.length) await CONFIG[name].documentClass.deleteDocuments(ids);
+    }
+  }, created);
 }
 
 /** La fiche d'un journal, telle que Foundry la nomme (`…-JournalEntry-<id>`). */
 export const sheet = (page: Page, id: string): Locator =>
   page.locator(`.application.sheet.journal-entry[id$="${id}"]`);
 
-/** Ouvre le journal comme un utilisateur : onglet Journal de la barre latérale, clic sur son nom. */
+/** Ouvre le journal comme un utilisateur : onglet Journal de la barre latérale, dossiers dépliés, clic sur son nom. */
 export async function openJournal(page: Page, id: string): Promise<Locator> {
-  await page.locator('#sidebar-tabs [data-action="tab"][data-tab="journal"]').click();
+  // Un clic sur l'onglet déjà actif replie la barre latérale : cliquer seulement s'il le faut.
+  const shown = await page.evaluate(
+    () => ui.sidebar.expanded && ui.sidebar.tabGroups?.primary === 'journal',
+  );
+  if (!shown) await page.locator('#sidebar-tabs [data-action="tab"][data-tab="journal"]').click();
+  await expect
+    .poll(() => page.evaluate(() => ui.sidebar.expanded && ui.sidebar.tabGroups?.primary))
+    .toBe('journal');
+  const folders: string[] = await page.evaluate((id) => {
+    const chain: string[] = [];
+    for (let folder = game.journal.get(id)?.folder; folder; folder = folder.folder) {
+      chain.unshift(folder.id);
+    }
+    return chain;
+  }, id);
+  for (const folderId of folders) {
+    const folder = page.locator(`#journal li.directory-item.folder[data-folder-id="${folderId}"]`);
+    if (!(await folder.evaluate((element) => element.classList.contains('expanded')))) {
+      await folder.locator(':scope > .folder-header').click();
+    }
+    await expect(folder).toHaveClass(/(^|\s)expanded(\s|$)/);
+  }
   const entry = page.locator(`#journal .directory-item.entry[data-entry-id="${id}"] .entry-name`);
   await entry.click();
   const opened = sheet(page, id);
@@ -70,7 +138,7 @@ export async function openJournal(page: Page, id: string): Promise<Locator> {
 /** Déplie le menu d'en-tête (⋮) de la fiche et rend ses entrées. */
 export async function openHeaderMenu(journalSheet: Locator): Promise<Locator> {
   await journalSheet.locator('.window-header [data-action="toggleControls"]').click();
-  const menu = journalSheet.locator('.window-header .controls-dropdown');
+  const menu = journalSheet.locator('.controls-dropdown.expanded');
   await expect(menu).toBeVisible();
   return menu.locator('li.header-control');
 }

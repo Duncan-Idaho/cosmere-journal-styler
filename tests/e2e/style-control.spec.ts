@@ -52,9 +52,18 @@ test('le joueur n’a pas l’entrée « Style » dans le menu d’en-tête', as
     const gmEntries = await openHeaderMenu(await openJournal(gm, id));
     await expect(gmEntries.and(gm.locator('[data-action="cjsStyle"]'))).toHaveCount(1);
 
-    const entries = await openHeaderMenu(await openJournal(player, id));
-    await expect(entries.first()).toBeVisible();
-    await expect(entries.and(player.locator('[data-action="cjsStyle"]'))).toHaveCount(0);
+    // Chez le joueur, Foundry cache le bouton ⋮ quand le menu n'a aucune entrée visible : l'entrée est absente
+    // du menu, qu'il soit montré ou non.
+    const playerSheet = await openJournal(player, id);
+    await expect(
+      playerSheet.locator('.window-header [data-action="toggleControls"]'),
+    ).toBeAttached();
+    await expect(playerSheet.locator('.controls-dropdown [data-action="cjsStyle"]')).toHaveCount(0);
+    const toggle = playerSheet.locator('.window-header [data-action="toggleControls"]');
+    if (await toggle.isVisible()) {
+      const entries = await openHeaderMenu(playerSheet);
+      await expect(entries.and(player.locator('[data-action="cjsStyle"]'))).toHaveCount(0);
+    }
   } finally {
     await deleteJournal(gm, id);
   }
