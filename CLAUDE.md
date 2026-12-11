@@ -52,7 +52,7 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Licence de Foundry et modules payants : les e2e ne tournent **pas en CI**. Les rejouer sur `main` à jour avant chaque
   pré-release, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
 - `tests/e2e/global-setup.ts` : instance de l'atelier neuve nommée `cjs-e2e-<empreinte du worktree>` (scripts extraits
-  d'`origin/main`), `dist/` lié, modules officiels Stormlight du registre **téléchargés depuis la source**
+  d'`origin/main`), `dist/` lié, modules officiels du registre (Stormlight et Mistborn) **téléchargés depuis la source**
   (`premium.ts`), tous actifs sauf Advanced Adversaries (essai de la liste), utilisateurs `Gamemaster` et `Joueur e2e`
   sans mot de passe. Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>` rejoue sur
   lui sans refaire l'instance (mise au point seulement : le banc de référence part d'une instance neuve).
@@ -98,6 +98,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   « arrondi » et passe (`isRounding`, `compare.ts`) : la forme sémantique n'a pas d'élément pour le corps d'un encart.
   Écarts acceptés pour `cjs-stormlight` : icône Foundry des Starter Rules et de Stonewalkers, paragraphes `limited`
   (Stonewalkers, Scenarios), pastilles `sl-pr-*` de First Step (#27).
+  Écarts restants pour `cjs-mistborn` (Legacy, soumis à l'humain dans #22) : un paragraphe `limited`, un bloc décalé
+  d'un demi-pixel par un `limited` plus haut, un module d'adversaire dont le tableau a une colonne vide de trop.
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
