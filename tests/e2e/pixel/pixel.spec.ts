@@ -58,7 +58,9 @@ test.describe('cas témoin', () => {
     }, testInfo) => {
       const results = await benchSource(gm, source, {}, testInfo);
       expect(results.length).toBeGreaterThan(0);
-      expect(results.filter(failed).map(describeResult)).toEqual([]);
+      expect(results.filter((result) => result.status !== 'identique').map(describeResult)).toEqual(
+        [],
+      );
     });
   }
 
@@ -71,7 +73,10 @@ test.describe('cas témoin', () => {
       testInfo,
     );
     expect(results.length).toBeGreaterThan(0);
-    expect(results.filter((result) => !failed(result)).map(describeResult)).toEqual([]);
+    // Strict : même un arrondi est vu.
+    expect(results.filter((result) => result.status === 'identique').map(describeResult)).toEqual(
+      [],
+    );
   });
 });
 
@@ -87,7 +92,8 @@ test.describe('officiel contre converti', () => {
         testInfo,
       );
       for (const result of results) {
-        expect.soft(result.status, describeResult(result)).toBe('identique');
+        // Identique, ou différent seulement par arrondi (décision de l'humain, #21).
+        expect.soft(failed(result), describeResult(result)).toBe(false);
       }
     });
   }

@@ -5,7 +5,7 @@ import { expect, type Locator, type Page, type TestInfo } from '@playwright/test
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chooseStyle, deleteJournal, openJournal } from '../journal';
-import { comparePng } from './compare';
+import { comparePng, isRounding } from './compare';
 import { CAPTURE_LIMIT, type BlockSpec, type RegionSpec, type Source } from './content';
 import { findRegions } from './regions';
 import type { Result } from './report';
@@ -463,7 +463,7 @@ export async function benchJournal(
       }
       return {
         ...base,
-        status: same ? 'identique' : 'ecart',
+        status: same ? 'identique' : isRounding(comparison) ? 'arrondi' : 'ecart',
         differentPixels: same ? 0 : comparison.differentPixels,
         maxDelta: same ? 0 : comparison.maxDelta,
         positions: [shot.position, other.position],

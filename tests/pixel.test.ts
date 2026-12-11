@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '../src/blocks';
 import { convertHtml } from '../src/convert';
 import { OFFICIAL_MODULES } from './e2e/content';
-import { comparePng } from './e2e/pixel/compare';
+import { comparePng, isRounding } from './e2e/pixel/compare';
 import {
   blockSpec,
   blockSpecs,
@@ -16,7 +16,7 @@ import {
   styleOfFamily,
 } from './e2e/pixel/content';
 import { findRegions } from './e2e/pixel/regions';
-import { describeResult, formatReport, type Result } from './e2e/pixel/report';
+import { describeResult, failed, formatReport, type Result } from './e2e/pixel/report';
 
 const fragment = (html: string) => {
   const template = document.createElement('template');
@@ -129,6 +129,7 @@ describe('comparaison de captures', () => {
       sizes: ['4×3', '4×3'],
       differentPixels: 0,
       maxDelta: 0,
+      strongPixels: 0,
     });
   });
 
@@ -156,6 +157,34 @@ describe('comparaison de captures', () => {
       sizes: ['4×3', '4×4'],
       differentPixels: 4,
       maxDelta: 0,
+      strongPixels: 0,
+    });
+  });
+
+  describe('arrondi (décision de l’humain, #21)', () => {
+    const shifted = (delta: number, count: number) =>
+      png(10, 10, (x, y) =>
+        y * 10 + x < count ? [255 - delta, 255, 255, 255] : [255, 255, 255, 255],
+      );
+
+    it('écart d’au plus 8/255, même taille : arrondi', () => {
+      expect(isRounding(comparePng(png(10, 10), shifted(8, 100)))).toBe(true);
+    });
+
+    it('jusqu’à 42/255 sur moins de 60 pixels : arrondi (bord antialiasé)', () => {
+      const comparison = comparePng(png(10, 10), shifted(42, 59));
+      expect(comparison.strongPixels).toBe(59);
+      expect(isRounding(comparison)).toBe(true);
+    });
+
+    it('au-delà : écart', () => {
+      expect(isRounding(comparePng(png(10, 10), shifted(43, 1)))).toBe(false);
+      expect(isRounding(comparePng(png(10, 10), shifted(9, 60)))).toBe(false);
+    });
+
+    it('tailles différentes ou images identiques : pas un arrondi', () => {
+      expect(isRounding(comparePng(png(4, 3), png(4, 4)))).toBe(false);
+      expect(isRounding(comparePng(png(4, 3), png(4, 3)))).toBe(false);
     });
   });
 });
@@ -191,17 +220,33 @@ describe('rapport', () => {
       status: 'structure',
       counts: [2, 1],
     },
+    {
+      source: 's',
+      block: 'sl-blue',
+      journal: 'p/A',
+      page: 3,
+      occurrence: 1,
+      status: 'arrondi',
+      differentPixels: 12,
+      maxDelta: 2,
+      sizes: ['10×5', '10×5'],
+    },
   ];
 
-  it('par bloc : captures, identiques, écarts ; puis chaque capture', () => {
+  it('par bloc : captures, identiques, arrondis, écarts ; puis chaque capture', () => {
     const report = formatReport('s', results, ['sl-red']);
-    expect(report).toContain('| sl-blue | 2 | 1 | 1 |');
-    expect(report).toContain('| sl-ra | 1 | 0 | 1 |');
+    expect(report).toContain('| sl-blue | 3 | 1 | 1 | 1 |');
+    expect(report).toContain('| sl-ra | 1 | 0 | 0 | 1 |');
+    expect(report).toContain('sl-blue — p/A p3 #1 : arrondi, 12 pixel(s) (au plus 2/255), 10×5');
     expect(report).toContain(
       'sl-blue — p/A p2 #1 : écart de 7 pixel(s) (au plus 3/255), 10×5 → 10×6',
     );
     expect(report).toContain('sl-ra — p/B p1 #1 : structure, 2 occurrence(s)');
     expect(report).toContain('Blocs absents du contenu : sl-red.');
+  });
+
+  it('un arrondi n’est pas un échec, un écart et une structure le sont', () => {
+    expect(results.map(failed)).toEqual([false, true, true, false]);
   });
 
   it('dit quand un écart a été repris', () => {
