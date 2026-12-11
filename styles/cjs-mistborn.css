@@ -402,6 +402,20 @@
     --cjs-mb-box-body: var(--mistborn-journal-ra-background);
   }
 
+  /*
+   * Lien entre les ères (mb-tsc.forward, mb-tsc.backward) : bandeau et filet bordeaux, corps sans couleur ; les
+   * chevrons du bandeau viennent du module Mistborn Legacy actif (src/render.ts : `.cjs-mb-tsc-forward`,
+   * `--cjs-mb-tsc-forward`…), sinon bandeau uni.
+   */
+  .mb-tsc {
+    --cjs-mb-box-header: var(--mistborn-journal-accent);
+
+    > h4:first-child {
+      background-position: right center;
+      background-repeat: no-repeat;
+    }
+  }
+
   .mb-foundry {
     --cjs-mb-box-header: var(--mistborn-journal-foundry-orange);
     --cjs-mb-box-body: var(--mistborn-journal-me-background);
@@ -418,7 +432,7 @@
         width: 30px;
         height: 30px;
         z-index: 100;
-        top: calc(100% - 37.5px);
+        top: calc(100% - 36px);
         left: 3px;
       }
     }
@@ -623,8 +637,12 @@
   margin: 0;
   padding: 0 1rem 1rem;
 
-  strong {
+  > h4:first-child strong {
     color: inherit;
+  }
+
+  strong {
+    color: var(--mistborn-journal-accent);
   }
 
   /* Le texte passe au-dessus du fond du corps, peint après le bandeau (comme la case du corps des livres). */
@@ -639,7 +657,7 @@
     background-color: var(--cjs-mb-rp-header);
     color: var(--cjs-mb-rp-title);
     font-family: var(--cosmere-font-normal);
-    font-size: 13px;
+    font-size: 20px;
     font-weight: 900;
     font-variant: small-caps lining-nums;
     line-height: 1.25;
@@ -692,7 +710,8 @@
     z-index: 1;
     width: 136px;
     height: 136px;
-    margin: -20px -12px 0 -4px;
+    /* Le bas du portrait ne descend pas dans le rembourrage : la boîte garde la hauteur de son texte. */
+    margin: -20px -12px -1rem -4px;
     background-color: var(--cjs-mb-rp-header);
     mask-image: var(--cjs-mb-portrait-mask);
     mask-size: contain;
@@ -861,4 +880,18 @@
     font-weight: bold;
     text-indent: 15%;
   }
+}
+
+.sheet.journal-entry.cjs-mistborn.cjs-mb-tsc-forward
+  .journal-entry-page
+  .mb-tsc.forward
+  > h4:first-child {
+  background-image: var(--cjs-mb-tsc-forward);
+}
+
+.sheet.journal-entry.cjs-mistborn.cjs-mb-tsc-backward
+  .journal-entry-page
+  .mb-tsc.backward
+  > h4:first-child {
+  background-image: var(--cjs-mb-tsc-backward);
 }

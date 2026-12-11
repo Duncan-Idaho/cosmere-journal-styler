@@ -5,6 +5,7 @@ import {
   chapterHeaderClass,
   knownStyleIds,
   stormlightGlyph,
+  timeSkipArt,
 } from '../src/styles';
 
 describe('registre des styles', () => {
@@ -119,5 +120,22 @@ describe('soleil de l’encart jaune Stormlight', () => {
         `modules/${id}/assets/journal/ra-glyph.webp`,
       );
     }
+  });
+});
+
+describe('bandeau du lien entre les ères (mb-tsc)', () => {
+  it('images du module Mistborn Legacy, s’il est actif', () => {
+    expect(timeSkipArt((id) => id === 'cosmere-rpg-mistborn-legacy')).toEqual({
+      'mb-tsc-forward': 'modules/cosmere-rpg-mistborn-legacy/assets/journal/timeskip_forward.webp',
+      'mb-tsc-backward':
+        'modules/cosmere-rpg-mistborn-legacy/assets/journal/timeskip_backward.webp',
+    });
+  });
+
+  it('aucune sans lui (bandeau uni)', () => {
+    expect(timeSkipArt((id) => id !== 'cosmere-rpg-mistborn-legacy')).toEqual({
+      'mb-tsc-forward': undefined,
+      'mb-tsc-backward': undefined,
+    });
   });
 });

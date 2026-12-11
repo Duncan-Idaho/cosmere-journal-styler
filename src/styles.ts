@@ -78,3 +78,18 @@ export function stormlightGlyph(isModuleActive: (moduleId: string) => boolean): 
   const id = STORMLIGHT_MODULES.find(isModuleActive);
   return id === undefined ? undefined : `modules/${id}/assets/journal/ra-glyph.webp`;
 }
+
+/** Le module qui livre les images du bandeau du lien entre les ères (`mb-tsc`), le seul qui emploie ce bloc. */
+const LEGACY = mistborn('legacy');
+
+/**
+ * Les images du bandeau du lien entre les ères (`mb-tsc`, chevrons vers l'avant ou l'arrière), par nom d'image posée
+ * sur la fiche : celles du module Mistborn Legacy actif, référencées, jamais copiées ; sinon aucune (bandeau uni).
+ */
+export function timeSkipArt(
+  isModuleActive: (moduleId: string) => boolean,
+): Record<'mb-tsc-forward' | 'mb-tsc-backward', string | undefined> {
+  const art = (sense: string) =>
+    isModuleActive(LEGACY) ? `modules/${LEGACY}/assets/journal/timeskip_${sense}.webp` : undefined;
+  return { 'mb-tsc-forward': art('forward'), 'mb-tsc-backward': art('backward') };
+}

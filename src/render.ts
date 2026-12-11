@@ -67,20 +67,26 @@ export function applyStyle(
   header.append(chapterHeader(element.ownerDocument, name, style));
 }
 
-/** Classe et propriété du soleil de l'encart jaune, lues par `styles/cjs-stormlight.css`. */
-const GLYPH = 'cjs-sl-glyph';
-
 /**
- * Le soleil de l'encart jaune : `src`, l'adresse de l'image d'un module officiel actif, posée sur la fiche (classe et
- * propriété CSS) ; `undefined` : retirée, l'encart reste une boîte jaune sans image.
+ * Une image d'un module officiel actif, référencée, posée sur la fiche : classe `cjs-<nom>` et propriété CSS
+ * `--cjs-<nom>`, lues par les feuilles du module ; `src` absent : retirées (le bloc est dessiné sans elle).
  */
-export function applyGlyph(element: HTMLElement, src: string | undefined): void {
+export function applyImage(element: HTMLElement, name: string, src: string | undefined): void {
+  const className = `cjs-${name}`;
   if (src === undefined) {
-    element.classList.remove(GLYPH);
-    element.style.removeProperty(`--${GLYPH}`);
+    element.classList.remove(className);
+    element.style.removeProperty(`--${className}`);
     if (element.getAttribute('style') === '') element.removeAttribute('style');
     return;
   }
-  element.classList.add(GLYPH);
-  element.style.setProperty(`--${GLYPH}`, `url("${src.replace(/["\\]/g, '\\$&')}")`);
+  element.classList.add(className);
+  element.style.setProperty(`--${className}`, `url("${src.replace(/["\\]/g, '\\$&')}")`);
+}
+
+/**
+ * Le soleil de l'encart jaune Stormlight (`styles/cjs-stormlight.css`) : l'adresse de l'image d'un module officiel
+ * actif ; `undefined` : l'encart reste une boîte jaune sans image.
+ */
+export function applyGlyph(element: HTMLElement, src: string | undefined): void {
+  applyImage(element, 'sl-glyph', src);
 }

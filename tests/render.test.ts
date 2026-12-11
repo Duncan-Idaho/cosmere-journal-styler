@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyGlyph, applyStyle } from '../src/render';
+import { applyGlyph, applyImage, applyStyle } from '../src/render';
 
 const KNOWN = ['sljsr', 'mbjsr', 'cjs-mistborn', 'autre'];
 
@@ -269,5 +269,26 @@ describe('soleil de l’encart jaune', () => {
     const element = sheet();
     applyGlyph(element, '/a"b\\c.webp');
     expect(element.style.getPropertyValue('--cjs-sl-glyph')).toBe('url("/a\\"b\\\\c.webp")');
+  });
+});
+
+describe('images des modules officiels posées sur la fiche', () => {
+  const ART = '/modules/m/assets/journal/timeskip_forward.webp';
+
+  it('pose une classe et une propriété par image', () => {
+    const element = sheet();
+    applyImage(element, 'mb-tsc-forward', ART);
+    expect(element.classList.contains('cjs-mb-tsc-forward')).toBe(true);
+    expect(element.style.getPropertyValue('--cjs-mb-tsc-forward')).toBe(`url("${ART}")`);
+  });
+
+  it('retire une image sans toucher aux autres', () => {
+    const element = sheet();
+    applyImage(element, 'mb-tsc-forward', ART);
+    applyGlyph(element, '/g.webp');
+    applyImage(element, 'mb-tsc-forward', undefined);
+    expect(element.classList.contains('cjs-mb-tsc-forward')).toBe(false);
+    expect(element.style.getPropertyValue('--cjs-mb-tsc-forward')).toBe('');
+    expect(element.classList.contains('cjs-sl-glyph')).toBe(true);
   });
 });
