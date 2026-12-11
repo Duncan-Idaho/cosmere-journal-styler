@@ -84,21 +84,69 @@ export function crop(image: PNG, left: number, top: number, width: number, heigh
   return out;
 }
 
-/** La zone à grossir : la boîte des pixels rouges, bornée à `ZOOM_BOX` autour de son coin haut gauche. */
+/**
+ * La zone à grossir : la boîte des pixels rouges et une marge, si elle tient dans `ZOOM_BOX` ; sinon le carré de
+ * `ZOOM_BOX` qui en contient le plus (le premier, de haut en bas puis de gauche à droite).
+ */
 export function zoomBox(
-  strong: { left: number; top: number; right: number; bottom: number },
-  width: number,
-  height: number,
-): { left: number; top: number; width: number; height: number } {
-  const margin = 4;
-  const left = Math.max(0, strong.left - margin);
-  const top = Math.max(0, strong.top - margin);
-  return {
-    left,
-    top,
-    width: Math.min(ZOOM_BOX, strong.right + margin + 1 - left, width - left),
-    height: Math.min(ZOOM_BOX, strong.bottom + margin + 1 - top, height - top),
+  diff: PNG,
+): { left: number; top: number; width: number; height: number } | null {
+  const { width, height, data } = diff;
+  const red = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return data[i] === RED[0] && data[i + 1] === RED[1] && data[i + 2] === RED[2] ? 1 : 0;
   };
+  // Somme cumulée des pixels rouges : sum(x, y) compte ceux d'avant x et d'avant y.
+  const sum = new Int32Array((width + 1) * (height + 1));
+  let left = width,
+    top = height,
+    right = -1,
+    bottom = -1;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const r = red(x, y);
+      if (r) {
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+      }
+      sum[(y + 1) * (width + 1) + x + 1] =
+        r +
+        sum[y * (width + 1) + x + 1]! +
+        sum[(y + 1) * (width + 1) + x]! -
+        sum[y * (width + 1) + x]!;
+    }
+  if (right < 0) return null;
+  const margin = 4;
+  const fit = {
+    left: Math.max(0, left - margin),
+    top: Math.max(0, top - margin),
+    right: Math.min(width, right + margin + 1),
+    bottom: Math.min(height, bottom + margin + 1),
+  };
+  if (fit.right - fit.left <= ZOOM_BOX && fit.bottom - fit.top <= ZOOM_BOX) {
+    return {
+      left: fit.left,
+      top: fit.top,
+      width: fit.right - fit.left,
+      height: fit.bottom - fit.top,
+    };
+  }
+  const w = Math.min(ZOOM_BOX, width);
+  const h = Math.min(ZOOM_BOX, height);
+  const count = (x: number, y: number) =>
+    sum[(y + h) * (width + 1) + x + w]! -
+    sum[y * (width + 1) + x + w]! -
+    sum[(y + h) * (width + 1) + x]! +
+    sum[y * (width + 1) + x]!;
+  let best = { left: 0, top: 0, count: -1 };
+  for (let y = 0; y + h <= height; y++)
+    for (let x = 0; x + w <= width; x++) {
+      const c = count(x, y);
+      if (c > best.count) best = { left: x, top: y, count: c };
+    }
+  return { left: best.left, top: best.top, width: w, height: h };
 }
 
 const dataUri = (png: PNG) => `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`;
@@ -124,7 +172,8 @@ const percent = (part: number, size: string | undefined) => {
 function section(entry: Entry, kind: 'ko' | 'ok'): string {
   const r = entry.result;
   const title = `${escape(r.source)} — <code>${escape(r.block)}</code> p${r.page} #${r.occurrence}`;
-  const lines: string[] = [`<section class="${kind}"><h3>${title}</h3>`];
+  const id = `${r.source}-${r.block}-p${r.page}-${r.occurrence}`.replace(/[^\w-]+/g, '-');
+  const lines: string[] = [`<section class="${kind}" id="${id}"><h3>${title}</h3>`];
   if (r.status === 'structure') {
     lines.push(
       `<p>Structure : ${r.counts?.[0]} occurrence(s) sous le style officiel, ${r.counts?.[1]} après conversion.</p></section>`,
@@ -144,7 +193,7 @@ function section(entry: Entry, kind: 'ko' | 'ok'): string {
     lines.push(`<p><strong>${label} :</strong> ${escape(r.arbitrage)}</p>`);
   }
   if (entry.official && entry.compared) {
-    const { image: diff, strong } = diffImage(entry.official, entry.compared);
+    const { image: diff } = diffImage(entry.official, entry.compared);
     const figure = (caption: string, png: PNG, cls = '') =>
       `<figure class="${cls}"><figcaption>${caption}</figcaption><img src="${dataUri(png)}" width="${png.width * (cls ? ZOOM : 1)}" height="${png.height * (cls ? ZOOM : 1)}"></figure>`;
     lines.push(
@@ -154,8 +203,8 @@ function section(entry: Entry, kind: 'ko' | 'ok'): string {
       figure('Différence', diff),
       '</div>',
     );
-    if (strong) {
-      const box = zoomBox(strong, diff.width, diff.height);
+    const box = zoomBox(diff);
+    if (box) {
       const part = (png: PNG) => crop(png, box.left, box.top, box.width, box.height);
       lines.push(
         `<p class="muted">Grossi ×${ZOOM} : x ${box.left}–${box.left + box.width - 1}, y ${box.top}–${box.top + box.height - 1}.</p>`,

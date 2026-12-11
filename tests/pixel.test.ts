@@ -293,17 +293,30 @@ describe('page des captures', () => {
     expect(strong).toEqual({ left: 0, top: 3, right: 3, bottom: 3 });
   });
 
-  it('zone grossie : la boîte et une marge, bornée', () => {
-    expect(zoomBox({ left: 10, top: 10, right: 12, bottom: 10 }, 600, 200)).toEqual({
+  it('zone grossie : la boîte des pixels rouges et une marge, si elle tient', () => {
+    const red = (cells: (x: number, y: number) => boolean, w = 600, h = 200) =>
+      diffImage(
+        image(w, h),
+        image(w, h, (x, y) => (cells(x, y) ? [0, 0, 0, 255] : [255, 255, 255, 255])),
+      ).image;
+    expect(zoomBox(red((x, y) => y === 10 && x >= 10 && x <= 12))).toEqual({
       left: 6,
       top: 6,
       width: 11,
       height: 9,
     });
-    expect(zoomBox({ left: 0, top: 0, right: 599, bottom: 199 }, 600, 200)).toMatchObject({
-      width: 80,
-      height: 80,
-    });
+    expect(zoomBox(red(() => false))).toBeNull();
+  });
+
+  it('zone grossie : sinon le carré de 80 qui en contient le plus', () => {
+    // Un pixel isolé en haut à gauche, une rangée pleine en bas : le carré va sur la rangée.
+    const diff = diffImage(
+      image(300, 200),
+      image(300, 200, (x, y) =>
+        (x === 0 && y === 0) || y === 199 ? [0, 0, 0, 255] : [255, 255, 255, 255],
+      ),
+    ).image;
+    expect(zoomBox(diff)).toEqual({ left: 0, top: 120, width: 80, height: 80 });
   });
 
   it('en tête les écarts non arbitrés, puis les introuvables, puis les arbitrés, chacun avec ses trois images', () => {
