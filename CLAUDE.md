@@ -93,16 +93,20 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Rapport par source et par bloc (identique / écart en pixels et écart maximal d'un canal sur 255, tailles et
   positions exactes / structure) joint à chaque essai ; images des écarts (officiel, comparé) dans
   `test-results/pixel/`, ignoré. Rien d'autre que des identifiants et des nombres.
-- Arrondi (décision de l'humain, #21) : une capture de même taille qui ne diffère que d'au plus 8/255 par canal, ou
-  d'au plus 42/255 sur moins d'une rangée de la largeur et 60 pixels (bord du filet antialiasé une fois de moins), est
-  « arrondi » et passe (`isRounding`, `compare.ts`) : la forme sémantique n'a pas d'élément pour le corps d'un encart.
-  Écarts acceptés pour `cjs-stormlight` : icône Foundry des Starter Rules et de Stonewalkers, paragraphes `limited`
-  (Stonewalkers, Scenarios).
-  Écarts acceptés pour `cjs-mistborn` (#22, seuil strict ≤ 8/255 ; mesures dans #22) : Legacy p6 `mb-rp-wrapper` #1
-  (`limited`), Legacy p6 `mb-tsc.backward` #1 (décalé par ce `limited`), Legacy p39 `mb-npc-module` #2 (colonne vide
-  du livre) ; coin coupé des encarts de personnage (un pixel par rangée sur la diagonale, et la rangée du bas) : Legacy
-  p4 `mb-legacy-img` #1, p6 `mb-rp-wrapper` #2 et #3, p7 `mb-gilded-img` #1 à #3, Scenarios p6 `mb-rp-wrapper` #1 ;
-  rangée du bas de Starter Rules Mistborn p4 `mb-blue` #2.
+- Seuil (décision de l'humain, #31) : une capture passe si elle est identique, ou de même taille et différente d'au
+  plus 8/255 par canal (`withinThreshold`, `compare.ts`). Au-delà, c'est un écart, rouge, sauf s'il figure dans la
+  **liste d'arbitrages** (`tests/e2e/pixel/arbitrages.ts` : source, bloc, page, occurrence, raison, pixels > 8/255,
+  écart maximal, tailles) **à la même mesure**. Un écart nouveau, ou dont la mesure change, est rouge ; un arbitrage
+  qui ne trouve plus son écart (corrigé depuis) est signalé et rend l'essai rouge : le retirer de la liste. On ne
+  relâche jamais le seuil pour un cas : chaque arbitrage est montré à l'humain, captures à l'appui, et décidé par lui.
+- Page des captures : après `npm run test:pixel`, `npm run pixel:page` écrit `test-results/pixel-arbitrages.html`
+  (privée, hors dépôt) : en tête chaque écart non arbitré (et structure), puis les arbitrages introuvables, puis
+  chaque écart arbitré ; pour chacun l'officiel, notre style et la différence (rouge > 8/255, orange ≤ 8/255), puis
+  la zone de l'écart grossie ×6 ; et une fiche par capture dans `test-results/pixel-fiches/`. Elle lit les
+  `resultats.json` laissés par le banc dans `test-results/pixel/`. Chaque demande de validation à l'humain est
+  précédée de la fiche de ce cas (décision de l'humain, #31).
+- Liste d'arbitrages au 2026-12-11 : 13 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
+  filets et coins coupés des encarts de personnage, `limited` de Stonewalkers), 11 pour `cjs-mistborn` (#22).
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 

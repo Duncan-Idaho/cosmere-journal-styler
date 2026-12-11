@@ -13,7 +13,11 @@ import {
   PIXEL_VIEWPORT,
   type BenchOptions,
 } from './bench';
+import { arbitrate, describeArbitrage } from './arbitrages';
 import { blockSpecs, SOURCES, styleOfFamily, type Source } from './content';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { RESULTS_FILE } from './page';
 import { describeResult, failed, formatReport, type Result } from './report';
 
 const test = base.extend<{ gm: Page }>({
@@ -29,25 +33,39 @@ const test = base.extend<{ gm: Page }>({
   },
 });
 
-/** Passe toute une source au banc ; rend les résultats, rapport joint à l'essai. */
+/**
+ * Passe toute une source au banc ; rend les résultats, rapport joint à l'essai. Côté converti, la liste d'arbitrages
+ * s'applique ; les résultats sont écrits dans le dossier de l'essai, pour la page des captures (`page.ts`).
+ */
 async function benchSource(
   gm: Page,
   source: Source,
   options: BenchOptions,
   testInfo: Parameters<Parameters<typeof test>[2]>[1],
-): Promise<Result[]> {
+): Promise<{ results: Result[]; stale: string[] }> {
   const specs = blockSpecs(source.family);
   const { picked, missing } = await pickJournals(gm, source, specs);
   expect(picked, `${source.label} : aucun bloc trouvé`).not.toEqual([]);
-  const results: Result[] = [];
+  let results: Result[] = [];
   for (const journal of picked) {
     console.log(`${source.label} : ${journalKey(journal)} (${journal.blocks.join(', ')})`);
     results.push(...(await benchJournal(gm, source, journal, specs, options, testInfo)));
   }
-  const report = formatReport(source.label, results, missing);
+  let stale: string[] = [];
+  if (options.style) {
+    const arbitrated = arbitrate(source.label, results);
+    results = arbitrated.results;
+    stale = arbitrated.stale.map(describeArbitrage);
+    mkdirSync(testInfo.outputDir, { recursive: true });
+    writeFileSync(
+      path.join(testInfo.outputDir, RESULTS_FILE),
+      JSON.stringify({ source: source.label, results, stale }, null, 2),
+    );
+  }
+  const report = formatReport(source.label, results, missing, stale);
   await testInfo.attach('rapport.md', { body: report, contentType: 'text/markdown' });
   console.log(report);
-  return results;
+  return { results, stale };
 }
 
 test.describe('cas témoin', () => {
@@ -56,7 +74,7 @@ test.describe('cas témoin', () => {
     test(`${source.label} : le style officiel contre lui-même, chaque capture est identique`, async ({
       gm,
     }, testInfo) => {
-      const results = await benchSource(gm, source, {}, testInfo);
+      const { results } = await benchSource(gm, source, {}, testInfo);
       expect(results.length).toBeGreaterThan(0);
       expect(results.filter((result) => result.status !== 'identique').map(describeResult)).toEqual(
         [],
@@ -66,7 +84,7 @@ test.describe('cas témoin', () => {
 
   // Et il voit le moindre écart : une teinte à peine plus sombre d'un côté.
   test('sabotage d’un côté : chaque capture est vue en écart', async ({ gm }, testInfo) => {
-    const results = await benchSource(
+    const { results } = await benchSource(
       gm,
       SOURCES[0]!,
       { sabotage: 'filter: brightness(0.99);' },
@@ -85,16 +103,18 @@ test.describe('officiel contre converti', () => {
     test(`${source.label} : chaque bloc converti sous ${styleOfFamily(source.family)} est identique au pixel`, async ({
       gm,
     }, testInfo) => {
-      const results = await benchSource(
+      const { results, stale } = await benchSource(
         gm,
         source,
         { style: styleOfFamily(source.family) },
         testInfo,
       );
       for (const result of results) {
-        // Identique, ou différent seulement par arrondi (décision de l'humain, #21).
+        // Identique, au plus 8/255, ou écart arbitré à la même mesure (décisions de l'humain, #31).
         expect.soft(failed(result), describeResult(result)).toBe(false);
       }
+      // Un arbitrage sans écart : corrigé depuis, à retirer de la liste.
+      expect.soft(stale, 'arbitrages introuvables').toEqual([]);
     });
   }
 });
