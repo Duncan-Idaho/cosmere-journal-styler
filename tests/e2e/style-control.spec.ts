@@ -135,3 +135,44 @@ test('le joueur propriétaire choisit Cosmere Journal Styler — Stormlight : se
     await deleteJournal(gm, id);
   }
 });
+
+test('le joueur propriétaire choisit Cosmere Journal Styler — Mistborn : ses encarts en prennent le rendu', async ({
+  gm,
+  player,
+}) => {
+  const content =
+    box(['mb-blue'], [{ title: 'Titre d’essai', content: ['Texte d’essai.'] }]) +
+    readAloud(['mb-ra'], ['Première ligne.', 'Seconde ligne.']);
+  const id = await createJournal(gm, {
+    name: 'Essai propriétaire Mistborn',
+    defaultOwnership: CONST_OWNER,
+    content,
+  });
+  try {
+    const playerSheet = await openJournal(player, id);
+    await chooseStyle(player, playerSheet, 'cjs-mistborn');
+    await expect(playerSheet).toHaveClass(/(^|\s)cjs-mistborn(\s|$)/);
+    await expect.poll(() => flagOf(gm, id)).toBe('cjs-mistborn');
+    await expect(player.locator('.application.dialog')).toHaveCount(0);
+    await expect(playerSheet.locator('.journal-header .mb-chapter-header')).toHaveCount(1);
+    const rendered = await playerSheet.evaluate((sheet) => {
+      const title = sheet.querySelector('.mb-blue > h4')!;
+      const ra = sheet.querySelector('.mb-ra')!;
+      return {
+        title: getComputedStyle(title).backgroundColor,
+        glyph: getComputedStyle(ra, '::before').backgroundImage,
+        width: ra.getBoundingClientRect().width,
+        page: ra.parentElement!.getBoundingClientRect().width,
+      };
+    });
+    // Gris du bandeau des livres Mistborn (mb-journal.scss du système).
+    expect(rendered.title).toMatch(/^oklab\(0\.45492 0\.02942 0\.00468\)$/);
+    // Le soleil Mistborn vient du système, référencé.
+    expect(rendered.glyph).toMatch(
+      /\/systems\/cosmere-rpg\/assets\/journal\/mistborn\/ra-glyph\.webp/,
+    );
+    expect(rendered.page - rendered.width).toBeCloseTo(22, 0);
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});

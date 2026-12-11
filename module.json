@@ -9,7 +9,7 @@
     "systems": [{ "id": "cosmere-rpg", "type": "system", "compatibility": { "minimum": "3.0.0" } }]
   },
   "esmodules": ["cosmere-journal-styler.js"],
-  "styles": ["styles/journal-styler.css", "styles/cjs-stormlight.css"],
+  "styles": ["styles/journal-styler.css", "styles/cjs-stormlight.css", "styles/cjs-mistborn.css"],
   "languages": [
     { "lang": "en", "name": "English", "path": "lang/en.json" },
     { "lang": "fr", "name": "Français", "path": "lang/fr.json" }

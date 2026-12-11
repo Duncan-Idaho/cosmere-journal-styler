@@ -1,0 +1,864 @@
+/*
+ * Style « Cosmere Journal Styler — Mistborn » (`cjs-mistborn`), pour la forme sémantique des blocs (src/blocks.ts).
+ *
+ * Dérivé du SCSS des Starter Rules du système Cosmere RPG (the-metalworks/cosmere-rpg, src/style/starter-rules,
+ * mb-journal.scss), sous licence MIT :
+ *
+ *   Copyright (c) 2025 The Metalworks
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+ *   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+ *   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+ *   the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+ *   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+ *   OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+ *   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ *
+ * Les images du système sont référencées (systems/cosmere-rpg/assets/journal/mistborn/…), jamais copiées. Rien des
+ * modules officiels : ce que le SCSS du système ne décrit pas (encarts des aventures, lien entre les ères…) est écrit
+ * pour le module, au rendu mesuré dans une instance.
+ */
+
+/* Couleurs (mb-journal.scss) : propres au module, pour ne pas dépendre des variables internes du système. */
+.sheet.journal-entry.cjs-mistborn {
+  --mistborn-journal-color-text: #000000;
+  --mistborn-journal-translucent-1: oklab(87.917% 0 -0.0001 / 0.4);
+  --mistborn-journal-grey-1: oklab(45.492% 0.02942 0.00468);
+  --mistborn-journal-grey-2: oklab(57.711% 0.00585 0.00176);
+  --mistborn-journal-accent: oklab(29.439% 0.10293 0.03286);
+  --mistborn-journal-table-background-1: oklab(89% -0.01 -0.01 / 0.75);
+  --mistborn-journal-table-background-2: oklab(97.25% 0 0 / 0.75);
+  --mistborn-journal-ra-background: oklab(86.226% 0.01797 0.01411 / 0.75);
+  --mistborn-journal-me-header: var(--mistborn-journal-grey-1);
+  --mistborn-journal-me-background: oklab(91.591% 0.00416 0.00119);
+  --mistborn-journal-rp-header: var(--mistborn-journal-grey-2);
+  --mistborn-journal-rp-background: oklab(90.975% 0 -0.0001);
+  --mistborn-journal-tag-grey: var(--mistborn-journal-grey-1);
+  --mistborn-journal-tag-yellow: oklab(73.968% 0.00966 0.11135);
+  --mistborn-journal-foundry-orange: oklab(52.322% 0.15236 0.10185);
+  --mistborn-journal-mb-sidebar-corner-size: 20px;
+  --mistborn-journal-mb-sidebar-border-width: 2px;
+  --mb-font-chapter-header: 'Penumbra Sans Std', sans-serif;
+}
+
+/* Les images du système sont référencées depuis modules/cosmere-journal-styler/styles/ (../../../systems/…). */
+/* Fiche : cadre et fond de fenêtre, fond de page. */
+.sheet.journal-entry.cjs-mistborn {
+  border: 3px solid var(--mistborn-journal-grey-1);
+  padding: 0px 5px 5px 5px;
+  border-image-outset: 5px;
+  background: url('../../../systems/cosmere-rpg/assets/journal/mistborn/window-background.webp')
+    repeat;
+  background-size:
+    1000px auto,
+    auto auto;
+
+  .journal-entry-content {
+    background: url('../../../systems/cosmere-rpg/assets/journal/mistborn/page-background.webp');
+    background-size: 100% 100%;
+  }
+
+  .journal-sidebar:not(.collapsed) {
+    min-width: 15em;
+    animation-name: cjs-mb-scale-min;
+    animation-duration: 1s;
+  }
+
+  .scrollable {
+    scrollbar-color: var(--mistborn-journal-grey-1) var(--color-scrollbar-track);
+  }
+
+  /* Bandeau de chapitre de l'en-tête de la fiche (posé par le module, src/render.ts) : forme du système. */
+  .journal-header .mb-chapter-header {
+    div:nth-child(1) {
+      display: flex;
+      height: 3rem;
+      padding-left: 0;
+      padding-right: 0;
+
+      p:nth-child(2) {
+        align-self: center;
+        text-wrap: nowrap;
+        color: var(--mistborn-journal-accent);
+        border: 3px solid var(--mistborn-journal-accent);
+        border-radius: 24px;
+        background: oklab(100% 0 0 / 0.75);
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 0.5rem 1.5rem 0.25rem;
+        font-size: 2rem;
+        line-height: 2rem;
+        font-weight: normal;
+        font-family: var(--mb-font-chapter-header);
+      }
+
+      p:first-child {
+        flex: 1;
+        background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/header-left.webp');
+        background-size: auto 2rem;
+        background-repeat: no-repeat;
+        background-position: right;
+        margin: 0;
+        z-index: 1;
+      }
+
+      p:last-child {
+        flex: 1;
+        background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/header-right.webp');
+        background-size: auto 2rem;
+        background-repeat: no-repeat;
+        background-position: left;
+        margin: 0;
+      }
+    }
+
+    div:nth-child(2) {
+      width: 100%;
+      background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/header-line.webp');
+      background-size: 90% auto;
+      background-repeat: no-repeat;
+      background-position: top;
+      margin: 0px;
+
+      p {
+        margin: 0px;
+      }
+    }
+  }
+}
+
+@keyframes cjs-mb-scale-min {
+  from {
+    min-width: inherit;
+  }
+
+  to {
+    min-width: 15em;
+  }
+}
+
+/* Page : texte, titres, liens, listes, images, pastilles d'ère (mb-journal.scss). */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page {
+  color: var(--mistborn-journal-color-text);
+  font-family: var(--cosmere-font-normal);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+
+  .journal-page-header h1 {
+    color: var(--mistborn-journal-accent);
+    border-bottom-color: var(--mistborn-journal-accent);
+    border-bottom-width: 3px;
+    padding-bottom: 3px;
+    font-weight: bold;
+    font-family: var(--cosmere-font-header-sc);
+  }
+
+  strong {
+    color: var(--mistborn-journal-accent);
+  }
+
+  h2 {
+    font-family: var(--cosmere-font-header-sc);
+    font-size: 18pt;
+    color: var(--mistborn-journal-accent);
+    border-bottom-color: oklab(69.116% 0.00223 0.00061);
+    border-bottom-width: 3px;
+    padding-bottom: 1px;
+    font-variant-numeric: lining-nums;
+  }
+
+  h3 {
+    color: var(--mistborn-journal-accent);
+    font-family: var(--cosmere-font-header-sc);
+    font-weight: bold;
+    font-size: 14pt;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--mistborn-journal-accent);
+    border-bottom-style: solid;
+    font-variant-numeric: lining-nums;
+  }
+
+  h4 {
+    color: var(--mistborn-journal-accent);
+    font-family: var(--cosmere-font-normal);
+    font-weight: bold;
+    font-variant: small-caps;
+    font-size: 14pt;
+  }
+
+  a.content-link {
+    position: relative;
+    padding: 0;
+    padding-right: 1.5ch;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    color: unset;
+
+    > i {
+      position: absolute;
+      font-size: 0.5em;
+      top: 2px;
+      right: 0;
+      color: var(--content-link-border-color);
+
+      &::before {
+        content: '\f0c1';
+      }
+    }
+  }
+
+  :is(h1, h2, h3, h4, h5, h6, .mb-table) a.content-link {
+    text-decoration: none;
+  }
+
+  ::marker {
+    font-variant-numeric: lining-nums;
+    font-weight: bold;
+    color: var(--mistborn-journal-grey-2);
+  }
+
+  /* Listes à losanges, comme dans les livres. */
+  ul,
+  .mb-ul {
+    list-style: none;
+    padding-left: 0;
+    margin-left: 0;
+
+    li {
+      position: relative;
+      padding-left: 2px;
+      margin-bottom: 1px;
+    }
+
+    li:not(.mistborn-success, .mistborn-failure)::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 8px;
+      width: 5px;
+      height: 5px;
+      background-color: var(--mistborn-journal-accent);
+      transform: rotate(45deg);
+    }
+
+    p {
+      margin-left: 16px;
+    }
+  }
+
+  img.centered {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  table {
+    background-color: unset;
+  }
+
+  /* Pastilles d'ère : un `span` en ligne. */
+  :is(.mb-tag-grey, .mb-tag-yellow) {
+    display: inline-grid;
+    width: fit-content;
+    place-items: center;
+    color: var(--cosmere-color-white);
+    font-family: var(--cosmere-font-normal);
+    font-size: 14px;
+    line-height: 0.75rem;
+    vertical-align: middle;
+    padding: 0.2rem 0.15rem 0.25rem;
+  }
+
+  .mb-tag-grey {
+    background-color: var(--mistborn-journal-tag-grey);
+  }
+
+  .mb-tag-yellow {
+    background-color: var(--mistborn-journal-tag-yellow);
+  }
+}
+
+/*
+ * Encadrés titrés (mb-blue, mb-red, mb-foundry, mb-sidebar, mb-tsc) : `div` à la classe officielle, titre `h4` en tête, puis
+ * un contenu libre. Le rendu est celui du tableau à deux rangées des livres : bandeau du titre ; corps translucide et
+ * flou, coin bas droit coupé ; filet de la couleur du bandeau tout autour.
+ *
+ * - le bandeau : le `h4` (marges des paragraphes de la case comprises dans son rembourrage) ; sa bordure basse,
+ *   transparente, tient lieu du rembourrage haut de la case du corps ;
+ * - le fond du corps : `::before`, du bas du titre (position d'ancrage) au bas de l'encadré ;
+ * - le filet : `::after`, sur tout l'encadré, peint par-dessus.
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page {
+  :is(.mb-blue, .mb-red, .mb-foundry, .mb-sidebar, .mb-tsc) {
+    --cjs-mb-box-header: transparent;
+    --cjs-mb-box-body: transparent;
+    position: relative;
+    z-index: 0;
+    display: flow-root;
+    anchor-scope: --cjs-mb-box-title;
+    margin: 0;
+    padding: 0 1rem 0.5rem;
+
+    > h4:first-child {
+      anchor-name: --cjs-mb-box-title;
+      margin: 0 -1rem;
+      padding: 0.5rem 1rem;
+      border-bottom: 0.5rem solid transparent;
+      background-color: var(--cjs-mb-box-header);
+      background-clip: padding-box;
+      position: relative;
+      z-index: -2;
+      transform: scaleX(0.998);
+      color: var(--cosmere-color-white);
+      font-family: var(--cosmere-font-normal);
+      font-size: 20px;
+      font-weight: 900;
+      font-variant: small-caps lining-nums;
+      line-height: 1.25;
+
+      strong {
+        color: inherit;
+      }
+    }
+
+    p {
+      min-height: 1.2rem;
+    }
+
+    &:not(:has(> h4:first-child)) {
+      padding-top: 0.5rem;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: var(--cjs-mb-box-body);
+      backdrop-filter: blur(5px);
+      clip-path: polygon(
+        -2px -2px,
+        calc(100% + 0.5px) -2px,
+        calc(100% + 0.5px) calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)),
+        calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)) 100%,
+        0 100%
+      );
+    }
+
+    &:has(> h4:first-child)::before {
+      top: calc(anchor(--cjs-mb-box-title bottom, 0px) - 0.5rem);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--cjs-mb-box-header);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)),
+        calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)) 100%,
+        0 100%,
+        0 0,
+        var(--mistborn-journal-mb-sidebar-border-width) 1px,
+        var(--mistborn-journal-mb-sidebar-border-width)
+          calc(100% - var(--mistborn-journal-mb-sidebar-border-width)),
+        calc(
+            100% - var(--mistborn-journal-mb-sidebar-corner-size) -
+              (var(--mistborn-journal-mb-sidebar-border-width) / 2) - 0.25px
+          )
+          calc(100% - var(--mistborn-journal-mb-sidebar-border-width)),
+        calc(100% - var(--mistborn-journal-mb-sidebar-border-width))
+          calc(
+            100% - var(--mistborn-journal-mb-sidebar-corner-size) -
+              (var(--mistborn-journal-mb-sidebar-border-width) / 2) + 0.25px
+          ),
+        calc(100% - var(--mistborn-journal-mb-sidebar-border-width))
+          var(--mistborn-journal-mb-sidebar-border-width),
+        3px var(--mistborn-journal-mb-sidebar-border-width)
+      );
+    }
+  }
+
+  .mb-blue {
+    --cjs-mb-box-header: var(--mistborn-journal-me-header);
+    --cjs-mb-box-body: var(--mistborn-journal-me-background);
+  }
+
+  .mb-red {
+    --cjs-mb-box-header: var(--mistborn-journal-me-header);
+    --cjs-mb-box-body: var(--mistborn-journal-me-background);
+  }
+
+  .mb-sidebar {
+    --cjs-mb-box-header: var(--mistborn-journal-ra-header);
+    --cjs-mb-box-body: var(--mistborn-journal-ra-background);
+  }
+
+  .mb-foundry {
+    --cjs-mb-box-header: var(--mistborn-journal-foundry-orange);
+    --cjs-mb-box-body: var(--mistborn-journal-me-background);
+
+    > h4:first-child {
+      padding-left: calc(1rem + 2.5ch);
+
+      &::before {
+        content: '';
+        position: absolute;
+        display: inline-block;
+        background-image: url('../../../icons/vtt-512.png');
+        background-size: 30px 30px;
+        width: 30px;
+        height: 30px;
+        z-index: 100;
+        top: calc(100% - 37.5px);
+        left: 3px;
+      }
+    }
+
+    ::marker {
+      color: var(--mistborn-journal-foundry-orange);
+    }
+  }
+}
+
+/*
+ * Tableau (sl-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
+ * paragraphes. Rendu du tableau des livres, dont la première rangée est l'en-tête.
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-table {
+  border-top: 0;
+  table-layout: auto;
+  border-right: 1px solid;
+  border-left: 1px solid;
+  border-bottom: 1px solid;
+  border-color: var(--cosmere-color-opportunity);
+
+  tbody tr:first-child {
+    > :is(td, th) {
+      color: var(--cosmere-color-white);
+      font-family: var(--cosmere-font-normal);
+      font-weight: bold;
+      font-size: 14px;
+      text-align: start;
+      background-color: var(--cosmere-color-opportunity);
+      font-variant-caps: small-caps;
+      font-variant-numeric: lining-nums;
+      padding-top: 0;
+      padding-bottom: 0;
+
+      strong {
+        color: inherit;
+        font-variant-numeric: lining-nums;
+      }
+
+      p {
+        white-space: nowrap;
+        padding-right: 0.75rem;
+        font-variant-numeric: lining-nums;
+      }
+    }
+
+    > :is(td, th):first-child {
+      padding-left: 0.5rem;
+    }
+  }
+
+  tbody tr {
+    vertical-align: text-top;
+
+    > :is(td, th):first-child {
+      padding-left: 0.5rem;
+    }
+
+    > :is(td, th):last-child {
+      padding-right: 0.5rem;
+    }
+
+    p {
+      padding-right: 0.5rem;
+    }
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: var(--mistborn-journal-table-background-1);
+  }
+
+  tbody tr:nth-child(odd) {
+    background-color: var(--mistborn-journal-table-background-2);
+  }
+}
+
+/*
+ * En-tête de chapitre dans une page (mb-chapter-header) : un `h1` qui porte la classe ; les volutes de part et
+ * d'autre du titre et le trait dessous viennent du CSS (images du système), comme le bandeau des Starter Rules.
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page h1.mb-chapter-header {
+  display: flex;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 0.5rem 0 14px;
+  border: none;
+  background: url('../../../systems/cosmere-rpg/assets/journal/mistborn/header-line.webp') no-repeat
+    center bottom / 90% auto;
+  color: var(--mistborn-journal-accent);
+  font-family: var(--cosmere-font-header-sc);
+  font-size: 2rem;
+  font-weight: normal;
+  line-height: 2rem;
+  text-align: center;
+  text-wrap: nowrap;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    align-self: stretch;
+    min-width: 2rem;
+    background-size: auto 2rem;
+    background-repeat: no-repeat;
+  }
+
+  &::before {
+    margin-right: 0.5rem;
+    background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/header-left.webp');
+    background-position: right center;
+  }
+
+  &::after {
+    margin-left: 0.5rem;
+    background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/header-right.webp');
+    background-position: left center;
+  }
+}
+
+/*
+ * Encart à lire aux joueurs (mb-ra) : un ou plusieurs paragraphes (un saut de ligne `<br>` dans un paragraphe).
+ * Rendu de l'encart des aventures : bloc en ligne réduit de la colonne du soleil (22 px), boîte rosée à rembourrage
+ * de 8 px et de 3rem au moins ; une ligne vide entre deux paragraphes.
+ *
+ * - le soleil : `::before`, dans la colonne de gauche, image Mistborn du système, référencée ;
+ * - la boîte rosée : `::after`, sous le texte, jusqu'au bas du dernier bloc (position d'ancrage).
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-ra {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  anchor-scope: --cjs-mb-ra-end;
+  width: calc(100% - 22px);
+  min-height: 76px;
+  padding: 24px 16px 16px 30px;
+
+  > * {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  /* Deux paragraphes : une ligne vide entre eux (dans les livres, deux sauts de ligne). */
+  > * + * {
+    margin-top: 1lh;
+  }
+
+  > :last-child {
+    anchor-name: --cjs-mb-ra-end;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 16px;
+    right: 8px;
+    bottom: 8px;
+    bottom: calc(anchor(--cjs-mb-ra-end bottom) - 8px);
+    left: 22px;
+    min-height: 3rem;
+    background-color: var(--mistborn-journal-ra-background);
+  }
+}
+
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-ra::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 22px;
+  height: 50px;
+  background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/ra-glyph.webp');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: right center;
+}
+
+/*
+ * Encart de personnage (mb-rp-wrapper, mb-legacy-img, mb-gilded-img) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
+ * l'encart des aventures : bandeau doré, corps translucide et flou à coin coupé de 40 px, filet doré de 3 px ;
+ * portrait hexagonal en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
+ *
+ * - le cadre doré du portrait : `::before`, flottant à droite (il écarte le texte de 120 px, sur la hauteur du
+ *   portrait), hexagone ;
+ * - le portrait : l'image, posée en absolu sur le cadre, hexagone ;
+ * - le fond du corps et le filet : `h4::before` et `h4::after`, du bas du titre (position d'ancrage) au bas du bloc.
+ * Masque hexagonal : mb-journal.scss du système (MIT).
+ */
+.sheet.journal-entry.cjs-mistborn
+  .journal-entry-page
+  :is(.mb-rp-wrapper, .mb-legacy-img, .mb-gilded-img) {
+  --cjs-mb-rp-header: var(--mistborn-journal-rp-header);
+  --cjs-mb-rp-body: var(--mistborn-journal-rp-background);
+  --cjs-mb-rp-title: var(--cosmere-color-white);
+  --cjs-mb-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><polygon points='50,0 93.3,25 93.3,75 50,100 6.7,75 6.7,25'/></svg>");
+  position: relative;
+  z-index: 0;
+  display: flow-root;
+  anchor-scope: --cjs-mb-rp-title;
+  margin: 0;
+  padding: 0 1rem 1rem;
+
+  strong {
+    color: inherit;
+  }
+
+  /* Le texte passe au-dessus du fond du corps, peint après le bandeau (comme la case du corps des livres). */
+  > :not(h4:first-child, img) {
+    position: relative;
+  }
+
+  > h4:first-child {
+    anchor-name: --cjs-mb-rp-title;
+    margin: 0 -1rem;
+    padding: 8px 0 8px 1rem;
+    background-color: var(--cjs-mb-rp-header);
+    color: var(--cjs-mb-rp-title);
+    font-family: var(--cosmere-font-normal);
+    font-size: 13px;
+    font-weight: 900;
+    font-variant: small-caps lining-nums;
+    line-height: 1.25;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      top: anchor(--cjs-mb-rp-title bottom);
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+
+    &::before {
+      /*
+       * Le fond du corps sur celui des rangées paires des tableaux de Foundry, que la case des livres peint aussi :
+       * une ombre intérieure pleine sur la couleur de fond (un dégradé serait tramé).
+       */
+      background-color: var(--table-row-color-even);
+      box-shadow: inset 0 0 0 100vmax var(--cjs-mb-rp-body);
+      backdrop-filter: blur(5px);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%);
+    }
+
+    &::after {
+      background: var(--cjs-mb-rp-header);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - 40px),
+        calc(100% - 40px) 100%,
+        0 100%,
+        0 0,
+        3px 3px,
+        3px calc(100% - 3px),
+        calc(100% - 40px - 1.24px) calc(100% - 3px),
+        calc(100% - 3px) calc(100% - 40px - 1.24px),
+        calc(100% - 3px) 3px,
+        3px 3px
+      );
+    }
+  }
+
+  &:has(> img)::before {
+    content: '';
+    float: right;
+    position: relative;
+    z-index: 1;
+    width: 136px;
+    height: 136px;
+    margin: -20px -12px 0 -4px;
+    background-color: var(--cjs-mb-rp-header);
+    mask-image: var(--cjs-mb-portrait-mask);
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+
+  > img {
+    position: absolute;
+    z-index: 2;
+    top: -17px;
+    right: 7px;
+    width: 130px;
+    height: 132px;
+    object-fit: cover;
+    background-color: white;
+    mask-image: var(--cjs-mb-portrait-mask);
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+}
+
+/*
+ * Portrait seul (conteneur des livres sans encart, `div:is(.mb-rp-wrapper, .mb-legacy-img, .mb-gilded-img)` à l'image seule) : un bloc de hauteur nulle,
+ * le portrait posé en haut à droite, sur ce qui précède, comme dans les aventures.
+ */
+.sheet.journal-entry.cjs-mistborn
+  .journal-entry-page
+  :is(.mb-rp-wrapper, .mb-legacy-img, .mb-gilded-img):not(:has(> :not(img))) {
+  display: block;
+  padding: 0;
+
+  &::before {
+    float: none;
+    position: absolute;
+    top: -20px;
+    right: 4px;
+    margin: 0;
+  }
+}
+
+/* Moment de legacy : portrait rond (masque du système). */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-legacy-img {
+  --cjs-mb-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='45'/></svg>");
+}
+
+/* Gilded Few : bandeau, filet et cadre du portrait dorés, titre noir, corps presque blanc. */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-gilded-img {
+  --cjs-mb-rp-header: var(--mistborn-journal-tag-yellow);
+  --cjs-mb-rp-body: oklab(99.128% 0.00027 0.00273);
+  --cjs-mb-rp-title: black;
+}
+
+/*
+ * Tableau (mb-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
+ * paragraphes ; case de catégorie : `td.inverted`, aux couleurs de l'autre rangée.
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-table {
+  border-top: 0;
+  table-layout: auto;
+  border-right: 1px solid;
+  border-left: 1px solid;
+  border-bottom: 1px solid;
+  border-color: var(--mistborn-journal-grey-1);
+
+  td {
+    background-color: unset;
+  }
+
+  tbody tr:first-child {
+    > :is(td, th) {
+      color: var(--cosmere-color-white);
+      font-family: var(--cosmere-font-normal);
+      font-weight: bold;
+      font-size: 14px;
+      text-align: start;
+      background-color: var(--mistborn-journal-grey-1);
+      font-variant-caps: small-caps;
+      font-variant-numeric: lining-nums;
+      padding-top: 0;
+      padding-bottom: 0;
+
+      strong {
+        color: inherit;
+        font-variant-numeric: lining-nums;
+      }
+
+      p {
+        white-space: nowrap;
+        padding-right: 0.75rem;
+        font-variant-numeric: lining-nums;
+        font-size: 14px;
+      }
+    }
+
+    > :is(td, th):first-child {
+      padding-left: 0.5rem;
+    }
+  }
+
+  tbody tr {
+    vertical-align: text-top;
+
+    > :is(td, th):first-child {
+      padding-left: 0.5rem;
+    }
+
+    > :is(td, th):last-child {
+      padding-right: 0.5rem;
+    }
+
+    p {
+      padding-right: 0.5rem;
+    }
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: var(--mistborn-journal-table-background-1);
+
+    > td.inverted {
+      background-color: var(--mistborn-journal-table-background-2);
+    }
+  }
+
+  tbody tr:nth-child(odd) {
+    background-color: var(--mistborn-journal-table-background-2);
+
+    > td.inverted {
+      background-color: var(--mistborn-journal-table-background-1);
+    }
+  }
+}
+
+/*
+ * Citation en épigraphe (glyph-quote) : un paragraphe par ligne, l'auteur dans un `p.source` ; glyphe du système,
+ * fond translucide et flou, coins arrondis (mb-journal.scss).
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .glyph-quote {
+  background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/quote-glyph.webp');
+  background-size: auto 100px;
+  background-repeat: no-repeat;
+  background-position: left 5px top 5px;
+  padding: 1rem 1rem 0.5rem 3rem;
+  font-style: italic;
+  color: var(--mistborn-journal-grey-2);
+  background-color: oklab(from var(--cosmere-color-white) l a b / 0.2);
+  backdrop-filter: blur(3px);
+  border-radius: 15px;
+  min-height: 100px;
+
+  &.center {
+    width: fit-content;
+    margin: 0 auto;
+  }
+
+  &.right {
+    width: fit-content;
+    margin-left: auto;
+  }
+
+  .source {
+    display: block;
+    margin-top: 0.5rem;
+    font-style: normal;
+    font-weight: bold;
+    text-indent: 15%;
+  }
+}
