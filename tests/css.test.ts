@@ -80,6 +80,13 @@ describe('style Cosmere Journal Styler — Stormlight (cjs-stormlight)', () => {
     }
   });
 
+  it('style les quatre pastilles de First Step, bleues et ocre', () => {
+    for (const name of ['sl-pr-b1', 'sl-pr-b2', 'sl-pr-y1', 'sl-pr-y2'])
+      expect(css, name).toContain(`.${name}`);
+    expect(css).toContain('--stormlight-journal-pr-blue: #135baa');
+    expect(css).toContain('--stormlight-journal-pr-yellow: #a5752b');
+  });
+
   // Aucune tolérance de la forme datée (#14) : ni encadré en tableau, ni paragraphe vide, ni `limited`.
   it('n’est écrit que pour la forme sémantique', () => {
     expect(css).not.toMatch(/\.limited\b/);
