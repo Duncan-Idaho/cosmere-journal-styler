@@ -97,7 +97,7 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   d'au plus 42/255 sur moins d'une rangée de la largeur et 60 pixels (bord du filet antialiasé une fois de moins), est
   « arrondi » et passe (`isRounding`, `compare.ts`) : la forme sémantique n'a pas d'élément pour le corps d'un encart.
   Écarts acceptés pour `cjs-stormlight` : icône Foundry des Starter Rules et de Stonewalkers, paragraphes `limited`
-  (Stonewalkers, Scenarios), pastilles `sl-pr-*` de First Step (#27).
+  (Stonewalkers, Scenarios).
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
@@ -106,6 +106,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - `src/blocks.ts` : la forme de chaque bloc des styles du module (`cjs-stormlight`, `cjs-mistborn`) : un élément qui
   porte la classe officielle et un contenu libre fait de blocs ; ni paragraphe vide, ni tableau pour faire une boîte,
   ni `limited`. Choix détaillés dans l'issue #18.
+- Pastilles `sl-pr-b1`, `b2`, `y1`, `y2` (First Step, #27) : `span` en ligne par paires, libellé (`*1`) puis valeur (`*2`) ;
+  blocs `tag`, que la conversion laisse tels quels.
 - `src/catalog.ts` : le journal catalogue (une page par famille, chaque bloc en trois exemples, texte du module),
   créé par `game.modules.get('cosmere-journal-styler').api.createCatalog()`.
 - `tests/semantic.ts` : les règles de la forme, sous Vitest ; `tests/e2e/semantic-form.spec.ts` : le passage par le
