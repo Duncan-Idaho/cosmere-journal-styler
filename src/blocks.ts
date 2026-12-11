@@ -181,7 +181,7 @@ export function quote(
 }
 
 /**
- * Pastille d'ère : un `span` en ligne, dans un paragraphe ou un titre.
+ * Pastille (ère de Mistborn, pastilles `sl-pr-*` de Stormlight) : un `span` en ligne, dans un paragraphe ou un titre.
  * `<span class="mb-tag-grey">Era 1</span>`
  */
 export function tag(classes: readonly string[], text: string): string {
@@ -216,6 +216,8 @@ const SENSE = {
   readAloud:
     'Text to read (or paraphrase) to the players: arriving somewhere, a line from a character.',
   image: 'Centered image.',
+  pillLabel: 'Inline pill, first half: a short filled label, followed by its value.',
+  pillValue: 'Inline pill, second half: the value of the label that precedes it.',
 } as const;
 
 /** Les blocs du style Stormlight (`cjs-stormlight`). */
@@ -235,6 +237,10 @@ export const STORMLIGHT_BLOCKS: readonly Block[] = [
     'Character box',
     'Game profile of a non-player character: hexagonal portrait, traits, goal, appearance.',
   ),
+  block('stormlight', 'tag', ['sl-pr-b1'], 'Pill label (blue)', SENSE.pillLabel),
+  block('stormlight', 'tag', ['sl-pr-b2'], 'Pill value (blue)', SENSE.pillValue),
+  block('stormlight', 'tag', ['sl-pr-y1'], 'Pill label (yellow)', SENSE.pillLabel),
+  block('stormlight', 'tag', ['sl-pr-y2'], 'Pill value (yellow)', SENSE.pillValue),
   block('stormlight', 'image', ['centered'], 'Centered image', SENSE.image),
 ];
 

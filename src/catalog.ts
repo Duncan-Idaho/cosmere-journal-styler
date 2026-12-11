@@ -114,6 +114,10 @@ const titled = (variant: Variant, title = 'A titled box') =>
       ? `${title}, several paragraphs`
       : `${title}, long`;
 
+/** Texte d'une pastille : une ère (Mistborn), le libellé ou la valeur d'une pastille Stormlight. */
+const tagText = ({ family, id }: Block) =>
+  family === 'mistborn' ? 'Era' : id.endsWith('1') ? 'Label' : 'Value';
+
 /** Un exemple d'un bloc : sa forme sémantique remplie du texte du catalogue. */
 export function example(block: Block, variant: Variant): string {
   const { classes } = block;
@@ -149,12 +153,14 @@ export function example(block: Block, variant: Variant): string {
         lines: quoteLines(variant),
         source: variant === 'one' ? undefined : 'The author of the quotation',
       });
-    case 'tag':
+    case 'tag': {
+      const pill = tag(classes, tagText(block));
       return {
-        one: `<p>${tag(classes, 'Era')} A tag at the start of a paragraph.</p>`,
-        several: `<h3>A heading with a tag ${tag(classes, 'Era')}</h3><p>Text after the heading.</p>`,
-        long: `<p>${sentences(0, 2)} ${tag(classes, 'Era')} ${sentences(2, 2)}</p>`,
+        one: `<p>${pill} A tag at the start of a paragraph.</p>`,
+        several: `<h3>A heading with a tag ${pill}</h3><p>Text after the heading.</p>`,
+        long: `<p>${sentences(0, 2)} ${pill} ${sentences(2, 2)}</p>`,
       }[variant];
+    }
     case 'image':
       return centeredImage(CATALOG_IMAGE, 'A castle');
   }

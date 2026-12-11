@@ -153,3 +153,13 @@ describe('soleil de l’encart jaune', () => {
     expect(css).toContain('../../../systems/cosmere-rpg/assets/journal/mistborn/ra-glyph.webp');
   });
 });
+
+describe('pastilles de First Step (cjs-stormlight)', () => {
+  it('style les quatre pastilles, bleues et ocre', () => {
+    const css = withoutComments(read('cjs-stormlight.css'));
+    for (const name of ['sl-pr-b1', 'sl-pr-b2', 'sl-pr-y1', 'sl-pr-y2'])
+      expect(css, name).toContain(`.${name}`);
+    expect(css).toContain('--stormlight-journal-pr-blue: #135baa');
+    expect(css).toContain('--stormlight-journal-pr-yellow: #a5752b');
+  });
+});

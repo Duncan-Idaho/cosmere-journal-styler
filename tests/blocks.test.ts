@@ -127,6 +127,10 @@ describe('registre des blocs', () => {
       'sl-ul',
       'sl-ra',
       'sl-rp-wrapper',
+      'sl-pr-b1',
+      'sl-pr-b2',
+      'sl-pr-y1',
+      'sl-pr-y2',
       'centered',
     ]);
   });
@@ -164,8 +168,8 @@ describe('registre des blocs', () => {
     }
   });
 
-  it('exclut les pastilles sl-pr-* et limited', () => {
+  it('exclut limited', () => {
     const classes = BLOCKS.flatMap((block) => block.classes);
-    expect(classes.filter((name) => /^sl-pr-|^limited$/.test(name))).toEqual([]);
+    expect(classes).not.toContain('limited');
   });
 });
