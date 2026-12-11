@@ -23,6 +23,7 @@ describe('module construit', () => {
       'lang/fr.json',
       'styles/journal-styler.css',
       'styles/cjs-stormlight.css',
+      'styles/cjs-mistborn.css',
       'README.md',
       'LICENSE',
     ]) {

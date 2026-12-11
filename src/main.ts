@@ -9,8 +9,8 @@ import {
 } from './conversion';
 import { resolveStyle, type FlagDocument } from './flag';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
-import { applyGlyph, applyStyle } from './render';
-import { availableStyles, knownStyleIds, stormlightGlyph } from './styles';
+import { applyGlyph, applyImage, applyStyle } from './render';
+import { availableStyles, knownStyleIds, stormlightGlyph, timeSkipArt } from './styles';
 
 interface JournalSheet {
   document: FlagDocument &
@@ -60,6 +60,9 @@ Hooks.once('ready', () => {
     // Le soleil de l'encart jaune, pris à un module officiel actif : adresse absolue, la feuille du module la lit.
     const glyph = stormlightGlyph(isModuleActive);
     applyGlyph(element, glyph === undefined ? undefined : foundry.utils.getRoute(glyph));
+    // Les chevrons du lien entre les ères, pris au module Mistborn Legacy s'il est actif.
+    for (const [name, src] of Object.entries(timeSkipArt(isModuleActive)))
+      applyImage(element, name, src === undefined ? undefined : foundry.utils.getRoute(src));
   });
   void convertLegacyStyles({
     isActiveGM: game.users?.activeGM?.isSelf === true,

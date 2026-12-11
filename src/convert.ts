@@ -263,13 +263,16 @@ function titleOf(document: Document, nodes: Node[]): HTMLElement {
   return title;
 }
 
-/** Titre (rang 4) et contenu d'une rangée de titre : son premier bloc s'il est un paragraphe ou un titre. */
-function titleRow(document: Document, cell: Element): HTMLElement[] {
+/**
+ * Titre (rang 4) et contenu d'une rangée de titre : son premier bloc s'il est un paragraphe ou un titre. Le gras qui
+ * l'enveloppe part (le titre est déjà gras), sauf `keepBold` : le gras y a sa couleur (module d'adversaire).
+ */
+function titleRow(document: Document, cell: Element, keepBold = false): HTMLElement[] {
   const [first, ...rest] = blockify(document, cell.childNodes);
   if (!first) return [];
   if (!/^(P|H[1-6])$/.test(first.tagName)) return [first, ...rest];
   dropLimited(first);
-  return [titleOf(document, unwrapBold(first)), ...rest];
+  return [titleOf(document, keepBold ? [...first.childNodes] : unwrapBold(first)), ...rest];
 }
 
 function newBox(document: Document, classes: Iterable<string>, content: Node[]): HTMLElement {
@@ -310,7 +313,7 @@ function convertNpcModules(document: Document, root: HTMLElement): void {
       const [cell] = filled;
       if (!cell) continue;
       if (cell.tagName === 'TH') {
-        content.push(...titleRow(document, cell));
+        content.push(...titleRow(document, cell, true));
       } else {
         const body = cellContent(document, cell);
         sections += body.length;
@@ -392,14 +395,12 @@ function convertPortraits(document: Document, root: HTMLElement): void {
     if (tables.length !== 1 || image === undefined) continue;
     const box = portraitBox(document, tables[0]!, image);
     if (!box) continue;
-    // Ce qui suit le tableau dans le conteneur n'est pas dans l'encart : il reste autour du bloc, à sa place.
+    // Ce qui entoure le tableau dans le conteneur n'est pas dans l'encart : il reste autour du bloc, à sa place,
+    // paragraphes vides compris (une ligne blanche de la page).
     const nodes = [...wrapper.childNodes].filter(
       (node) =>
         !isBlank(node) &&
-        !(
-          isElement(node) &&
-          (node.matches(IMAGE_CONTAINERS.replaceAll(':scope > ', '')) || isEmptyParagraph(node))
-        ),
+        !(isElement(node) && node.matches(IMAGE_CONTAINERS.replaceAll(':scope > ', ''))),
     );
     wrapper.replaceWith(...nodes.map((node) => (node === tables[0] ? box : node)));
   }

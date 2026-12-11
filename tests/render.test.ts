@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyGlyph, applyStyle } from '../src/render';
+import { applyGlyph, applyImage, applyStyle } from '../src/render';
 
-const KNOWN = ['sljsr', 'autre'];
+const KNOWN = ['sljsr', 'mbjsr', 'cjs-mistborn', 'autre'];
 
 /** Fiche telle que la rend Foundry V13 (`templates/journal/pages.hbs`), sans le système. */
 function sheet(): HTMLElement {
@@ -66,6 +66,21 @@ describe('application du style au rendu', () => {
     expect([...title!.children].map((p) => p.textContent)).toEqual(['', 'LE JOURNAL', '']);
     expect(line!.innerHTML).toBe('<p></p>');
   });
+
+  it.each(['mbjsr', 'cjs-mistborn'])(
+    'pose le bandeau Mistborn sous %s, à la place de l’autre',
+    (style) => {
+      systemStyles(element, 'Le journal');
+      applyStyle(element, 'Le journal', style, KNOWN);
+      expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(0);
+      const banner = header(element).querySelectorAll('.mb-chapter-header');
+      expect(banner).toHaveLength(1);
+      expect(banner[0]!.classList.contains('cjs-chapter-header')).toBe(true);
+      applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+      expect(header(element).querySelectorAll('.mb-chapter-header')).toHaveLength(0);
+      expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(1);
+    },
+  );
 
   it('écrit le nom comme du texte, sans l’interpréter', () => {
     applyStyle(element, '<img src=x onerror=alert(1)>', 'sljsr', KNOWN);
@@ -254,5 +269,26 @@ describe('soleil de l’encart jaune', () => {
     const element = sheet();
     applyGlyph(element, '/a"b\\c.webp');
     expect(element.style.getPropertyValue('--cjs-sl-glyph')).toBe('url("/a\\"b\\\\c.webp")');
+  });
+});
+
+describe('images des modules officiels posées sur la fiche', () => {
+  const ART = '/modules/m/assets/journal/timeskip_forward.webp';
+
+  it('pose une classe et une propriété par image', () => {
+    const element = sheet();
+    applyImage(element, 'mb-tsc-forward', ART);
+    expect(element.classList.contains('cjs-mb-tsc-forward')).toBe(true);
+    expect(element.style.getPropertyValue('--cjs-mb-tsc-forward')).toBe(`url("${ART}")`);
+  });
+
+  it('retire une image sans toucher aux autres', () => {
+    const element = sheet();
+    applyImage(element, 'mb-tsc-forward', ART);
+    applyGlyph(element, '/g.webp');
+    applyImage(element, 'mb-tsc-forward', undefined);
+    expect(element.classList.contains('cjs-mb-tsc-forward')).toBe(false);
+    expect(element.style.getPropertyValue('--cjs-mb-tsc-forward')).toBe('');
+    expect(element.classList.contains('cjs-sl-glyph')).toBe(true);
   });
 });

@@ -95,11 +95,13 @@ describe('régions d’un bloc, avant et après conversion', () => {
     expect(regions.every(([element]) => element!.parentElement === null)).toBe(true);
   });
 
-  it('encart de personnage daté : le conteneur seul, sinon le portrait et le tableau', () => {
+  // Le tableau seul : le conteneur compte aussi ses paragraphes vides (une ligne blanche), que la conversion laisse
+  // autour du bloc ; le portrait, qui déborde du tableau, est dans sa boîte de capture.
+  it('encart de personnage daté : son tableau', () => {
     const regions = findRegions(fragment(dated), specOf('sl-rp-wrapper').dated);
     expect(regions.map((region) => region.map((element) => element.className))).toEqual([
-      ['sl-rp-wrapper'],
-      ['hex-img-container', 'sl-rp-img'],
+      ['sl-rp-img'],
+      ['sl-rp-img'],
       ['sl-rp-img'],
     ]);
     expect(findRegions(fragment(dated), specOf('mb-legacy-img').dated)).toHaveLength(1);

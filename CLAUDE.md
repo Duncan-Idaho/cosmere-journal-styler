@@ -52,7 +52,7 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Licence de Foundry et modules payants : les e2e ne tournent **pas en CI**. Les rejouer sur `main` à jour avant chaque
   pré-release, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
 - `tests/e2e/global-setup.ts` : instance de l'atelier neuve nommée `cjs-e2e-<empreinte du worktree>` (scripts extraits
-  d'`origin/main`), `dist/` lié, modules officiels Stormlight du registre **téléchargés depuis la source**
+  d'`origin/main`), `dist/` lié, modules officiels du registre (Stormlight et Mistborn) **téléchargés depuis la source**
   (`premium.ts`), tous actifs sauf Advanced Adversaries (essai de la liste), utilisateurs `Gamemaster` et `Joueur e2e`
   sans mot de passe. Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>` rejoue sur
   lui sans refaire l'instance (mise au point seulement : le banc de référence part d'une instance neuve).
@@ -87,8 +87,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Une image SVG peut être rastérisée de deux façons d'une ouverture de la fiche à l'autre : un écart **de même taille**
   est repris deux fois (fiches rouvertes de chaque côté) ; identique si un rendu officiel égale un rendu comparé. Un
   écart de style reste dans toutes les reprises (le sabotage le vérifie) ; un écart de taille n'est pas repris.
-- Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : conteneur et tableau,
-  lus comme la conversion les lit ; le portrait seul n'est pas un encart), vérifiée sous Vitest
+- Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : son tableau, retrouvé
+  comme la conversion le lit ; le portrait seul n'est pas un encart), vérifiée sous Vitest
   (`tests/pixel.test.ts`). Nombre d'occurrences différent : écart de `structure`.
 - Rapport par source et par bloc (identique / écart en pixels et écart maximal d'un canal sur 255, tailles et
   positions exactes / structure) joint à chaque essai ; images des écarts (officiel, comparé) dans
@@ -98,6 +98,11 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   « arrondi » et passe (`isRounding`, `compare.ts`) : la forme sémantique n'a pas d'élément pour le corps d'un encart.
   Écarts acceptés pour `cjs-stormlight` : icône Foundry des Starter Rules et de Stonewalkers, paragraphes `limited`
   (Stonewalkers, Scenarios).
+  Écarts acceptés pour `cjs-mistborn` (#22, seuil strict ≤ 8/255 ; mesures dans #22) : Legacy p6 `mb-rp-wrapper` #1
+  (`limited`), Legacy p6 `mb-tsc.backward` #1 (décalé par ce `limited`), Legacy p39 `mb-npc-module` #2 (colonne vide
+  du livre) ; coin coupé des encarts de personnage (un pixel par rangée sur la diagonale, et la rangée du bas) : Legacy
+  p4 `mb-legacy-img` #1, p6 `mb-rp-wrapper` #2 et #3, p7 `mb-gilded-img` #1 à #3, Scenarios p6 `mb-rp-wrapper` #1 ;
+  rangée du bas de Starter Rules Mistborn p4 `mb-blue` #2.
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
@@ -120,7 +125,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - `src/conversion.ts` : pages d'un journal concernées, fenêtre Oui / Non, une mise à jour par page ; entrée
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
 - Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur
-  de personnage sans tableau : portrait hexagonal seul → `div.sl-rp-wrapper > img` ; sans portrait → retiré.
+  de personnage sans tableau : portrait hexagonal seul → `div.sl-rp-wrapper > img` ; sans portrait → retiré. Ce qui
+  entoure le tableau dans un conteneur de personnage, paragraphes vides compris (une ligne blanche), reste autour du
+  bloc, à sa place (#22).
 
 ### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
 
@@ -135,6 +142,24 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Pièges du rendu au pixel (Chromium) : le corps flouté (`backdrop-filter`) doit être peint après le titre (son
   fond voit le titre, comme la case des livres) ; un dégradé est tramé (fond de rangée par ombre intérieure pleine) ;
   `clip-path` sur un ancêtre coupe le flou de ses descendants.
+
+### Style « Cosmere Journal Styler — Mistborn » (`cjs-mistborn`)
+
+- `styles/cjs-mistborn.css`, déclaré dans `module.json`, mêmes règles que `cjs-stormlight` (`tests/css.test.ts`).
+  Dérivé du SCSS MIT `mb-journal.scss` du système ; ce qu'il ne décrit pas (lien entre les ères, encarts des
+  aventures) est écrit au rendu mesuré des modules (aucun CSS copié). Les quatre modules Mistborn ont le même
+  `journal.css` : une seule cible, `mbjhb`.
+- Soleil de l'encart rosé (`mb-ra`) : image Mistborn du système, référencée. Chevrons du lien entre les ères
+  (`mb-tsc`) : images du module Mistborn Legacy actif (`timeSkipArt`, `src/styles.ts` ; `applyImage`,
+  `src/render.ts` : classes `cjs-mb-tsc-forward` / `-backward`), sinon bandeau uni.
+- Bandeau de chapitre de la fiche : `mb-chapter-header` sous `cjs-mistborn`, `mbjsr` et `mbjhb`
+  (`chapterHeaderClass`).
+- Module d'adversaire (`mb-npc-module`) : le titre de section est la case du milieu d'une rangée à trois cases dans
+  les livres (largeur de la répartition automatique du tableau) ; le `h4` est un petit tableau (cases de côté en
+  pseudo-éléments, retrait de 32 px pour le rembourrage de la case du milieu), voir le commentaire de la feuille.
+- Mesure en instance : `E2E_KEEP=1` garde l'instance du banc ; une instance gardée se relance sans réinstallation par
+  `instance.ps1 arreter` puis `lancer -Nom <nom> -Module <worktree>\dist` (après `npm run build` : le manifeste n'est
+  lu qu'au démarrage).
 
 ### Contenu sous licence
 

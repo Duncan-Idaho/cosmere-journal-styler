@@ -22,7 +22,11 @@ describe('module.json', () => {
   });
 
   it('déclare les feuilles de style et le code construit', () => {
-    expect(manifest.styles).toEqual(['styles/journal-styler.css', 'styles/cjs-stormlight.css']);
+    expect(manifest.styles).toEqual([
+      'styles/journal-styler.css',
+      'styles/cjs-stormlight.css',
+      'styles/cjs-mistborn.css',
+    ]);
     expect(manifest.esmodules).toEqual(['cosmere-journal-styler.js']);
   });
 

@@ -144,6 +144,14 @@ describe('encadrés en tableau', () => {
     );
   });
 
+  it('module d’adversaire : le gras d’un titre de section reste (il a sa couleur)', () => {
+    check(
+      '<table class="mb-npc-module"><tbody><tr><td><p></p></td><th><p><strong>A</strong></p></th><td><p></p></td></tr>' +
+        '<tr><td colspan="3"><p>a.</p></td></tr></tbody></table>',
+      '<div class="mb-npc-module"><h4><strong>A</strong></h4><p>a.</p></div>',
+    );
+  });
+
   it('un tableau à plusieurs colonnes n’est pas un encadré : il reste tel quel', () => {
     const html =
       '<table class="sl-blue"><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>';
@@ -202,10 +210,15 @@ describe('encart de personnage', () => {
     );
   });
 
-  it('le contenu du conteneur après le tableau reste après le bloc', () => {
+  // Paragraphes vides compris : une ligne blanche du conteneur reste dans la page, à sa place (#22).
+  it('le contenu du conteneur autour du tableau reste autour du bloc, à sa place', () => {
     check(
-      `<div class="sl-rp-wrapper">${hex('hex')}${rp('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
-      `${portrait(['sl-rp-wrapper'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<h2>Next</h2><p>u</p>`,
+      `<div class="sl-rp-wrapper"><p></p>${hex('hex')}${rp('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
+      `<p></p>${portrait(['sl-rp-wrapper'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p></p><h2>Next</h2><p>u</p>`,
+    );
+    check(
+      `<div class="mb-rp-wrapper">${hex('circle')}${rp('mb-legacy-img', 'N', '<p>t</p>')}<p><br></p></div>`,
+      `${portrait(['mb-legacy-img'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p><br></p>`,
     );
   });
 

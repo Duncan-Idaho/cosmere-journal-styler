@@ -13,19 +13,10 @@ export function findRegions(root: ParentNode, spec: RegionSpec): Element[][] {
   if (!spec.table || !spec.wrapper) return outermost(spec.selector).map((element) => [element]);
 
   // Forme datée d'un encart de personnage, lue comme la conversion la lit : un conteneur et son unique tableau de
-  // portrait, ou un tableau seul. Le conteneur entier, s'il ne contient que l'encart (portrait, tableau, paragraphes
-  // vides) ; sinon le portrait et le tableau.
+  // portrait, ou un tableau seul. La région est le tableau : le conteneur compterait aussi ses paragraphes vides, que
+  // la conversion laisse autour du bloc ; le portrait, qui déborde du tableau, est dans la boîte capturée.
   const { table: tableSelector, wrapper: wrapperSelector } = spec;
   const portraitTables = '.sl-rp-img, .mb-rp-img, .mb-legacy-img, .mb-gilded-img';
-  const images = 'div.hex-img-container, div.circle-img-container';
-  const blank = (node: Node) =>
-    node.nodeType === 3
-      ? !node.textContent?.trim()
-      : node.nodeType === 8 ||
-        (node.nodeType === 1 &&
-          (node as Element).tagName === 'P' &&
-          !node.textContent?.trim() &&
-          [...(node as Element).children].every((child) => child.tagName === 'BR'));
   const regions: Element[][] = [];
   for (const table of root.querySelectorAll(tableSelector)) {
     const parent = table.parentElement;
@@ -33,12 +24,7 @@ export function findRegions(root: ParentNode, spec: RegionSpec): Element[][] {
       const tables = [...parent.children].filter(
         (child) => child.tagName === 'TABLE' && child.matches(portraitTables),
       );
-      if (tables.length !== 1) continue;
-      const portraits = [...parent.children].filter((child) => child.matches(images));
-      const alone = [...parent.childNodes].every(
-        (node) => node === table || portraits.includes(node as Element) || blank(node),
-      );
-      regions.push(alone ? [parent] : [...portraits, table]);
+      if (tables.length === 1) regions.push([table]);
     } else if (!table.closest(wrapperSelector)) {
       regions.push([table]);
     }
