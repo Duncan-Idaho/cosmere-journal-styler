@@ -202,10 +202,15 @@ describe('encart de personnage', () => {
     );
   });
 
-  it('le contenu du conteneur après le tableau reste après le bloc', () => {
+  // Paragraphes vides compris : une ligne blanche du conteneur reste dans la page, à sa place (#22).
+  it('le contenu du conteneur autour du tableau reste autour du bloc, à sa place', () => {
     check(
-      `<div class="sl-rp-wrapper">${hex('hex')}${rp('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
-      `${portrait(['sl-rp-wrapper'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<h2>Next</h2><p>u</p>`,
+      `<div class="sl-rp-wrapper"><p></p>${hex('hex')}${rp('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
+      `<p></p>${portrait(['sl-rp-wrapper'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p></p><h2>Next</h2><p>u</p>`,
+    );
+    check(
+      `<div class="mb-rp-wrapper">${hex('circle')}${rp('mb-legacy-img', 'N', '<p>t</p>')}<p><br></p></div>`,
+      `${portrait(['mb-legacy-img'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p><br></p>`,
     );
   });
 

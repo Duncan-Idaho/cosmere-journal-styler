@@ -863,15 +863,6 @@
   border-radius: 15px;
   min-height: 100px;
 
-  &.center {
-    width: fit-content;
-    margin: 0 auto;
-  }
-
-  &.right {
-    width: fit-content;
-    margin-left: auto;
-  }
 
   .source {
     display: block;
@@ -880,6 +871,17 @@
     font-weight: bold;
     text-indent: 15%;
   }
+}
+
+/* Citation centrée (glyph-quote.center), ou à droite. */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .glyph-quote.center {
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .glyph-quote.right {
+  width: fit-content;
+  margin-left: auto;
 }
 
 .sheet.journal-entry.cjs-mistborn.cjs-mb-tsc-forward
@@ -894,4 +896,109 @@
   .mb-tsc.backward
   > h4:first-child {
   background-image: var(--cjs-mb-tsc-backward);
+}
+
+/*
+ * Module d'adversaire (mb-npc-module) : sections de contenu libre, chacune sous un titre `h4` (facultatif pour la
+ * première). Rendu du tableau des livres : fond blanc à coin coupé, filet gris translucide ; corps en rangées à
+ * rembourrage de 8 px ; titre de section dans la case du milieu d'une rangée de trois, souligné sous cette case seule.
+ *
+ * Le titre est un petit tableau : `::before` et `::after` sont les cases de côté (vides, 32 px de rembourrage), le
+ * texte forme la case du milieu ; le retrait de première ligne (32 px) tient lieu du rembourrage de cette case dans
+ * la répartition automatique des largeurs, et le titre est décalé de 16 px vers la gauche pour que le texte reste
+ * centré. Le soulignement est la bordure basse du titre, masquée sous les cases de côté par leur ombre blanche
+ * (décalée d'autant), le fond du bloc.
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-npc-module {
+  --cjs-mb-npc-grey: oklab(from var(--mistborn-journal-grey-1) l a b / 0.5);
+  position: relative;
+  display: flow-root;
+  margin: 0;
+  padding: 8px 1rem;
+  background: var(--cosmere-color-white);
+  clip-path: polygon(
+    -2px -2px,
+    calc(100% + 0.5px) -2px,
+    calc(100% + 0.5px) calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)),
+    calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)) 100%,
+    0 100%
+  );
+
+  &:has(> h4:first-child) {
+    padding-top: 0;
+  }
+
+  /* La dernière section : la dernière rangée des livres, à paragraphes d'une ligne au moins. */
+  > h4 ~ p:not(:has(~ h4)) {
+    min-height: 1.2rem;
+  }
+
+  > h4 {
+    display: table;
+    position: relative;
+    left: -16px;
+    width: calc(100% + 2rem);
+    margin: 16px -1rem 15px;
+    padding: 3.1875px 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-bottom: 2px solid var(--cjs-mb-npc-grey);
+    color: var(--mistborn-journal-color-text);
+    font-family: var(--cosmere-font-normal);
+    font-size: 16px;
+    font-weight: 700;
+    font-variant: all-small-caps lining-nums;
+    line-height: 20px;
+    text-align: center;
+    text-indent: 32px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+
+    &::before,
+    &::after {
+      content: '';
+      display: table-cell;
+      padding: 0 16px;
+      box-shadow:
+        16px 8.375px 0 var(--cosmere-color-white),
+        0 8.375px 0 var(--cosmere-color-white);
+    }
+
+    strong {
+      color: inherit;
+    }
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--cjs-mb-npc-grey);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)),
+      calc(100% - var(--mistborn-journal-mb-sidebar-corner-size)) 100%,
+      0 100%,
+      0 0,
+      var(--mistborn-journal-mb-sidebar-border-width) 1px,
+      var(--mistborn-journal-mb-sidebar-border-width)
+        calc(100% - var(--mistborn-journal-mb-sidebar-border-width)),
+      calc(
+          100% - var(--mistborn-journal-mb-sidebar-corner-size) -
+            (var(--mistborn-journal-mb-sidebar-border-width) / 2) - 0.25px
+        )
+        calc(100% - var(--mistborn-journal-mb-sidebar-border-width)),
+      calc(100% - var(--mistborn-journal-mb-sidebar-border-width))
+        calc(
+          100% - var(--mistborn-journal-mb-sidebar-corner-size) -
+            (var(--mistborn-journal-mb-sidebar-border-width) / 2) + 0.25px
+        ),
+      calc(100% - var(--mistborn-journal-mb-sidebar-border-width))
+        var(--mistborn-journal-mb-sidebar-border-width),
+      3px var(--mistborn-journal-mb-sidebar-border-width)
+    );
+  }
 }

@@ -392,14 +392,12 @@ function convertPortraits(document: Document, root: HTMLElement): void {
     if (tables.length !== 1 || image === undefined) continue;
     const box = portraitBox(document, tables[0]!, image);
     if (!box) continue;
-    // Ce qui suit le tableau dans le conteneur n'est pas dans l'encart : il reste autour du bloc, à sa place.
+    // Ce qui entoure le tableau dans le conteneur n'est pas dans l'encart : il reste autour du bloc, à sa place,
+    // paragraphes vides compris (une ligne blanche de la page).
     const nodes = [...wrapper.childNodes].filter(
       (node) =>
         !isBlank(node) &&
-        !(
-          isElement(node) &&
-          (node.matches(IMAGE_CONTAINERS.replaceAll(':scope > ', '')) || isEmptyParagraph(node))
-        ),
+        !(isElement(node) && node.matches(IMAGE_CONTAINERS.replaceAll(':scope > ', ''))),
     );
     wrapper.replaceWith(...nodes.map((node) => (node === tables[0] ? box : node)));
   }
