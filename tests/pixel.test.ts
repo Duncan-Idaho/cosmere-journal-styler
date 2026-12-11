@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '../src/blocks';
 import { convertHtml } from '../src/convert';
 import { OFFICIAL_MODULES } from './e2e/content';
-import { comparePng, isRounding } from './e2e/pixel/compare';
+import { arbitrate, type Arbitrage } from './e2e/pixel/arbitrages';
+import { comparePng, THRESHOLD, withinThreshold } from './e2e/pixel/compare';
+import { buildPage, diffImage, zoomBox } from './e2e/pixel/page';
 import {
   blockSpec,
   blockSpecs,
@@ -163,31 +165,194 @@ describe('comparaison de captures', () => {
     });
   });
 
-  describe('arrondi (décision de l’humain, #21)', () => {
+  describe('seuil de 8/255 (décision de l’humain, #31)', () => {
     const shifted = (delta: number, count: number) =>
       png(10, 10, (x, y) =>
         y * 10 + x < count ? [255 - delta, 255, 255, 255] : [255, 255, 255, 255],
       );
 
-    it('écart d’au plus 8/255, même taille : arrondi', () => {
-      expect(isRounding(comparePng(png(10, 10), shifted(8, 100)))).toBe(true);
+    it('écart d’au plus 8/255 sur toute l’image, même taille : sous le seuil', () => {
+      expect(THRESHOLD).toBe(8);
+      expect(withinThreshold(comparePng(png(10, 10), shifted(8, 100)))).toBe(true);
     });
 
-    it('jusqu’à 42/255 sur moins d’une rangée et 60 pixels : arrondi (bord du filet)', () => {
-      const comparison = comparePng(png(10, 10), shifted(42, 69));
-      expect(comparison.strongPixels).toBe(69);
-      expect(isRounding(comparison)).toBe(true);
+    it('un seul pixel à 9/255 : écart ; la règle du bord (42/255 sur une rangée) est retirée', () => {
+      expect(withinThreshold(comparePng(png(10, 10), shifted(9, 1)))).toBe(false);
+      const edge = comparePng(png(10, 10), shifted(42, 10));
+      expect(edge.strongPixels).toBe(10);
+      expect(withinThreshold(edge)).toBe(false);
     });
 
-    it('au-delà : écart', () => {
-      expect(isRounding(comparePng(png(10, 10), shifted(43, 1)))).toBe(false);
-      expect(isRounding(comparePng(png(10, 10), shifted(9, 70)))).toBe(false);
+    it('tailles différentes ou images identiques : pas sous le seuil', () => {
+      expect(withinThreshold(comparePng(png(4, 3), png(4, 4)))).toBe(false);
+      expect(withinThreshold(comparePng(png(4, 3), png(4, 3)))).toBe(false);
     });
+  });
+});
 
-    it('tailles différentes ou images identiques : pas un arrondi', () => {
-      expect(isRounding(comparePng(png(4, 3), png(4, 4)))).toBe(false);
-      expect(isRounding(comparePng(png(4, 3), png(4, 3)))).toBe(false);
+describe('arbitrages', () => {
+  const ecart: Result = {
+    source: 's',
+    block: 'sl-rp-wrapper',
+    journal: 'p/A',
+    page: 6,
+    occurrence: 1,
+    status: 'ecart',
+    differentPixels: 900,
+    strongPixels: 600,
+    maxDelta: 40,
+    sizes: ['600×200', '600×200'],
+  };
+  const arbitrage: Arbitrage = {
+    source: 's',
+    block: 'sl-rp-wrapper',
+    page: 6,
+    occurrence: 1,
+    reason: 'filet',
+    strongPixels: 600,
+    maxDelta: 40,
+    sizes: ['600×200', '600×200'],
+  };
+
+  it('un écart à la mesure arbitrée passe, avec sa raison', () => {
+    const { results, stale } = arbitrate('s', [ecart], [arbitrage]);
+    expect(results[0]).toMatchObject({ status: 'arbitre', arbitrage: 'filet' });
+    expect(failed(results[0]!)).toBe(false);
+    expect(stale).toEqual([]);
+  });
+
+  it.each([
+    ['pixels', { strongPixels: 601 }],
+    ['écart maximal', { maxDelta: 41 }],
+    ['taille', { sizes: ['600×200', '600×201'] as [string, string] }],
+  ])('mesure changée (%s) : écart, la mesure arbitrée est dite', (_, change) => {
+    const { results } = arbitrate('s', [{ ...ecart, ...change }], [arbitrage]);
+    expect(results[0]!.status).toBe('ecart');
+    expect(results[0]!.arbitrage).toContain('mesure arbitrée changée : 600 > 8/255');
+    expect(failed(results[0]!)).toBe(true);
+  });
+
+  it('un écart nouveau reste un écart', () => {
+    const { results } = arbitrate('s', [{ ...ecart, occurrence: 2 }], [arbitrage]);
+    expect(results[0]!.status).toBe('ecart');
+    expect(results[0]!.arbitrage).toBeUndefined();
+  });
+
+  it('un arbitrage sans écart (corrigé depuis) est signalé ; ceux d’une autre source sont ignorés', () => {
+    const other = { ...arbitrage, source: 't' };
+    const fixed = { ...ecart, status: 'identique' as const };
+    const { results, stale } = arbitrate('s', [fixed], [arbitrage, other]);
+    expect(results[0]!.status).toBe('identique');
+    expect(stale).toEqual([arbitrage]);
+  });
+
+  it('la liste du dépôt : identifiants et nombres seulement, une entrée par capture', async () => {
+    const { ARBITRAGES } = await import('./e2e/pixel/arbitrages');
+    const keys = ARBITRAGES.map((a) => `${a.source}|${a.block}|${a.page}|${a.occurrence}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const a of ARBITRAGES) {
+      expect(SOURCES.map((source) => source.label)).toContain(a.source);
+      expect(BLOCKS.map((block) => block.id)).toContain(a.block);
+      expect(a.maxDelta).toBeGreaterThan(THRESHOLD);
+      expect(a.strongPixels).toBeGreaterThan(0);
+      expect(a.reason).toMatch(/#\d+/);
+    }
+  });
+});
+
+describe('page des captures', () => {
+  const image = (width: number, height: number, paint?: (x: number, y: number) => number[]) => {
+    const out = new PNG({ width, height });
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++)
+        out.data.set(paint?.(x, y) ?? [255, 255, 255, 255], (y * width + x) * 4);
+    return out;
+  };
+
+  it('différence : rouge au-delà de 8/255, orange en deçà, boîte des pixels rouges', () => {
+    const other = image(6, 4, (x, y) =>
+      x === 1 && y === 1
+        ? [200, 255, 255, 255]
+        : x === 4
+          ? [250, 255, 255, 255]
+          : [255, 255, 255, 255],
+    );
+    const { image: diff, strong } = diffImage(image(6, 4), other);
+    const at = (x: number, y: number) => [
+      ...diff.data.subarray((y * 6 + x) * 4, (y * 6 + x) * 4 + 4),
+    ];
+    expect(at(1, 1)).toEqual([220, 0, 0, 255]);
+    expect(at(4, 0)).toEqual([255, 150, 0, 255]);
+    expect(at(0, 0)).toEqual([255, 255, 255, 255]);
+    expect(strong).toEqual({ left: 1, top: 1, right: 1, bottom: 1 });
+  });
+
+  it('tailles différentes : ce qui dépasse est rouge', () => {
+    const { image: diff, strong } = diffImage(image(4, 3), image(4, 4));
+    expect(diff.height).toBe(4);
+    expect(strong).toEqual({ left: 0, top: 3, right: 3, bottom: 3 });
+  });
+
+  it('zone grossie : la boîte et une marge, bornée', () => {
+    expect(zoomBox({ left: 10, top: 10, right: 12, bottom: 10 }, 600, 200)).toEqual({
+      left: 6,
+      top: 6,
+      width: 11,
+      height: 9,
     });
+    expect(zoomBox({ left: 0, top: 0, right: 599, bottom: 199 }, 600, 200)).toMatchObject({
+      width: 80,
+      height: 80,
+    });
+  });
+
+  it('en tête les écarts non arbitrés, puis les introuvables, puis les arbitrés, chacun avec ses trois images', () => {
+    const base = {
+      source: 's',
+      journal: 'p/A',
+      page: 1,
+      differentPixels: 1,
+      strongPixels: 1,
+      maxDelta: 55,
+      sizes: ['2×2', '2×2'] as [string, string],
+    };
+    const html = buildPage(
+      [
+        {
+          result: {
+            ...base,
+            block: 'sl-green',
+            occurrence: 1,
+            status: 'arbitre',
+            arbitrage: 'vu, #31',
+          },
+          official: image(2, 2),
+          compared: image(2, 2, () => [0, 0, 0, 255]),
+        },
+        {
+          result: { ...base, block: 'sl-blue', occurrence: 2, status: 'ecart' },
+          official: image(2, 2),
+          compared: image(2, 2, () => [0, 0, 0, 255]),
+        },
+        { result: { ...base, block: 'sl-ra', occurrence: 1, status: 'identique' } },
+      ],
+      ['s sl-red p1 #1'],
+    );
+    const order = [
+      'Écarts non arbitrés',
+      'sl-blue',
+      'introuvables',
+      's sl-red p1 #1',
+      'Écarts arbitrés',
+      'sl-green',
+    ];
+    const positions = order.map((text) => html.indexOf(text));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(html).not.toContain('sl-ra');
+    // Officiel, notre style, différence, puis les trois grossis : par écart.
+    expect(html.match(/<img /g)).toHaveLength(12);
+    expect(html).toContain('vu, #31');
   });
 });
 
@@ -233,12 +398,30 @@ describe('rapport', () => {
       maxDelta: 2,
       sizes: ['10×5', '10×5'],
     },
+    {
+      source: 's',
+      block: 'sl-blue',
+      journal: 'p/A',
+      page: 4,
+      occurrence: 1,
+      status: 'arbitre',
+      differentPixels: 30,
+      strongPixels: 20,
+      maxDelta: 40,
+      sizes: ['10×5', '10×5'],
+      arbitrage: 'filet, #31',
+    },
   ];
 
-  it('par bloc : captures, identiques, arrondis, écarts ; puis chaque capture', () => {
-    const report = formatReport('s', results, ['sl-red']);
-    expect(report).toContain('| sl-blue | 3 | 1 | 1 | 1 |');
-    expect(report).toContain('| sl-ra | 1 | 0 | 0 | 1 |');
+  it('par bloc : captures, identiques, arrondis, arbitrés, écarts ; puis chaque capture', () => {
+    const report = formatReport('s', results, ['sl-red'], ['s sl-blue p9 #1']);
+    expect(report).toContain('| sl-blue | 4 | 1 | 1 | 1 | 1 |');
+    expect(report).toContain('| sl-ra | 1 | 0 | 0 | 0 | 1 |');
+    expect(report).toContain(
+      'sl-blue — p/A p4 #1 : arbitré (filet, #31), 30 pixel(s), 20 > 8/255 (au plus 40/255), 10×5 → 10×5',
+    );
+    expect(report).toContain('Arbitrages introuvables');
+    expect(report).toContain('- s sl-blue p9 #1');
     expect(report).toContain('sl-blue — p/A p3 #1 : arrondi, 12 pixel(s) (au plus 2/255), 10×5');
     expect(report).toContain(
       'sl-blue — p/A p2 #1 : écart de 7 pixel(s) (au plus 3/255), 10×5 → 10×6',
@@ -247,8 +430,8 @@ describe('rapport', () => {
     expect(report).toContain('Blocs absents du contenu : sl-red.');
   });
 
-  it('un arrondi n’est pas un échec, un écart et une structure le sont', () => {
-    expect(results.map(failed)).toEqual([false, true, true, false]);
+  it('un arrondi et un écart arbitré ne sont pas des échecs, un écart et une structure le sont', () => {
+    expect(results.map(failed)).toEqual([false, true, true, false, false]);
   });
 
   it('dit quand un écart a été repris', () => {

@@ -5,7 +5,7 @@ import { expect, type Locator, type Page, type TestInfo } from '@playwright/test
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chooseStyle, deleteJournal, openJournal } from '../journal';
-import { comparePng, isRounding } from './compare';
+import { comparePng, withinThreshold } from './compare';
 import { CAPTURE_LIMIT, type BlockSpec, type RegionSpec, type Source } from './content';
 import { findRegions } from './regions';
 import type { Result } from './report';
@@ -452,20 +452,24 @@ export async function benchJournal(
       if (counts[0] !== counts[1] || !other) return { ...base, status: 'structure', counts };
       const same = identical({ shot, official: officialShots, compared: comparedShots });
       const comparison = comparePng(shot.image, other.image);
+      let images: [string, string] | undefined;
       if (!same) {
         const name = `${journal}-p${shot.page}-${shot.block}-${shot.occurrence}`.replace(
           /[^\w.-]+/g,
           '_',
         );
+        images = [`${name}-officiel.png`, `${name}-compare.png`];
         mkdirSync(testInfo.outputDir, { recursive: true });
-        writeFileSync(path.join(testInfo.outputDir, `${name}-officiel.png`), shot.image);
-        writeFileSync(path.join(testInfo.outputDir, `${name}-compare.png`), other.image);
+        writeFileSync(path.join(testInfo.outputDir, images[0]), shot.image);
+        writeFileSync(path.join(testInfo.outputDir, images[1]), other.image);
       }
       return {
         ...base,
-        status: same ? 'identique' : isRounding(comparison) ? 'arrondi' : 'ecart',
+        status: same ? 'identique' : withinThreshold(comparison) ? 'arrondi' : 'ecart',
         differentPixels: same ? 0 : comparison.differentPixels,
+        strongPixels: same ? 0 : comparison.strongPixels,
         maxDelta: same ? 0 : comparison.maxDelta,
+        images,
         positions: [shot.position, other.position],
         sizes: comparison.sizes,
         attempts: officialShots.length,

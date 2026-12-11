@@ -13,7 +13,8 @@
     "test:e2e": "npm run build && playwright test",
     "test:release": "playwright test --config playwright.release.config.ts",
     "demo": "npm run build && playwright test --config playwright.demo.config.ts",
-    "test:pixel": "npm run build && playwright test --config playwright.pixel.config.ts"
+    "test:pixel": "npm run build && playwright test --config playwright.pixel.config.ts",
+    "pixel:page": "node tests/e2e/pixel/page.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
