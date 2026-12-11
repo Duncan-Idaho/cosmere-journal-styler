@@ -392,14 +392,18 @@
     --cjs-mb-box-body: var(--mistborn-journal-me-background);
   }
 
+  /*
+   * Rouge et sidebar : définis par les styles officiels sans couleur (titre blanc sur rien), jamais employés dans le
+   * contenu. Rouge : bandeau bordeaux (l'accent Mistborn) ; sidebar : couleurs de l'encart de personnage.
+   */
   .mb-red {
-    --cjs-mb-box-header: var(--mistborn-journal-me-header);
+    --cjs-mb-box-header: var(--mistborn-journal-accent);
     --cjs-mb-box-body: var(--mistborn-journal-me-background);
   }
 
   .mb-sidebar {
-    --cjs-mb-box-header: var(--mistborn-journal-ra-header);
-    --cjs-mb-box-body: var(--mistborn-journal-ra-background);
+    --cjs-mb-box-header: var(--mistborn-journal-rp-header);
+    --cjs-mb-box-body: var(--mistborn-journal-rp-background);
   }
 
   /*
@@ -440,73 +444,6 @@
     ::marker {
       color: var(--mistborn-journal-foundry-orange);
     }
-  }
-}
-
-/*
- * Tableau (sl-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
- * paragraphes. Rendu du tableau des livres, dont la première rangée est l'en-tête.
- */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-table {
-  border-top: 0;
-  table-layout: auto;
-  border-right: 1px solid;
-  border-left: 1px solid;
-  border-bottom: 1px solid;
-  border-color: var(--cosmere-color-opportunity);
-
-  tbody tr:first-child {
-    > :is(td, th) {
-      color: var(--cosmere-color-white);
-      font-family: var(--cosmere-font-normal);
-      font-weight: bold;
-      font-size: 14px;
-      text-align: start;
-      background-color: var(--cosmere-color-opportunity);
-      font-variant-caps: small-caps;
-      font-variant-numeric: lining-nums;
-      padding-top: 0;
-      padding-bottom: 0;
-
-      strong {
-        color: inherit;
-        font-variant-numeric: lining-nums;
-      }
-
-      p {
-        white-space: nowrap;
-        padding-right: 0.75rem;
-        font-variant-numeric: lining-nums;
-      }
-    }
-
-    > :is(td, th):first-child {
-      padding-left: 0.5rem;
-    }
-  }
-
-  tbody tr {
-    vertical-align: text-top;
-
-    > :is(td, th):first-child {
-      padding-left: 0.5rem;
-    }
-
-    > :is(td, th):last-child {
-      padding-right: 0.5rem;
-    }
-
-    p {
-      padding-right: 0.5rem;
-    }
-  }
-
-  tbody tr:nth-child(even) {
-    background-color: var(--mistborn-journal-table-background-1);
-  }
-
-  tbody tr:nth-child(odd) {
-    background-color: var(--mistborn-journal-table-background-2);
   }
 }
 
@@ -613,13 +550,13 @@
 }
 
 /*
- * Encart de personnage (mb-rp-wrapper, mb-legacy-img, mb-gilded-img) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
- * l'encart des aventures : bandeau doré, corps translucide et flou à coin coupé de 40 px, filet doré de 3 px ;
- * portrait hexagonal en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
+ * Encarts de personnage (mb-rp-wrapper, mb-legacy-img, mb-gilded-img) : titre `h4`, portrait (image enfant direct,
+ * facultative), texte. Rendu de l'encart des aventures : bandeau gris, corps flou à coin coupé de 40 px, filet gris
+ * de 3 px ; portrait en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
  *
- * - le cadre doré du portrait : `::before`, flottant à droite (il écarte le texte de 120 px, sur la hauteur du
- *   portrait), hexagone ;
- * - le portrait : l'image, posée en absolu sur le cadre, hexagone ;
+ * - le cadre du portrait : `::before`, flottant à droite (il écarte le texte de 120 px, sur la hauteur du portrait),
+ *   hexagone (cercle pour le moment de legacy) ;
+ * - le portrait : l'image, posée en absolu sur le cadre, même masque ;
  * - le fond du corps et le filet : `h4::before` et `h4::after`, du bas du titre (position d'ancrage) au bas du bloc.
  * Masque hexagonal : mb-journal.scss du système (MIT).
  */
