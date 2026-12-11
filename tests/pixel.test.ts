@@ -8,7 +8,7 @@ import { convertHtml } from '../src/convert';
 import { OFFICIAL_MODULES } from './e2e/content';
 import { arbitrate, type Arbitrage } from './e2e/pixel/arbitrages';
 import { comparePng, THRESHOLD, withinThreshold } from './e2e/pixel/compare';
-import { buildPage, diffImage, zoomBox } from './e2e/pixel/page';
+import { buildPage, buildSheet, diffImage, sheetId, zoomBox } from './e2e/pixel/page';
 import {
   blockSpec,
   blockSpecs,
@@ -317,6 +317,31 @@ describe('page des captures', () => {
       ),
     ).image;
     expect(zoomBox(diff)).toEqual({ left: 0, top: 120, width: 80, height: 80 });
+  });
+
+  it('fiche d’une capture : seule, avec sa légende et ses trois images', () => {
+    const result: Result = {
+      source: 'cosmere-rpg.starter-rules',
+      block: 'sl-foundry',
+      journal: 'p/A',
+      page: 3,
+      occurrence: 1,
+      status: 'ecart',
+      differentPixels: 4,
+      strongPixels: 4,
+      maxDelta: 255,
+      sizes: ['2×2', '2×2'],
+    };
+    expect(sheetId(result)).toBe('cosmere-rpg-starter-rules-sl-foundry-p3-1');
+    const html = buildSheet({
+      result,
+      official: image(2, 2),
+      compared: image(2, 2, () => [0, 0, 0, 255]),
+    });
+    expect(html).toContain('<title>Fiche cosmere-rpg-starter-rules-sl-foundry-p3-1</title>');
+    expect(html).toContain('au-delà de 8/255');
+    expect(html.match(/<section /g)).toHaveLength(1);
+    expect(html.match(/<img /g)).toHaveLength(6);
   });
 
   it('en tête les écarts non arbitrés, puis les introuvables, puis les arbitrés, chacun avec ses trois images', () => {

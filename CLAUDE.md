@@ -102,7 +102,11 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Page des captures : après `npm run test:pixel`, `npm run pixel:page` écrit `test-results/pixel-arbitrages.html`
   (privée, hors dépôt) : en tête chaque écart non arbitré (et structure), puis les arbitrages introuvables, puis
   chaque écart arbitré ; pour chacun l'officiel, notre style et la différence (rouge > 8/255, orange ≤ 8/255), puis
-  la zone de l'écart grossie ×6. Elle lit les `resultats.json` laissés par le banc dans `test-results/pixel/`.
+  la zone de l'écart grossie ×6 ; et une fiche par capture dans `test-results/pixel-fiches/`. Elle lit les
+  `resultats.json` laissés par le banc dans `test-results/pixel/`. Chaque demande de validation à l'humain est
+  précédée de la fiche de ce cas (décision de l'humain, #31).
+- Liste d'arbitrages au 2026-12-11 : 13 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
+  filets et coins coupés des encarts de personnage, `limited` de Stonewalkers), 11 pour `cjs-mistborn` (#22).
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 

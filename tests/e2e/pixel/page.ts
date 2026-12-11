@@ -169,10 +169,14 @@ const percent = (part: number, size: string | undefined) => {
     : '';
 };
 
+/** Identifiant d'une capture : ancre dans la page, nom de sa fiche. */
+export const sheetId = (r: Result): string =>
+  `${r.source}-${r.block}-p${r.page}-${r.occurrence}`.replace(/[^\w-]+/g, '-');
+
 function section(entry: Entry, kind: 'ko' | 'ok'): string {
   const r = entry.result;
   const title = `${escape(r.source)} — <code>${escape(r.block)}</code> p${r.page} #${r.occurrence}`;
-  const id = `${r.source}-${r.block}-p${r.page}-${r.occurrence}`.replace(/[^\w-]+/g, '-');
+  const id = sheetId(r);
   const lines: string[] = [`<section class="${kind}" id="${id}"><h3>${title}</h3>`];
   if (r.status === 'structure') {
     lines.push(
@@ -222,12 +226,9 @@ function section(entry: Entry, kind: 'ko' | 'ok'): string {
   return lines.join('\n');
 }
 
-/** La page : écarts non arbitrés (et structures), arbitrages introuvables, puis écarts arbitrés. */
-export function buildPage(entries: readonly Entry[], stale: readonly string[]): string {
-  const ko = entries.filter((e) => e.result.status === 'ecart' || e.result.status === 'structure');
-  const ok = entries.filter((e) => e.result.status === 'arbitre');
-  const head = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Banc pixel : écarts</title>
+/** En-tête commun de la page et des fiches. */
+const pageHead = (title: string) => `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
 <style>
 :root{--bg:#fafafa;--card:#fff;--ink:#222;--muted:#666;--line:#ddd}
 @media (prefers-color-scheme: dark){:root{--bg:#161616;--card:#202020;--ink:#eee;--muted:#aaa;--line:#444}}
@@ -240,11 +241,20 @@ img{display:block;max-width:none;image-rendering:pixelated;border:1px solid var(
 .muted{color:var(--muted)}code{font-size:13px}
 .legend span{display:inline-block;width:12px;height:12px;vertical-align:middle;margin:0 4px 0 12px}
 </style></head><body>`;
+
+const LEGEND =
+  '<p class="legend">Différence :<span style="background:#dc0000"></span>au-delà de 8/255<span style="background:#ff9600"></span>8/255 au plus<span style="background:#eee;border:1px solid #ccc"></span>identique (officiel pâli)</p>';
+
+/** La page : écarts non arbitrés (et structures), arbitrages introuvables, puis écarts arbitrés. */
+export function buildPage(entries: readonly Entry[], stale: readonly string[]): string {
+  const ko = entries.filter((e) => e.result.status === 'ecart' || e.result.status === 'structure');
+  const ok = entries.filter((e) => e.result.status === 'arbitre');
+  const head = pageHead('Banc pixel : écarts');
   const parts = [
     head,
     '<h1>Banc pixel : écarts (page privée, hors dépôt)</h1>',
     `<p>${ko.length} écart(s) non arbitré(s), ${stale.length} arbitrage(s) introuvable(s), ${ok.length} écart(s) arbitré(s). Seuil : 8/255 par canal.</p>`,
-    '<p class="legend">Différence :<span style="background:#dc0000"></span>au-delà de 8/255<span style="background:#ff9600"></span>8/255 au plus<span style="background:#eee;border:1px solid #ccc"></span>identique (officiel pâli)</p>',
+    LEGEND,
     '<h2>Écarts non arbitrés</h2>',
     ...(ko.length ? ko.map((e) => section(e, 'ko')) : ['<p>Aucun.</p>']),
   ];
@@ -262,6 +272,17 @@ img{display:block;max-width:none;image-rendering:pixelated;border:1px solid var(
   return parts.join('\n');
 }
 
+/** La fiche comparative d'une capture, seule : ce qu'on montre à l'humain pour chaque demande de validation. */
+export function buildSheet(entry: Entry): string {
+  const kind = entry.result.status === 'arbitre' ? 'ok' : 'ko';
+  return [
+    pageHead(`Fiche ${sheetId(entry.result)}`),
+    LEGEND,
+    section(entry, kind),
+    '</body></html>',
+  ].join('\n');
+}
+
 /** Les fichiers de résultats sous un dossier. */
 function findResults(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -272,8 +293,8 @@ function findResults(dir: string): string[] {
   });
 }
 
-/** Lit les résultats laissés par le banc sous `dir` et rend la page. */
-export function pageFromResults(dir: string): string {
+/** Lit les résultats laissés par le banc sous `dir` : écarts, arbitrés et structures, avec leurs images. */
+export function loadResults(dir: string): { entries: Entry[]; stale: string[] } {
   const entries: Entry[] = [];
   const stale: string[] = [];
   for (const file of findResults(dir).sort()) {
@@ -292,7 +313,7 @@ export function pageFromResults(dir: string): string {
       });
     }
   }
-  return buildPage(entries, stale);
+  return { entries, stale };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -303,8 +324,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     );
     process.exit(1);
   }
-  mkdirSync(root, { recursive: true });
+  const { entries, stale } = loadResults(path.join(root, 'pixel'));
   const out = path.join(root, 'pixel-arbitrages.html');
-  writeFileSync(out, pageFromResults(path.join(root, 'pixel')));
+  writeFileSync(out, buildPage(entries, stale));
   console.log(out);
+  // Une fiche par capture, à montrer seule pour chaque demande de validation.
+  const sheets = path.join(root, 'pixel-fiches');
+  mkdirSync(sheets, { recursive: true });
+  for (const entry of entries)
+    writeFileSync(path.join(sheets, `${sheetId(entry.result)}.html`), buildSheet(entry));
+  console.log(`${entries.length} fiche(s) dans ${sheets}`);
 }

@@ -19,7 +19,269 @@ export interface Arbitrage {
   sizes: [string, string];
 }
 
-export const ARBITRAGES: readonly Arbitrage[] = [];
+/**
+ * Décisions de l'humain, captures à l'appui : `cjs-stormlight` le 2026-12-11 (#31 ; `limited` de Stonewalkers dès
+ * #21), `cjs-mistborn` le 2026-12-11 (#22). Mesures relevées par `npm run test:pixel` (deux passages identiques).
+ */
+export const ARBITRAGES: readonly Arbitrage[] = [
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-gilded-img',
+    page: 7,
+    occurrence: 1,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 40,
+    maxDelta: 40,
+    sizes: ['638×158', '638×158'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-gilded-img',
+    page: 7,
+    occurrence: 2,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 598,
+    maxDelta: 34,
+    sizes: ['638×122', '638×122'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-gilded-img',
+    page: 7,
+    occurrence: 3,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 638,
+    maxDelta: 33,
+    sizes: ['638×139', '638×139'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-legacy-img',
+    page: 4,
+    occurrence: 1,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 638,
+    maxDelta: 21,
+    sizes: ['638×122', '638×122'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-npc-module',
+    page: 39,
+    occurrence: 2,
+    reason: 'colonne vide du tableau du livre (32 px) : absente de la forme sémantique (#22)',
+    strongPixels: 22765,
+    maxDelta: 255,
+    sizes: ['638×268', '638×268'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-rp-wrapper',
+    page: 6,
+    occurrence: 1,
+    reason: 'paragraphe `limited` du livre : le texte contourne le portrait chez nous (#22)',
+    strongPixels: 7291,
+    maxDelta: 225,
+    sizes: ['638×277', '638×277'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-rp-wrapper',
+    page: 6,
+    occurrence: 2,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 638,
+    maxDelta: 23,
+    sizes: ['638×228', '638×228'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-rp-wrapper',
+    page: 6,
+    occurrence: 3,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 40,
+    maxDelta: 28,
+    sizes: ['638×196', '638×196'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-tsc.backward',
+    page: 6,
+    occurrence: 1,
+    reason: 'bloc identique, décalé d’une fraction de pixel par le `limited` qui le précède (#22)',
+    strongPixels: 9877,
+    maxDelta: 247,
+    sizes: ['638×122', '638×123'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-scenarios',
+    block: 'mb-rp-wrapper',
+    page: 6,
+    occurrence: 1,
+    reason:
+      'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
+    strongPixels: 638,
+    maxDelta: 25,
+    sizes: ['638×211', '638×211'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-bridge-nine',
+    block: 'sl-rp-wrapper',
+    page: 2,
+    occurrence: 1,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 677,
+    maxDelta: 42,
+    sizes: ['638×203', '638×203'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-bridge-nine',
+    block: 'sl-rp-wrapper',
+    page: 5,
+    occurrence: 1,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée sous le titre et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 678,
+    maxDelta: 41,
+    sizes: ['638×203', '638×203'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-first-step',
+    block: 'sl-rp-wrapper',
+    page: 8,
+    occurrence: 1,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 677,
+    maxDelta: 42,
+    sizes: ['638×219', '638×219'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-first-step',
+    block: 'sl-rp-wrapper',
+    page: 8,
+    occurrence: 2,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 638,
+    maxDelta: 34,
+    sizes: ['638×219', '638×219'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-scenarios',
+    block: 'sl-rp-wrapper',
+    page: 3,
+    occurrence: 1,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 598,
+    maxDelta: 35,
+    sizes: ['638×170', '638×170'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-scenarios',
+    block: 'sl-rp-wrapper',
+    page: 3,
+    occurrence: 2,
+    reason: 'coin coupé : un pixel par rangée sur la diagonale, un peu plus pâle (#31)',
+    strongPixels: 40,
+    maxDelta: 41,
+    sizes: ['638×155', '638×155'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-speak-the-words',
+    block: 'sl-rp-wrapper',
+    page: 6,
+    occurrence: 1,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée sous le titre et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 560,
+    maxDelta: 40,
+    sizes: ['638×202', '638×202'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-stonewalkers',
+    block: 'sl-foundry',
+    page: 4,
+    occurrence: 1,
+    reason:
+      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31)',
+    strongPixels: 603,
+    maxDelta: 225,
+    sizes: ['638×106', '638×106'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-stonewalkers',
+    block: 'sl-foundry',
+    page: 4,
+    occurrence: 2,
+    reason:
+      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31)',
+    strongPixels: 603,
+    maxDelta: 225,
+    sizes: ['638×123', '638×123'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-stonewalkers',
+    block: 'sl-rp-wrapper',
+    page: 6,
+    occurrence: 1,
+    reason: 'coin coupé : un pixel par rangée sur la diagonale, un peu plus pâle (#31)',
+    strongPixels: 39,
+    maxDelta: 34,
+    sizes: ['638×236', '638×236'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-stonewalkers',
+    block: 'sl-rp-wrapper',
+    page: 6,
+    occurrence: 2,
+    reason: 'paragraphe `limited` du livre : retour à la ligne autour du portrait (#21)',
+    strongPixels: 2855,
+    maxDelta: 238,
+    sizes: ['638×316', '638×316'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-stonewalkers',
+    block: 'sl-rp-wrapper',
+    page: 6,
+    occurrence: 3,
+    reason:
+      'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
+    strongPixels: 677,
+    maxDelta: 42,
+    sizes: ['638×219', '638×219'],
+  },
+  {
+    source: 'cosmere-rpg.mistborn-starter-rules',
+    block: 'mb-blue',
+    page: 4,
+    occurrence: 2,
+    reason: 'rangée du bas de l’encadré entre deux pixels (#22)',
+    strongPixels: 19,
+    maxDelta: 15,
+    sizes: ['638×180', '638×180'],
+  },
+  {
+    source: 'cosmere-rpg.starter-rules',
+    block: 'sl-foundry',
+    page: 3,
+    occurrence: 1,
+    reason:
+      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31)',
+    strongPixels: 603,
+    maxDelta: 225,
+    sizes: ['638×161', '638×161'],
+  },
+];
 
 const sameCapture = (a: Arbitrage, r: Result) =>
   a.source === r.source &&
