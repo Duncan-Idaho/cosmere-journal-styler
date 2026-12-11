@@ -98,8 +98,11 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   « arrondi » et passe (`isRounding`, `compare.ts`) : la forme sémantique n'a pas d'élément pour le corps d'un encart.
   Écarts acceptés pour `cjs-stormlight` : icône Foundry des Starter Rules et de Stonewalkers, paragraphes `limited`
   (Stonewalkers, Scenarios).
-  Écarts restants pour `cjs-mistborn` (Legacy, soumis à l'humain dans #22) : un paragraphe `limited`, un bloc décalé
-  d'un demi-pixel par un `limited` plus haut, un module d'adversaire dont le tableau a une colonne vide de trop.
+  Écarts acceptés pour `cjs-mistborn` (#22, seuil strict ≤ 8/255 ; mesures dans #22) : Legacy p6 `mb-rp-wrapper` #1
+  (`limited`), Legacy p6 `mb-tsc.backward` #1 (décalé par ce `limited`), Legacy p39 `mb-npc-module` #2 (colonne vide
+  du livre) ; coin coupé des encarts de personnage (un pixel par rangée sur la diagonale, et la rangée du bas) : Legacy
+  p4 `mb-legacy-img` #1, p6 `mb-rp-wrapper` #2 et #3, p7 `mb-gilded-img` #1 à #3, Scenarios p6 `mb-rp-wrapper` #1 ;
+  rangée du bas de Starter Rules Mistborn p4 `mb-blue` #2.
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
