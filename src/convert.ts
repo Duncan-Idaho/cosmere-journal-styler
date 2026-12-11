@@ -263,13 +263,16 @@ function titleOf(document: Document, nodes: Node[]): HTMLElement {
   return title;
 }
 
-/** Titre (rang 4) et contenu d'une rangée de titre : son premier bloc s'il est un paragraphe ou un titre. */
-function titleRow(document: Document, cell: Element): HTMLElement[] {
+/**
+ * Titre (rang 4) et contenu d'une rangée de titre : son premier bloc s'il est un paragraphe ou un titre. Le gras qui
+ * l'enveloppe part (le titre est déjà gras), sauf `keepBold` : le gras y a sa couleur (module d'adversaire).
+ */
+function titleRow(document: Document, cell: Element, keepBold = false): HTMLElement[] {
   const [first, ...rest] = blockify(document, cell.childNodes);
   if (!first) return [];
   if (!/^(P|H[1-6])$/.test(first.tagName)) return [first, ...rest];
   dropLimited(first);
-  return [titleOf(document, unwrapBold(first)), ...rest];
+  return [titleOf(document, keepBold ? [...first.childNodes] : unwrapBold(first)), ...rest];
 }
 
 function newBox(document: Document, classes: Iterable<string>, content: Node[]): HTMLElement {
@@ -310,7 +313,7 @@ function convertNpcModules(document: Document, root: HTMLElement): void {
       const [cell] = filled;
       if (!cell) continue;
       if (cell.tagName === 'TH') {
-        content.push(...titleRow(document, cell));
+        content.push(...titleRow(document, cell, true));
       } else {
         const body = cellContent(document, cell);
         sections += body.length;

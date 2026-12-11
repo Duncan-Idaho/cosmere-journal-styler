@@ -144,6 +144,14 @@ describe('encadrés en tableau', () => {
     );
   });
 
+  it('module d’adversaire : le gras d’un titre de section reste (il a sa couleur)', () => {
+    check(
+      '<table class="mb-npc-module"><tbody><tr><td><p></p></td><th><p><strong>A</strong></p></th><td><p></p></td></tr>' +
+        '<tr><td colspan="3"><p>a.</p></td></tr></tbody></table>',
+      '<div class="mb-npc-module"><h4><strong>A</strong></h4><p>a.</p></div>',
+    );
+  });
+
   it('un tableau à plusieurs colonnes n’est pas un encadré : il reste tel quel', () => {
     const html =
       '<table class="sl-blue"><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>';

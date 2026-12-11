@@ -863,7 +863,6 @@
   border-radius: 15px;
   min-height: 100px;
 
-
   .source {
     display: block;
     margin-top: 0.5rem;
@@ -907,7 +906,8 @@
  * texte forme la case du milieu ; le retrait de première ligne (32 px) tient lieu du rembourrage de cette case dans
  * la répartition automatique des largeurs, et le titre est décalé de 16 px vers la gauche pour que le texte reste
  * centré. Le soulignement est la bordure basse du titre, masquée sous les cases de côté par leur ombre blanche
- * (décalée d'autant), le fond du bloc.
+ * (décalée d'autant), le fond du bloc. Sans titre en tête, la largeur de chaque titre suit son texte (dans les
+ * livres, la plus large des rangées de titre du tableau).
  */
 .sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-npc-module {
   --cjs-mb-npc-grey: oklab(from var(--mistborn-journal-grey-1) l a b / 0.5);
@@ -938,7 +938,7 @@
     position: relative;
     left: -16px;
     width: calc(100% + 2rem);
-    margin: 16px -1rem 15px;
+    margin: 16px -1rem;
     padding: 3.1875px 0;
     border-collapse: separate;
     border-spacing: 0;
@@ -961,13 +961,25 @@
       content: '';
       display: table-cell;
       padding: 0 16px;
+      box-shadow: 16px 8.375px 0 var(--cosmere-color-white);
+    }
+
+    /* À gauche, le soulignement dépasse aussi du bloc (titre décalé) : une seconde ombre, non décalée. */
+    &::before {
       box-shadow:
         16px 8.375px 0 var(--cosmere-color-white),
         0 8.375px 0 var(--cosmere-color-white);
     }
+  }
 
-    strong {
-      color: inherit;
+  /*
+   * Module qui commence par un titre : dans les livres, la première rangée fixe les cases de côté à leur rembourrage,
+   * pour toutes les rangées de titre ; la case du milieu prend le reste.
+   */
+  &:has(> h4:first-child) > h4 {
+    &::before,
+    &::after {
+      width: 0;
     }
   }
 
