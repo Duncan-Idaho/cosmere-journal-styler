@@ -5,7 +5,7 @@ import { BLOCKS, type Block, type Family } from '../../../src/blocks';
 import { INSTANCE_NAME } from '../instance';
 import { OFFICIAL_MODULES } from '../content';
 
-/** Les modules officiels Mistborn : hors du registre des styles (ils posent `mbjhb`, comme le système). */
+/** Les modules officiels Mistborn (ils posent `mbjhb`) : aussi dans le registre, nommés ici pour le banc. */
 export const MISTBORN_MODULES = [
   'cosmere-rpg-mistborn-handbook',
   'cosmere-rpg-mistborn-legacy',
@@ -14,7 +14,7 @@ export const MISTBORN_MODULES = [
 ] as const;
 
 /** Tous les modules officiels, Stormlight et Mistborn : installés et actifs pour ce banc. */
-export const PIXEL_MODULES = [...OFFICIAL_MODULES, ...MISTBORN_MODULES].sort();
+export const PIXEL_MODULES = [...new Set([...OFFICIAL_MODULES, ...MISTBORN_MODULES])].sort();
 
 /** Instance propre au banc : elle a plus de modules que celle de `test:e2e`. */
 export const PIXEL_INSTANCE = process.env.E2E_INSTANCE ?? `${INSTANCE_NAME}-pixel`;

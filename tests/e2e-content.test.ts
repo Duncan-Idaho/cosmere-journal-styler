@@ -27,11 +27,13 @@ describe('banc e2e : contenu du monde d’essai', () => {
       'cjs-stormlight',
       'cjs-mistborn',
       'sljsr',
+      'mbjsr',
     ]);
   });
 
   it('donne le style posé par un module officiel', () => {
     expect(styleOfModule('cosmere-rpg-stormlight-scenarios')).toBe('sljhb');
+    expect(styleOfModule('cosmere-rpg-mistborn-legacy')).toBe('mbjhb');
     expect(() => styleOfModule('autre')).toThrow(/registre/);
   });
 

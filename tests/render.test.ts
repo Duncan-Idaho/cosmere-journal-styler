@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyGlyph, applyStyle } from '../src/render';
 
-const KNOWN = ['sljsr', 'autre'];
+const KNOWN = ['sljsr', 'mbjsr', 'cjs-mistborn', 'autre'];
 
 /** Fiche telle que la rend Foundry V13 (`templates/journal/pages.hbs`), sans le système. */
 function sheet(): HTMLElement {
@@ -66,6 +66,21 @@ describe('application du style au rendu', () => {
     expect([...title!.children].map((p) => p.textContent)).toEqual(['', 'LE JOURNAL', '']);
     expect(line!.innerHTML).toBe('<p></p>');
   });
+
+  it.each(['mbjsr', 'cjs-mistborn'])(
+    'pose le bandeau Mistborn sous %s, à la place de l’autre',
+    (style) => {
+      systemStyles(element, 'Le journal');
+      applyStyle(element, 'Le journal', style, KNOWN);
+      expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(0);
+      const banner = header(element).querySelectorAll('.mb-chapter-header');
+      expect(banner).toHaveLength(1);
+      expect(banner[0]!.classList.contains('cjs-chapter-header')).toBe(true);
+      applyStyle(element, 'Le journal', 'sljsr', KNOWN);
+      expect(header(element).querySelectorAll('.mb-chapter-header')).toHaveLength(0);
+      expect(header(element).querySelectorAll('.sl-chapter-header')).toHaveLength(1);
+    },
+  );
 
   it('écrit le nom comme du texte, sans l’interpréter', () => {
     applyStyle(element, '<img src=x onerror=alert(1)>', 'sljsr', KNOWN);

@@ -1,14 +1,14 @@
-/** Classe du bandeau de chapitre attendue par le CSS des Starter Rules du système. */
-const CHAPTER_HEADER = 'sl-chapter-header';
+import { chapterHeaderClass } from './styles';
+
 /** Marque le bandeau posé par le module, pour le distinguer de celui du système. */
 const OWN_HEADER = 'cjs-chapter-header';
 
 const isChapterHeader = (element: Element) =>
   [...element.classList].some((name) => name.endsWith('-chapter-header'));
 
-function chapterHeader(document: Document, name: string): HTMLElement {
+function chapterHeader(document: Document, name: string, style: string): HTMLElement {
   const banner = document.createElement('div');
-  banner.classList.add(CHAPTER_HEADER, OWN_HEADER);
+  banner.classList.add(chapterHeaderClass(style), OWN_HEADER);
   const title = document.createElement('div');
   const text = document.createElement('p');
   text.textContent = name.toUpperCase();
@@ -64,7 +64,7 @@ export function applyStyle(
   for (const child of [...header.children]) {
     if (isChapterHeader(child) || child.matches('input.title')) child.remove();
   }
-  header.append(chapterHeader(element.ownerDocument, name));
+  header.append(chapterHeader(element.ownerDocument, name, style));
 }
 
 /** Classe et propriété du soleil de l'encart jaune, lues par `styles/cjs-stormlight.css`. */
