@@ -725,9 +725,12 @@
 
 /*
  * Portrait seul (conteneur des livres sans encart, `div.sl-rp-wrapper` à l'image seule) : un bloc de hauteur nulle,
- * le portrait posé en haut à droite, sur ce qui précède, comme dans les aventures.
+ * le portrait posé en haut à droite, sur ce qui précède et ce qui suit, comme dans les aventures. Au-dessus des
+ * blocs voisins (#29) : posé avant un encart (Scenarios), il serait sinon recouvert par le corps translucide et
+ * flouté de l'encart, peint après lui.
  */
 .sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-rp-wrapper:not(:has(> :not(img))) {
+  z-index: 1;
   display: block;
   padding: 0;
 
