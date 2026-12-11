@@ -9,8 +9,8 @@ import {
 } from './conversion';
 import { resolveStyle, type FlagDocument } from './flag';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
-import { applyStyle } from './render';
-import { availableStyles, knownStyleIds } from './styles';
+import { applyGlyph, applyStyle } from './render';
+import { availableStyles, knownStyleIds, stormlightGlyph } from './styles';
 
 interface JournalSheet {
   document: FlagDocument &
@@ -57,6 +57,9 @@ Hooks.once('ready', () => {
     const known = knownStyleIds();
     const style = resolveStyle(app.document, availableStyles(isModuleActive), known);
     applyStyle(element, app.document.name, style, known);
+    // Le soleil de l'encart jaune, pris à un module officiel actif : adresse absolue, la feuille du module la lit.
+    const glyph = stormlightGlyph(isModuleActive);
+    applyGlyph(element, glyph === undefined ? undefined : foundry.utils.getRoute(glyph));
   });
   void convertLegacyStyles({
     isActiveGM: game.users?.activeGM?.isSelf === true,

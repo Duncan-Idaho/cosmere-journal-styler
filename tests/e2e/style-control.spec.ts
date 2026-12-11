@@ -1,5 +1,6 @@
 // Essais 1 et 2 : le geste du MJ (menu d'en-tête → « Style » → dialogue), vu par le joueur ; l'entrée n'apparaît qu'à qui
 // peut modifier le journal (décision de l'humain, recette #7) : le joueur propriétaire l'a, le joueur observateur non.
+import { box, readAloud } from '../../src/blocks';
 import { expect, test } from './fixtures';
 import {
   chooseStyle,
@@ -89,6 +90,47 @@ test('le joueur propriétaire de son journal choisit son style', async ({ gm, pl
     await chooseStyle(player, playerSheet, '');
     await expect.poll(() => styleClasses(playerSheet)).toEqual([]);
     await expect.poll(() => flagOf(gm, id)).toBeNull();
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});
+
+test('le joueur propriétaire choisit Cosmere Journal Styler — Stormlight : ses encarts en prennent le rendu', async ({
+  gm,
+  player,
+}) => {
+  const content =
+    box(['sl-blue'], [{ title: 'Titre d’essai', content: ['Texte d’essai.'] }]) +
+    readAloud(['sl-ra'], ['Première ligne.', 'Seconde ligne.']);
+  const id = await createJournal(gm, {
+    name: 'Essai propriétaire Stormlight',
+    defaultOwnership: CONST_OWNER,
+    content,
+  });
+  try {
+    const playerSheet = await openJournal(player, id);
+    await chooseStyle(player, playerSheet, 'cjs-stormlight');
+    await expect(playerSheet).toHaveClass(/(^|\s)cjs-stormlight(\s|$)/);
+    await expect.poll(() => flagOf(gm, id)).toBe('cjs-stormlight');
+    // Forme sémantique : rien à convertir, aucune fenêtre.
+    await expect(player.locator('.application.dialog')).toHaveCount(0);
+    // Le soleil vient d'un module officiel actif, référencé.
+    await expect(playerSheet).toHaveClass(/(^|\s)cjs-sl-glyph(\s|$)/);
+    const rendered = await playerSheet.evaluate((sheet) => {
+      const title = sheet.querySelector('.sl-blue > h4')!;
+      const ra = sheet.querySelector('.sl-ra')!;
+      return {
+        title: getComputedStyle(title).backgroundColor,
+        glyph: getComputedStyle(ra, '::before').backgroundImage,
+        width: ra.getBoundingClientRect().width,
+        page: ra.parentElement!.getBoundingClientRect().width,
+      };
+    });
+    expect(rendered.title).toBe('rgb(30, 60, 96)');
+    expect(rendered.glyph).toMatch(
+      /\/modules\/cosmere-rpg-stormlight-[a-z-]+\/assets\/journal\/ra-glyph\.webp/,
+    );
+    expect(rendered.page - rendered.width).toBeCloseTo(22, 0);
   } finally {
     await deleteJournal(gm, id);
   }

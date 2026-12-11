@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyStyle } from '../src/render';
+import { applyGlyph, applyStyle } from '../src/render';
 
 const KNOWN = ['sljsr', 'autre'];
 
@@ -218,5 +218,41 @@ describe('application du style au rendu', () => {
     element.querySelector('.journal-header')!.remove();
     applyStyle(element, 'Le journal', 'sljsr', KNOWN);
     expect(element.classList.contains('sljsr')).toBe(true);
+  });
+});
+
+describe('soleil de l’encart jaune', () => {
+  const GLYPH = '/modules/m/assets/journal/ra-glyph.webp';
+
+  it('pose la classe et l’image référencée', () => {
+    const element = sheet();
+    applyGlyph(element, GLYPH);
+    expect(element.classList.contains('cjs-sl-glyph')).toBe(true);
+    expect(element.style.getPropertyValue('--cjs-sl-glyph')).toBe(`url("${GLYPH}")`);
+  });
+
+  it('sans module officiel actif : rien, et ce qui était posé est retiré', () => {
+    const element = sheet();
+    const before = element.outerHTML;
+    applyGlyph(element, undefined);
+    expect(element.outerHTML).toBe(before);
+    applyGlyph(element, GLYPH);
+    applyGlyph(element, undefined);
+    expect(element.classList.contains('cjs-sl-glyph')).toBe(false);
+    expect(element.style.getPropertyValue('--cjs-sl-glyph')).toBe('');
+  });
+
+  it('est idempotent', () => {
+    const element = sheet();
+    applyGlyph(element, GLYPH);
+    const once = element.outerHTML;
+    applyGlyph(element, GLYPH);
+    expect(element.outerHTML).toBe(once);
+  });
+
+  it('échappe le chemin dans l’URL CSS', () => {
+    const element = sheet();
+    applyGlyph(element, '/a"b\\c.webp');
+    expect(element.style.getPropertyValue('--cjs-sl-glyph')).toBe('url("/a\\"b\\\\c.webp")');
   });
 });

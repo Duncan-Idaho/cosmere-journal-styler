@@ -76,7 +76,12 @@ function structure(page: Page, html: string[]) {
         portraitTables: count('table.sl-rp-img'),
         limited: count('.limited'),
         emptyInReadAloud: emptyIn('.sl-ra'),
-        breaksInReadAloud: count('.sl-ra br'),
+        // Une ligne vide sépare deux paragraphes ; un saut de ligne seul reste dans le sien.
+        blankLinesInReadAloud: [...root.content.querySelectorAll('.sl-ra br')].filter((br) => {
+          let next = br.nextSibling;
+          while (next && next.nodeType === 3 && !next.textContent!.trim()) next = next.nextSibling;
+          return next?.nodeName === 'BR';
+        }).length,
         dataTablesWithoutHeader: count('table.sl-table tr:first-child > td'),
       },
       blocks: {
@@ -132,7 +137,7 @@ test('journal officiel : la fenêtre propose la conversion au choix d’un style
       portraitTables: 0,
       limited: 0,
       emptyInReadAloud: 0,
-      breaksInReadAloud: 0,
+      blankLinesInReadAloud: 0,
       dataTablesWithoutHeader: 0,
     });
     expect(after.blocks.readAloud).toBeGreaterThanOrEqual(before.blocks.readAloud);

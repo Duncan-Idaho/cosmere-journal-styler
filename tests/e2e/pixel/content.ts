@@ -89,7 +89,8 @@ export function blockSpec(block: Block): BlockSpec {
   return {
     id: block.id,
     dated: { selector, wrapper: `div.${prefix}-rp-wrapper`, table: `table.${table}` },
-    semantic: { selector: `div${selector}` },
+    // Le portrait seul (conteneur sans encart, converti en `div` à l'image seule) n'est pas un encart.
+    semantic: { selector: `div${selector}:has(> :not(img))` },
   };
 }
 

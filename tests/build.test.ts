@@ -22,6 +22,7 @@ describe('module construit', () => {
       'lang/en.json',
       'lang/fr.json',
       'styles/journal-styler.css',
+      'styles/cjs-stormlight.css',
       'README.md',
       'LICENSE',
     ]) {

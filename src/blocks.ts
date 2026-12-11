@@ -103,7 +103,8 @@ export function box(
 }
 
 /**
- * Encart à lire aux joueurs : un ou plusieurs paragraphes, sans paragraphe vide ; le soleil est dessiné par le CSS.
+ * Encart à lire aux joueurs : un ou plusieurs paragraphes, sans paragraphe vide ; un saut de ligne `<br>` reste dans
+ * son paragraphe, le CSS met une ligne vide entre deux paragraphes ; le soleil est dessiné par le CSS.
  * `<div class="sl-ra"><p>…</p><p>…</p></div>`
  */
 export function readAloud(classes: readonly string[], content: readonly Flow[]): string {

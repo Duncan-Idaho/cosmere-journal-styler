@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '../src/blocks';
 import { convertHtml } from '../src/convert';
 import { OFFICIAL_MODULES } from './e2e/content';
-import { comparePng } from './e2e/pixel/compare';
+import { comparePng, isRounding } from './e2e/pixel/compare';
 import {
   blockSpec,
   blockSpecs,
@@ -16,7 +16,7 @@ import {
   styleOfFamily,
 } from './e2e/pixel/content';
 import { findRegions } from './e2e/pixel/regions';
-import { describeResult, formatReport, type Result } from './e2e/pixel/report';
+import { describeResult, failed, formatReport, type Result } from './e2e/pixel/report';
 
 const fragment = (html: string) => {
   const template = document.createElement('template');
@@ -69,6 +69,9 @@ describe('régions d’un bloc, avant et après conversion', () => {
     `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', '<strong>N</strong>', '<p class="limited">t</p>')}</div>`,
     `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
     box('sl-rp-img', 'Alone', '<p>t</p>'),
+    // Portrait seul, sans encart : ni région datée, ni région sémantique.
+    `<div class="sl-rp-wrapper">${hex('hex')}</div>`,
+    '<div class="sl-rp-wrapper"><h2>Wrapped</h2></div>',
     `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-legacy-img', 'N', '<p>t</p>')}</div>`,
     `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-rp-img', 'N', '<p>t</p>')}</div>`,
     box('mb-tsc forward', 'Era', '<p>t</p>'),
@@ -125,6 +128,8 @@ describe('comparaison de captures', () => {
       identical: true,
       sizes: ['4×3', '4×3'],
       differentPixels: 0,
+      maxDelta: 0,
+      strongPixels: 0,
     });
   });
 
@@ -132,7 +137,18 @@ describe('comparaison de captures', () => {
     const other = png(4, 3, (x, y) =>
       x === 1 && y === 2 ? [254, 255, 255, 255] : [255, 255, 255, 255],
     );
-    expect(comparePng(png(4, 3), other)).toMatchObject({ identical: false, differentPixels: 1 });
+    expect(comparePng(png(4, 3), other)).toMatchObject({
+      identical: false,
+      differentPixels: 1,
+      maxDelta: 1,
+    });
+  });
+
+  it('écart maximal : le plus grand écart d’un canal, sur la partie commune', () => {
+    const other = png(4, 3, (x, y) =>
+      x === 0 && y === 0 ? [250, 255, 200, 255] : [255, 254, 255, 255],
+    );
+    expect(comparePng(png(4, 3), other).maxDelta).toBe(55);
   });
 
   it('tailles différentes : la surface qui dépasse compte', () => {
@@ -140,6 +156,35 @@ describe('comparaison de captures', () => {
       identical: false,
       sizes: ['4×3', '4×4'],
       differentPixels: 4,
+      maxDelta: 0,
+      strongPixels: 0,
+    });
+  });
+
+  describe('arrondi (décision de l’humain, #21)', () => {
+    const shifted = (delta: number, count: number) =>
+      png(10, 10, (x, y) =>
+        y * 10 + x < count ? [255 - delta, 255, 255, 255] : [255, 255, 255, 255],
+      );
+
+    it('écart d’au plus 8/255, même taille : arrondi', () => {
+      expect(isRounding(comparePng(png(10, 10), shifted(8, 100)))).toBe(true);
+    });
+
+    it('jusqu’à 42/255 sur moins d’une rangée et 60 pixels : arrondi (bord du filet)', () => {
+      const comparison = comparePng(png(10, 10), shifted(42, 69));
+      expect(comparison.strongPixels).toBe(69);
+      expect(isRounding(comparison)).toBe(true);
+    });
+
+    it('au-delà : écart', () => {
+      expect(isRounding(comparePng(png(10, 10), shifted(43, 1)))).toBe(false);
+      expect(isRounding(comparePng(png(10, 10), shifted(9, 70)))).toBe(false);
+    });
+
+    it('tailles différentes ou images identiques : pas un arrondi', () => {
+      expect(isRounding(comparePng(png(4, 3), png(4, 4)))).toBe(false);
+      expect(isRounding(comparePng(png(4, 3), png(4, 3)))).toBe(false);
     });
   });
 });
@@ -163,6 +208,7 @@ describe('rapport', () => {
       occurrence: 1,
       status: 'ecart',
       differentPixels: 7,
+      maxDelta: 3,
       sizes: ['10×5', '10×6'],
     },
     {
@@ -174,15 +220,33 @@ describe('rapport', () => {
       status: 'structure',
       counts: [2, 1],
     },
+    {
+      source: 's',
+      block: 'sl-blue',
+      journal: 'p/A',
+      page: 3,
+      occurrence: 1,
+      status: 'arrondi',
+      differentPixels: 12,
+      maxDelta: 2,
+      sizes: ['10×5', '10×5'],
+    },
   ];
 
-  it('par bloc : captures, identiques, écarts ; puis chaque capture', () => {
+  it('par bloc : captures, identiques, arrondis, écarts ; puis chaque capture', () => {
     const report = formatReport('s', results, ['sl-red']);
-    expect(report).toContain('| sl-blue | 2 | 1 | 1 |');
-    expect(report).toContain('| sl-ra | 1 | 0 | 1 |');
-    expect(report).toContain('sl-blue — p/A p2 #1 : écart de 7 pixel(s), 10×5 → 10×6');
+    expect(report).toContain('| sl-blue | 3 | 1 | 1 | 1 |');
+    expect(report).toContain('| sl-ra | 1 | 0 | 0 | 1 |');
+    expect(report).toContain('sl-blue — p/A p3 #1 : arrondi, 12 pixel(s) (au plus 2/255), 10×5');
+    expect(report).toContain(
+      'sl-blue — p/A p2 #1 : écart de 7 pixel(s) (au plus 3/255), 10×5 → 10×6',
+    );
     expect(report).toContain('sl-ra — p/B p1 #1 : structure, 2 occurrence(s)');
     expect(report).toContain('Blocs absents du contenu : sl-red.');
+  });
+
+  it('un arrondi n’est pas un échec, un écart et une structure le sont', () => {
+    expect(results.map(failed)).toEqual([false, true, true, false]);
   });
 
   it('dit quand un écart a été repris', () => {

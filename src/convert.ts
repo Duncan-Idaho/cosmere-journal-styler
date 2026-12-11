@@ -104,6 +104,87 @@ const hasContent = (node: Node) =>
   (node.textContent?.trim() !== '' ||
     (isElement(node) && (node.tagName === 'IMG' || node.querySelector('img') !== null)));
 
+const isBreak = (node: Node | undefined): boolean =>
+  !!node && isElement(node) && node.tagName === 'BR';
+
+/**
+ * Coupe le contenu d'un élément à chaque ligne vide (deux sauts de ligne de suite ou plus), les éléments en ligne
+ * traversés étant répétés de part et d'autre ; un saut de ligne seul reste à sa place.
+ */
+function splitAtBlankLines(element: Element): Node[][] {
+  const parts: Node[][] = [[]];
+  const children = [...element.childNodes];
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i]!;
+    if (isBreak(child)) {
+      let next = i + 1;
+      while (next < children.length && isBlank(children[next]!)) next++;
+      if (isBreak(children[next])) {
+        while (next < children.length && (isBreak(children[next]) || isBlank(children[next]!)))
+          next++;
+        parts.push([]);
+        i = next - 1;
+        continue;
+      }
+    }
+    const inner = isElement(child) && child.querySelector('br') ? splitAtBlankLines(child) : [];
+    if (inner.length > 1) {
+      inner.forEach((part, index) => {
+        if (index > 0) parts.push([]);
+        if (!part.length) return;
+        const copy = child.cloneNode(false) as Element;
+        copy.append(...part);
+        parts.at(-1)!.push(copy);
+      });
+    } else {
+      parts.at(-1)!.push(child);
+    }
+  }
+  return parts;
+}
+
+/** Sans les sauts de ligne ni les blancs du début et de la fin. */
+function trimBreaks(nodes: Node[]): Node[] {
+  const edge = (node: Node | undefined) => !!node && (isBreak(node) || isBlank(node));
+  const trimmed = [...nodes];
+  while (edge(trimmed[0])) trimmed.shift();
+  while (edge(trimmed.at(-1))) trimmed.pop();
+  return trimmed;
+}
+
+/** Les morceaux d'un paragraphe en paragraphes ; une image sort de son paragraphe. */
+function partsToBlocks(block: HTMLElement, parts: Node[][]): HTMLElement[] {
+  return parts.flatMap((line) => {
+    const out: HTMLElement[] = [];
+    let text: Node[] = [];
+    const flush = () => {
+      const kept = trimBreaks(text);
+      if (kept.some(hasContent)) {
+        const paragraph = block.cloneNode(false) as HTMLElement;
+        paragraph.append(...kept);
+        out.push(paragraph);
+      }
+      text = [];
+    };
+    for (const node of line) {
+      if (isElement(node) && node.tagName === 'IMG') {
+        flush();
+        out.push(node);
+      } else {
+        text.push(node);
+      }
+    }
+    flush();
+    return out;
+  });
+}
+
+/** Une ligne vide sépare deux paragraphes ; un saut de ligne seul reste dans le sien. */
+function paragraphsToBlocks(block: HTMLElement): HTMLElement[] {
+  if (block.tagName !== 'P') return [block];
+  return partsToBlocks(block, splitAtBlankLines(block));
+}
+
 /** Une ligne, un paragraphe ; une image sort de son paragraphe. */
 function linesToBlocks(block: HTMLElement): HTMLElement[] {
   if (block.tagName !== 'P') return [block];
@@ -271,12 +352,43 @@ function portraitBox(
   return newBox(document, [own ?? `${family}-rp-wrapper`], content);
 }
 
+/**
+ * Un conteneur de personnage sans tableau : s'il n'a qu'un portrait hexagonal, il devient le portrait seul (le bloc
+ * sans texte, posé sur ce qui précède) ; s'il n'a ni portrait ni encart, il est retiré et son contenu reste. Un
+ * portrait rond, ou un conteneur déjà sémantique (titre ou image en enfant direct), reste tel quel.
+ */
+function convertWrapperWithoutTable(
+  wrapper: HTMLElement,
+  image: HTMLImageElement | null | undefined,
+): void {
+  if (wrapper.querySelector(selector(PORTRAIT_TABLES))) return;
+  if (wrapper.querySelector(':scope > h4, :scope > img')) return;
+  const others = [...wrapper.childNodes].filter(
+    (node) =>
+      !isBlank(node) &&
+      !(
+        isElement(node) &&
+        (node.matches(IMAGE_CONTAINERS.replaceAll(':scope > ', '')) || isEmptyParagraph(node))
+      ),
+  );
+  if (image === null) {
+    wrapper.replaceWith(...others);
+    return;
+  }
+  if (!image || others.length || !wrapper.querySelector(':scope > div.hex-img-container')) return;
+  wrapper.replaceChildren(image);
+}
+
 function convertPortraits(document: Document, root: HTMLElement): void {
   for (const wrapper of all(root, PORTRAIT_WRAPPERS)) {
     const tables = [...wrapper.children].filter(
       (child) => child.tagName === 'TABLE' && child.matches(selector(PORTRAIT_TABLES)),
     );
     const image = portraitImage(document, wrapper);
+    if (tables.length === 0) {
+      convertWrapperWithoutTable(wrapper, image);
+      continue;
+    }
     if (tables.length !== 1 || image === undefined) continue;
     const box = portraitBox(document, tables[0]!, image);
     if (!box) continue;
@@ -315,7 +427,7 @@ function convertReadAloud(document: Document, root: HTMLElement): void {
       if (repeated && siblings.every(isBlank)) inner.replaceWith(...inner.childNodes);
     }
     const clone = box.cloneNode(true) as HTMLElement;
-    setContent(box, blockify(document, clone.childNodes).flatMap(linesToBlocks));
+    setContent(box, blockify(document, clone.childNodes).flatMap(paragraphsToBlocks));
   }
 }
 
