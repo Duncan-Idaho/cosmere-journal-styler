@@ -171,15 +171,15 @@ describe('comparaison de captures', () => {
       expect(isRounding(comparePng(png(10, 10), shifted(8, 100)))).toBe(true);
     });
 
-    it('jusqu’à 42/255 sur moins de 60 pixels : arrondi (bord antialiasé)', () => {
-      const comparison = comparePng(png(10, 10), shifted(42, 59));
-      expect(comparison.strongPixels).toBe(59);
+    it('jusqu’à 42/255 sur moins d’une rangée et 60 pixels : arrondi (bord du filet)', () => {
+      const comparison = comparePng(png(10, 10), shifted(42, 69));
+      expect(comparison.strongPixels).toBe(69);
       expect(isRounding(comparison)).toBe(true);
     });
 
     it('au-delà : écart', () => {
       expect(isRounding(comparePng(png(10, 10), shifted(43, 1)))).toBe(false);
-      expect(isRounding(comparePng(png(10, 10), shifted(9, 60)))).toBe(false);
+      expect(isRounding(comparePng(png(10, 10), shifted(9, 70)))).toBe(false);
     });
 
     it('tailles différentes ou images identiques : pas un arrondi', () => {

@@ -22,13 +22,17 @@ export const ROUNDING_DELTA = 8;
 export const EDGE_DELTA = 42;
 export const EDGE_PIXELS = 60;
 
-/** Images de même taille, différentes seulement par arrondi : au plus 8/255, ou au plus 42/255 sur moins de 60 pixels. */
+/**
+ * Images de même taille, différentes seulement par arrondi : au plus 8/255 ; ou au plus 42/255 sur moins d'une rangée
+ * de la largeur et 60 pixels (le bord bas du filet, entre deux pixels, et le coin coupé).
+ */
 export function isRounding(comparison: Comparison): boolean {
   const [first, second] = comparison.sizes;
   if (comparison.identical || first !== second) return false;
   return (
     comparison.maxDelta <= ROUNDING_DELTA ||
-    (comparison.maxDelta <= EDGE_DELTA && comparison.strongPixels < EDGE_PIXELS)
+    (comparison.maxDelta <= EDGE_DELTA &&
+      comparison.strongPixels < Number(first.split('×')[0]) + EDGE_PIXELS)
   );
 }
 
