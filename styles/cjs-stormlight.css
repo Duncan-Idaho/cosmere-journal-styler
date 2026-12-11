@@ -35,6 +35,8 @@
   --stormlight-journal-ra-header: #cea453;
   --stormlight-journal-me-header: #802728;
   --stormlight-journal-me-background: rgba(245, 227, 228, 0.75);
+  --stormlight-journal-pr-blue: #135baa;
+  --stormlight-journal-pr-yellow: #a5752b;
   --stormlight-journal-foundry-orange: #bc2e0a;
   --stormlight-journal-sl-sidebar-corner-size: 20px;
   --stormlight-journal-sl-sidebar-border-width: 2px;
@@ -249,6 +251,47 @@
 
   table {
     background-color: unset;
+  }
+}
+
+/*
+ * Pastilles (sl-pr-*) : `span` en ligne, par paires, le libellé (*1) plein puis la valeur (*2) sur fond blanc, qui le
+ * recouvre de 4 px ; bleues (b) ou ocre (y). La bordure est de la couleur du fond. Rendu de First Step.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page {
+  :is(.sl-pr-b1, .sl-pr-b2, .sl-pr-y1, .sl-pr-y2) {
+    display: inline-block;
+    margin-top: 1px;
+    border: 2px solid;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  :is(.sl-pr-b1, .sl-pr-b2) {
+    --cjs-sl-pr-color: var(--stormlight-journal-pr-blue);
+  }
+
+  :is(.sl-pr-y1, .sl-pr-y2) {
+    --cjs-sl-pr-color: var(--stormlight-journal-pr-yellow);
+  }
+
+  :is(.sl-pr-b1, .sl-pr-y1) {
+    padding: 0 5px 0 3px;
+    border-color: var(--cjs-sl-pr-color);
+    border-radius: 8px 0 0 8px;
+    background-color: var(--cjs-sl-pr-color);
+    color: var(--cosmere-color-white);
+  }
+
+  :is(.sl-pr-b2, .sl-pr-y2) {
+    margin-left: -4px;
+    padding: 0 3px 0 1px;
+    border-color: var(--cosmere-color-white);
+    border-radius: 0 8px 8px 0;
+    background-color: var(--cosmere-color-white);
+    color: var(--cjs-sl-pr-color);
   }
 }
 
