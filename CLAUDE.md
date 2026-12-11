@@ -135,6 +135,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Pièges du rendu au pixel (Chromium) : le corps flouté (`backdrop-filter`) doit être peint après le titre (son
   fond voit le titre, comme la case des livres) ; un dégradé est tramé (fond de rangée par ombre intérieure pleine) ;
   `clip-path` sur un ancêtre coupe le flou de ses descendants.
+- Portrait seul (`div.sl-rp-wrapper > img`, Scenarios : posé avant l'encart) : `z-index: 1`, sinon le corps flouté de
+  l'encart suivant le recouvre (#29) ; `tests/e2e/portrait.spec.ts` vérifie que rien n'est peint sur le portrait.
 
 ### Contenu sous licence
 
