@@ -93,8 +93,13 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Rapport par source et par bloc (identique / écart en pixels et écart maximal d'un canal sur 255, tailles et
   positions exactes / structure) joint à chaque essai ; images des écarts (officiel, comparé) dans
   `test-results/pixel/`, ignoré. Rien d'autre que des identifiants et des nombres.
+- Arrondi (décision de l'humain, #21) : une capture de même taille qui ne diffère que d'au plus 8/255 par canal, ou
+  d'au plus 42/255 sur moins d'une rangée de la largeur et 60 pixels (bord du filet antialiasé une fois de moins), est
+  « arrondi » et passe (`isRounding`, `compare.ts`) : la forme sémantique n'a pas d'élément pour le corps d'un encart.
+  Écarts acceptés pour `cjs-stormlight` : icône Foundry des Starter Rules et de Stonewalkers, paragraphes `limited`
+  (Stonewalkers, Scenarios), pastilles `sl-pr-*` de First Step (#27).
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
-  (`filter: brightness(0.99)`) vu en écart sur chaque capture.
+  (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
 ### Forme sémantique des blocs
 
