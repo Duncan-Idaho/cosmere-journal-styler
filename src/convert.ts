@@ -2,7 +2,10 @@
 // page. Ce qui n'est pas reconnu reste tel quel, et un HTML sans forme datée est rendu au caractère près.
 // Structures relevées sur le contenu officiel (balises et classes seulement).
 //
-// Idempotente : chaque règle ne reconnaît que ce que sa sortie n'a plus.
+// Chaque bloc reconnu prend sa classe commune (`cjs-note`…, #34) à la place de sa classe officielle : sa sortie n'a
+// plus de classe officielle, et chaque règle ne reconnaît que des classes officielles (idempotente).
+
+import { COMMON, toCommonClasses } from './blocks';
 
 const FAMILIES = ['sl', 'mb'] as const;
 const both = (name: string) => FAMILIES.map((family) => `${family}-${name}`);
@@ -10,9 +13,15 @@ const both = (name: string) => FAMILIES.map((family) => `${family}-${name}`);
 /** Encadrés faits d'un tableau d'une seule colonne : la première rangée est le titre. */
 const BOXES = [...both('blue'), ...both('red'), ...both('foundry'), ...both('sidebar'), 'mb-tsc'];
 const NPC_MODULE = 'mb-npc-module';
-/** Tableaux des encarts de personnage, et ceux dont la classe devient celle du bloc. */
+/** Tableaux des encarts de personnage, et ceux dont la classe donne celle du bloc. */
 const PORTRAIT_TABLES = [...both('rp-img'), 'mb-legacy-img', 'mb-gilded-img'];
 const OWN_CLASS = ['mb-legacy-img', 'mb-gilded-img'];
+
+/** Les classes officielles d'un élément converti remplacées par les classes communes de son bloc. */
+function common<T extends Element>(element: T): T {
+  toCommonClasses(element);
+  return element;
+}
 
 const selector = (names: readonly string[], tag = '') =>
   names.map((name) => `${tag}.${name}`).join(', ');
@@ -275,9 +284,15 @@ function titleRow(document: Document, cell: Element, keepBold = false): HTMLElem
   return [titleOf(document, keepBold ? [...first.childNodes] : unwrapBold(first)), ...rest];
 }
 
-function newBox(document: Document, classes: Iterable<string>, content: Node[]): HTMLElement {
+/** Un encadré aux classes communes du bloc dont `classes` sont les classes officielles ; rien s'il n'y en a pas. */
+function newBox(
+  document: Document,
+  classes: Iterable<string>,
+  content: Node[],
+): HTMLElement | undefined {
   const box = document.createElement('div');
   box.className = [...classes].join(' ');
+  if (!toCommonClasses(box)) return undefined;
   box.append(...content);
   return box;
 }
@@ -295,7 +310,8 @@ function titledContent(document: Document, table: Element): HTMLElement[] | unde
 function convertBoxes(document: Document, root: HTMLElement): void {
   for (const table of all(root, selector(BOXES, 'table'))) {
     const content = titledContent(document, table);
-    if (content) table.replaceWith(newBox(document, table.classList, content));
+    const box = content && newBox(document, table.classList, content);
+    if (box) table.replaceWith(box);
   }
 }
 
@@ -320,7 +336,8 @@ function convertNpcModules(document: Document, root: HTMLElement): void {
         content.push(...body);
       }
     }
-    if (recognized && sections) table.replaceWith(newBox(document, table.classList, content));
+    const box = recognized && sections ? newBox(document, table.classList, content) : undefined;
+    if (box) table.replaceWith(box);
   }
 }
 
@@ -380,6 +397,7 @@ function convertWrapperWithoutTable(
   }
   if (!image || others.length || !wrapper.querySelector(':scope > div.hex-img-container')) return;
   wrapper.replaceChildren(image);
+  wrapper.className = COMMON.character;
 }
 
 function convertPortraits(document: Document, root: HTMLElement): void {
@@ -412,9 +430,11 @@ function convertPortraits(document: Document, root: HTMLElement): void {
   }
 }
 
-/** Remplace le contenu d'un élément, sauf si la conversion n'en laisse rien. */
+/** Remplace le contenu d'un élément et lui donne ses classes communes, sauf si la conversion n'en laisse rien. */
 function setContent(element: HTMLElement, blocks: HTMLElement[]): void {
-  if (blocks.length) element.replaceChildren(...blocks);
+  if (!blocks.length) return;
+  element.replaceChildren(...blocks);
+  toCommonClasses(element);
 }
 
 function convertReadAloud(document: Document, root: HTMLElement): void {
@@ -449,6 +469,7 @@ function convertQuotes(document: Document, root: HTMLElement): void {
 /** La première rangée d'un tableau est son en-tête : cases `th`, attributs gardés. */
 function convertTables(document: Document, root: HTMLElement): void {
   for (const table of all(root, selector(both('table'), 'table'))) {
+    common(table);
     const [first] = rowsOf(table) ?? [];
     if (!first) continue;
     for (const cell of cellsOf(first)) {
@@ -468,6 +489,7 @@ function convertChapterHeaders(document: Document, root: HTMLElement): void {
     if (!text || banner.querySelector('img')) continue;
     const title = document.createElement('h1');
     title.className = banner.className;
+    common(title);
     title.textContent = text;
     banner.replaceWith(title);
   }
@@ -479,6 +501,15 @@ function convertCenteredImages(root: HTMLElement): void {
     const paragraph = image.parentElement!;
     if ([...paragraph.childNodes].every((node) => node === image || isBlank(node)))
       paragraph.replaceWith(image);
+  }
+}
+
+/** Listes à losanges et pastilles : la forme datée est déjà la forme sémantique, seule la classe change. */
+function convertClasses(root: HTMLElement): void {
+  const names = [...both('ul').map((name) => `ul.${name}`), 'span[class]'];
+  for (const element of all(root, names.join(', '))) {
+    if (element.tagName === 'SPAN' && !/\b(sl-pr-|mb-tag-)/.test(element.className)) continue;
+    toCommonClasses(element);
   }
 }
 
@@ -495,5 +526,6 @@ export function convertHtml(html: string): string {
   convertTables(document, root);
   convertChapterHeaders(document, root);
   convertCenteredImages(root);
+  convertClasses(root);
   return root.innerHTML === before ? html : root.innerHTML;
 }

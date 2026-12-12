@@ -1,8 +1,11 @@
 // Forme sémantique de chaque bloc des styles du module (cjs-stormlight, cjs-mistborn) : décision de #14, détail en #18.
 //
-// Une seule forme par bloc, la même en lecture et en édition : un élément qui porte la classe officielle du bloc
-// (`sl-blue`, `mb-tsc`…) et un contenu libre fait de blocs (paragraphes, titres, listes, image). Ni paragraphe vide,
-// ni tableau pour faire une boîte, ni `limited` : le CSS dessine le cadre, le soleil, le portrait.
+// Une seule forme par bloc, la même en lecture et en édition : un élément qui porte la classe commune du bloc
+// (`cjs-note`, `cjs-read-aloud`…) et un contenu libre fait de blocs (paragraphes, titres, listes, image). Ni paragraphe
+// vide, ni tableau pour faire une boîte, ni `limited` : le CSS dessine le cadre, le soleil, le portrait.
+//
+// Les classes communes sont des thèmes (#34) : sans préfixe de famille, nommées d'après le sens, chacune dessinée par
+// les deux styles du module ; c'est la classe du style, sur la fiche, qui décide de l'apparence.
 //
 // Chaque forme passe le schéma ProseMirror de Foundry V13 sans perte (`common/prosemirror/schema.mjs`) :
 // - un `div` ne contient que des blocs (`block+`) : du texte s'y trouve toujours dans un `<p>`, un titre ou une liste ;
@@ -10,7 +13,7 @@
 // - une case de tableau et un élément de liste contiennent des blocs : `<td><p>…</p></td>`, `<li><p>…</p></li>` ;
 // - les classes posées sur les blocs, les cases et les `span` sont gardées.
 
-/** Famille d'un bloc : chaque famille a son style (`cjs-stormlight`, `cjs-mistborn`). */
+/** Famille des livres d'où vient un bloc : celle de ses classes officielles (`sl-`, `mb-`). */
 export type Family = 'stormlight' | 'mistborn';
 
 /** Un contenu de bloc : un paragraphe (texte avec balises en ligne), une liste ou un titre de rang 5. */
@@ -32,12 +35,14 @@ export type Kind =
   | 'image';
 
 export interface Block {
-  /** Identifiant du bloc dans sa famille : ses classes, jointes par des points (`sl-blue`, `mb-tsc.forward`). */
+  /** Identifiant du bloc dans sa famille : ses classes officielles, jointes par des points (`sl-blue`, `mb-tsc.forward`). */
   id: string;
   family: Family;
   kind: Kind;
-  /** Classes de l'élément du bloc, dans l'ordre où elles sont écrites. */
+  /** Classes de l'élément du bloc, dans l'ordre où elles sont écrites : les classes communes (`cjs-note`). */
   classes: readonly string[];
+  /** Classes officielles du bloc dans les livres de sa famille (`sl-blue`), que la conversion remplace. */
+  official: readonly string[];
   /** Nom du bloc dans le catalogue (texte du module, en anglais). */
   name: string;
   /** Sens du bloc, relevé sur son usage dans le contenu officiel (#14, « Sens des blocs »). */
@@ -76,7 +81,7 @@ function requireContent(content: readonly unknown[], what: string): void {
 
 /**
  * En-tête de chapitre : un titre de rang 1 qui porte la classe ; volutes et trait dessinés par le CSS.
- * `<h1 class="sl-chapter-header">Titre</h1>`
+ * `<h1 class="cjs-chapter">Titre</h1>`
  */
 export function chapterHeader(classes: readonly string[], text: string): string {
   return `<h1 ${classAttr(classes)}>${text}</h1>`;
@@ -86,7 +91,7 @@ export function chapterHeader(classes: readonly string[], text: string): string 
  * Encadré titré (bleu, rouge, Foundry, sidebar, lien entre les ères, module d'adversaire…) : le titre est le premier
  * enfant, un titre de rang 4 (hors de la table des matières dès que la page a des titres de rang 2 ou 3) ; le reste
  * est libre. Plusieurs sections : un titre de rang 4 par section (module d'adversaire).
- * `<div class="sl-blue"><h4>Titre</h4><p>…</p></div>`
+ * `<div class="cjs-note"><h4>Titre</h4><p>…</p></div>`
  */
 export function box(
   classes: readonly string[],
@@ -105,7 +110,7 @@ export function box(
 /**
  * Encart à lire aux joueurs : un ou plusieurs paragraphes, sans paragraphe vide ; un saut de ligne `<br>` reste dans
  * son paragraphe, le CSS met une ligne vide entre deux paragraphes ; le soleil est dessiné par le CSS.
- * `<div class="sl-ra"><p>…</p><p>…</p></div>`
+ * `<div class="cjs-read-aloud"><p>…</p><p>…</p></div>`
  */
 export function readAloud(classes: readonly string[], content: readonly Flow[]): string {
   requireContent(content, classes.join('.'));
@@ -116,7 +121,7 @@ export function readAloud(classes: readonly string[], content: readonly Flow[]):
  * Encart de personnage (fiche de PNJ, moment de legacy, Gilded Few) : titre de rang 4, puis le portrait (facultatif,
  * image enfant direct du bloc), puis le texte, qui passe à côté du portrait. La forme du portrait (hexagone, cercle)
  * suit la classe du bloc.
- * `<div class="sl-rp-wrapper"><h4>Nom</h4><img src="…"><p>…</p></div>`
+ * `<div class="cjs-character"><h4>Nom</h4><img src="…"><p>…</p></div>`
  */
 export function portrait(
   classes: readonly string[],
@@ -143,7 +148,7 @@ const cell = (tag: 'th' | 'td', value: Cell) =>
 /**
  * Tableau : la classe sur le `table`, une rangée d'en-tête en `th`, des cases à paragraphes. Pas de `thead` : Foundry
  * ne rend éditable qu'un tableau sans `thead` (`schema/tables.mjs`). Case de catégorie : `td.inverted`.
- * `<table class="sl-table"><tbody><tr><th><p>…</p></th></tr><tr><td><p>…</p></td></tr></tbody></table>`
+ * `<table class="cjs-table"><tbody><tr><th><p>…</p></th></tr><tr><td><p>…</p></td></tr></tbody></table>`
  */
 export function table(
   classes: readonly string[],
@@ -159,7 +164,7 @@ export function table(
 
 /**
  * Liste à losanges : un `ul` qui porte la classe, chaque élément un paragraphe.
- * `<ul class="sl-ul"><li><p>…</p></li></ul>`
+ * `<ul class="cjs-list"><li><p>…</p></li></ul>`
  */
 export function list(classes: readonly string[], items: readonly string[]): string {
   requireContent(items, 'liste');
@@ -169,7 +174,7 @@ export function list(classes: readonly string[], items: readonly string[]): stri
 
 /**
  * Citation en épigraphe : un paragraphe par ligne (l'italique vient du CSS), l'auteur dans un `p.source`.
- * `<div class="glyph-quote center"><p>…</p><p class="source">…</p></div>`
+ * `<div class="cjs-epigraph"><p>…</p><p class="source">…</p></div>`
  */
 export function quote(
   classes: readonly string[],
@@ -181,8 +186,8 @@ export function quote(
 }
 
 /**
- * Pastille (ère de Mistborn, pastilles `sl-pr-*` de Stormlight) : un `span` en ligne, dans un paragraphe ou un titre.
- * `<span class="mb-tag-grey">Era 1</span>`
+ * Pastille (ère de Mistborn, pastilles de First Step) : un `span` en ligne, dans un paragraphe ou un titre.
+ * `<span class="cjs-era-1">Era 1</span>`
  */
 export function tag(classes: readonly string[], text: string): string {
   return `<span ${classAttr(classes)}>${text}</span>`;
@@ -199,10 +204,39 @@ export function centeredImage(src: string, alt?: string): string {
 const block = (
   family: Family,
   kind: Kind,
+  official: readonly string[],
   classes: readonly string[],
   name: string,
   sense: string,
-): Block => ({ id: classes.join('.'), family, kind, classes, name, sense });
+): Block => ({ id: official.join('.'), family, kind, classes, official, name, sense });
+
+/**
+ * Les classes communes (#34), nommées d'après le sens : une par bloc, sans préfixe de famille, dessinée par chacun des
+ * deux styles du module. `img.centered` garde la classe de l'éditeur de Foundry.
+ */
+export const COMMON = {
+  chapter: 'cjs-chapter',
+  note: 'cjs-note',
+  rules: 'cjs-rules',
+  foundry: 'cjs-foundry',
+  sidebar: 'cjs-sidebar',
+  table: 'cjs-table',
+  list: 'cjs-list',
+  readAloud: 'cjs-read-aloud',
+  character: 'cjs-character',
+  legacy: 'cjs-legacy',
+  gilded: 'cjs-gilded',
+  timeSkipForward: 'cjs-time-skip-forward',
+  timeSkipBackward: 'cjs-time-skip-backward',
+  adversaryModule: 'cjs-adversary-module',
+  epigraph: 'cjs-epigraph',
+  era1: 'cjs-era-1',
+  era2: 'cjs-era-2',
+  pillLabel: 'cjs-pill-label',
+  pillValue: 'cjs-pill-value',
+  pillLabelAlt: 'cjs-pill-label-alt',
+  pillValueAlt: 'cjs-pill-value-alt',
+} as const;
 
 const SENSE = {
   chapter: 'Chapter title, at the top of a page.',
@@ -215,62 +249,74 @@ const SENSE = {
   list: 'Bulleted list with diamond markers.',
   readAloud:
     'Text to read (or paraphrase) to the players: arriving somewhere, a line from a character.',
+  character:
+    'Game profile of a non-player character: hexagonal portrait, traits, goal, appearance.',
   image: 'Centered image.',
   pillLabel: 'Inline pill, first half: a short filled label, followed by its value.',
   pillValue: 'Inline pill, second half: the value of the label that precedes it.',
 } as const;
 
-/** Les blocs du style Stormlight (`cjs-stormlight`). */
+/** Les blocs communs aux deux familles, de la classe officielle `<préfixe>-<nom>` à la classe commune. */
+const common = (family: Family): Block[] => {
+  const prefix = family === 'stormlight' ? 'sl' : 'mb';
+  const of = (kind: Kind, name: string, common: string, label: string, sense: string) =>
+    block(family, kind, [`${prefix}-${name}`], [common], label, sense);
+  return [
+    of('chapter-header', 'chapter-header', COMMON.chapter, 'Chapter header', SENSE.chapter),
+    of('box', 'blue', COMMON.note, 'Note', SENSE.blue),
+    of('box', 'red', COMMON.rules, 'Rules', SENSE.red),
+    of('box', 'foundry', COMMON.foundry, 'Foundry box', SENSE.foundry),
+    of('box', 'sidebar', COMMON.sidebar, 'Sidebar', SENSE.sidebar),
+    of(
+      'table',
+      'table',
+      COMMON.table,
+      'Table',
+      family === 'mistborn'
+        ? `${SENSE.table} A category cell is inverted (td.inverted).`
+        : SENSE.table,
+    ),
+    of('list', 'ul', COMMON.list, 'List', SENSE.list),
+    of('read-aloud', 'ra', COMMON.readAloud, 'Read-aloud box', SENSE.readAloud),
+    of('portrait', 'rp-wrapper', COMMON.character, 'Character box', SENSE.character),
+  ];
+};
+
+const centered = (family: Family) =>
+  block(family, 'image', ['centered'], ['centered'], 'Centered image', SENSE.image);
+
+/** Les blocs des livres Stormlight, sous leur forme commune. */
 export const STORMLIGHT_BLOCKS: readonly Block[] = [
-  block('stormlight', 'chapter-header', ['sl-chapter-header'], 'Chapter header', SENSE.chapter),
-  block('stormlight', 'box', ['sl-blue'], 'Blue box', SENSE.blue),
-  block('stormlight', 'box', ['sl-red'], 'Red box', SENSE.red),
-  block('stormlight', 'box', ['sl-foundry'], 'Foundry box', SENSE.foundry),
-  block('stormlight', 'box', ['sl-sidebar'], 'Sidebar', SENSE.sidebar),
-  block('stormlight', 'table', ['sl-table'], 'Table', SENSE.table),
-  block('stormlight', 'list', ['sl-ul'], 'List', SENSE.list),
-  block('stormlight', 'read-aloud', ['sl-ra'], 'Read-aloud box', SENSE.readAloud),
+  ...common('stormlight'),
+  block('stormlight', 'tag', ['sl-pr-b1'], [COMMON.pillLabel], 'Pill label', SENSE.pillLabel),
+  block('stormlight', 'tag', ['sl-pr-b2'], [COMMON.pillValue], 'Pill value', SENSE.pillValue),
   block(
     'stormlight',
-    'portrait',
-    ['sl-rp-wrapper'],
-    'Character box',
-    'Game profile of a non-player character: hexagonal portrait, traits, goal, appearance.',
+    'tag',
+    ['sl-pr-y1'],
+    [COMMON.pillLabelAlt],
+    'Pill label (alternate)',
+    SENSE.pillLabel,
   ),
-  block('stormlight', 'tag', ['sl-pr-b1'], 'Pill label (blue)', SENSE.pillLabel),
-  block('stormlight', 'tag', ['sl-pr-b2'], 'Pill value (blue)', SENSE.pillValue),
-  block('stormlight', 'tag', ['sl-pr-y1'], 'Pill label (yellow)', SENSE.pillLabel),
-  block('stormlight', 'tag', ['sl-pr-y2'], 'Pill value (yellow)', SENSE.pillValue),
-  block('stormlight', 'image', ['centered'], 'Centered image', SENSE.image),
+  block(
+    'stormlight',
+    'tag',
+    ['sl-pr-y2'],
+    [COMMON.pillValueAlt],
+    'Pill value (alternate)',
+    SENSE.pillValue,
+  ),
+  centered('stormlight'),
 ];
 
-/** Les blocs du style Mistborn (`cjs-mistborn`). */
+/** Les blocs des livres Mistborn, sous leur forme commune. */
 export const MISTBORN_BLOCKS: readonly Block[] = [
-  block('mistborn', 'chapter-header', ['mb-chapter-header'], 'Chapter header', SENSE.chapter),
-  block('mistborn', 'box', ['mb-blue'], 'Blue box', SENSE.blue),
-  block('mistborn', 'box', ['mb-red'], 'Red box', SENSE.red),
-  block('mistborn', 'box', ['mb-foundry'], 'Foundry box', SENSE.foundry),
-  block('mistborn', 'box', ['mb-sidebar'], 'Sidebar', SENSE.sidebar),
-  block(
-    'mistborn',
-    'table',
-    ['mb-table'],
-    'Table',
-    `${SENSE.table} A category cell is inverted (td.inverted).`,
-  ),
-  block('mistborn', 'list', ['mb-ul'], 'List', SENSE.list),
-  block('mistborn', 'read-aloud', ['mb-ra'], 'Read-aloud box', SENSE.readAloud),
-  block(
-    'mistborn',
-    'portrait',
-    ['mb-rp-wrapper'],
-    'Character box',
-    'Game profile of a non-player character: hexagonal portrait, traits, goal, appearance.',
-  ),
+  ...common('mistborn'),
   block(
     'mistborn',
     'portrait',
     ['mb-legacy-img'],
+    [COMMON.legacy],
     'Legacy box',
     'Legacy moment: how to tie the past of one hero to the scene; round portrait.',
   ),
@@ -278,6 +324,7 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'portrait',
     ['mb-gilded-img'],
+    [COMMON.gilded],
     'Gilded Few box',
     'Resources and tactics of one of the Gilded Few antagonists.',
   ),
@@ -285,6 +332,7 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'box',
     ['mb-tsc', 'forward'],
+    [COMMON.timeSkipForward],
     'Time skip connection (forward)',
     'What, in the first era, matters in the second.',
   ),
@@ -292,6 +340,7 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'box',
     ['mb-tsc', 'backward'],
+    [COMMON.timeSkipBackward],
     'Time skip connection (backward)',
     'What, in the second era, comes from the first.',
   ),
@@ -299,6 +348,7 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'box',
     ['mb-npc-module'],
+    [COMMON.adversaryModule],
     'Adversary module',
     'Additions (features, actions) to graft onto an adversary sheet; one title per section.',
   ),
@@ -306,12 +356,52 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'quote',
     ['glyph-quote', 'center'],
+    [COMMON.epigraph],
     'Epigraph',
     'Quotation from a novel, centered, with its author in a source line.',
   ),
-  block('mistborn', 'tag', ['mb-tag-grey'], 'Era tag (grey)', 'Era tag: Era 1.'),
-  block('mistborn', 'tag', ['mb-tag-yellow'], 'Era tag (yellow)', 'Era tag: Era 2.'),
-  block('mistborn', 'image', ['centered'], 'Centered image', SENSE.image),
+  block(
+    'mistborn',
+    'tag',
+    ['mb-tag-grey'],
+    [COMMON.era1],
+    'Era tag (first era)',
+    'Era tag: Era 1.',
+  ),
+  block(
+    'mistborn',
+    'tag',
+    ['mb-tag-yellow'],
+    [COMMON.era2],
+    'Era tag (second era)',
+    'Era tag: Era 2.',
+  ),
+  centered('mistborn'),
 ];
 
 export const BLOCKS: readonly Block[] = [...STORMLIGHT_BLOCKS, ...MISTBORN_BLOCKS];
+
+/** Les classes communes de tous les blocs, chacune une fois : celles que chaque style du module dessine. */
+export const COMMON_CLASSES: readonly string[] = [
+  ...new Set(BLOCKS.flatMap((candidate) => candidate.classes)),
+];
+
+/**
+ * Remplace les classes officielles d'un élément par les classes communes de son bloc : le bloc dont toutes les classes
+ * officielles sont sur l'élément, le plus précis d'abord (`mb-tsc forward` avant tout autre) ; les autres classes
+ * restent. Une citation sans `center` (`glyph-quote right`) devient une épigraphe qui garde son alignement. Rend
+ * `false` si aucun bloc ne correspond.
+ */
+export function toCommonClasses(element: Element): boolean {
+  const candidates = [
+    ...BLOCKS.filter((candidate) => candidate.official.join() !== 'centered'),
+    { official: ['glyph-quote'], classes: [COMMON.epigraph] },
+  ].sort((a, b) => b.official.length - a.official.length);
+  const found = candidates.find((candidate) =>
+    candidate.official.every((name) => element.classList.contains(name)),
+  );
+  if (!found) return false;
+  element.classList.remove(...found.official);
+  element.classList.add(...found.classes);
+  return true;
+}

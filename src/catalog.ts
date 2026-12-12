@@ -3,6 +3,7 @@
 // exemple long. Créé par `game.modules.get('cosmere-journal-styler').api.createCatalog()`.
 import {
   BLOCKS,
+  COMMON,
   box,
   centeredImage,
   chapterHeader,
@@ -128,7 +129,7 @@ export function example(block: Block, variant: Variant): string {
         { one: 'Chapter', several: 'A chapter title', long: 'A longer chapter title' }[variant],
       );
     case 'box':
-      if (classes[0] === 'mb-npc-module' && variant !== 'one') {
+      if (classes[0] === COMMON.adversaryModule && variant !== 'one') {
         // Module d'adversaire : une section par aptitude, chacune son titre.
         return box(classes, [
           { title: 'First feature', content: paragraphs('one') },
