@@ -297,6 +297,45 @@ describe('tableaux, citations, en-tête de chapitre, image centrée', () => {
   });
 });
 
+describe('classes communes (#34)', () => {
+  it.each(['sl-ul', 'mb-ul'])('%s : la liste prend sa classe commune', (cls) => {
+    check(
+      `<ul class="${cls}"><li><p>x</p></li></ul>`,
+      '<ul class="cjs-list"><li><p>x</p></li></ul>',
+    );
+  });
+
+  it.each([
+    ['sl-pr-b1', 'cjs-pill-label'],
+    ['sl-pr-b2', 'cjs-pill-value'],
+    ['sl-pr-y1', 'cjs-pill-label-alt'],
+    ['sl-pr-y2', 'cjs-pill-value-alt'],
+    ['mb-tag-grey', 'cjs-era-1'],
+    ['mb-tag-yellow', 'cjs-era-2'],
+  ])('pastille %s : %s', (official, common) => {
+    check(
+      `<p><span class="${official}">A</span> t</p>`,
+      `<p><span class="${common}">A</span> t</p>`,
+    );
+  });
+
+  it('une citation alignée à droite devient une épigraphe qui garde son alignement', () => {
+    check(
+      '<div class="glyph-quote right"><p>l</p></div>',
+      '<div class="right cjs-epigraph"><p>l</p></div>',
+    );
+  });
+
+  it('chaque bloc converti n’a plus de classe officielle', () => {
+    for (const block of BLOCKS.filter((candidate) => candidate.kind !== 'image')) {
+      expect(
+        block.classes.some((name) => block.official.includes(name)),
+        block.id,
+      ).toBe(false);
+    }
+  });
+});
+
 describe('ce qui n’est pas reconnu', () => {
   it.each([
     '<p></p><p>Text<br>more.</p>',
@@ -304,6 +343,11 @@ describe('ce qui n’est pas reconnu', () => {
     '<div class="sl-journal"><p></p></div>',
     '<div class="sl-pr-blue"><p>x</p></div>',
     '<div class="autre"><p></p></div>',
+    // Lien entre les ères sans direction : aucun bloc ne lui correspond.
+    '<table class="mb-tsc"><tbody><tr><td><p>T</p></td></tr><tr><td><p>a</p></td></tr></tbody></table>',
+    // Forme sémantique de la pré-release v0.2.0 : pas de rattrapage (décision de l’humain, #34).
+    '<div class="sl-blue"><h4>T</h4><p>a</p></div>',
+    '<span class="autre">x</span>',
   ])('reste tel quel, au caractère près : %s', (html) => {
     expect(convertHtml(html)).toBe(html);
   });

@@ -12,7 +12,7 @@ import {
 import type { HeaderControl } from '../src/control';
 
 const DATED = '<div class="sl-ra"><p></p><p>t</p></div>';
-const SEMANTIC = '<div class="sl-ra"><p>t</p></div>';
+const SEMANTIC = '<div class="cjs-read-aloud"><p>t</p></div>';
 
 function page(content: string, extra: Partial<ConvertiblePage> = {}) {
   return {
