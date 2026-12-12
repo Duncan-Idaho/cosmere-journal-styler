@@ -113,23 +113,33 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 ### Forme sémantique des blocs
 
 - `src/blocks.ts` : la forme de chaque bloc des styles du module (`cjs-stormlight`, `cjs-mistborn`) : un élément qui
-  porte la classe officielle et un contenu libre fait de blocs ; ni paragraphe vide, ni tableau pour faire une boîte,
-  ni `limited`. Choix détaillés dans l'issue #18.
-- Pastilles `sl-pr-b1`, `b2`, `y1`, `y2` (First Step, #27) : `span` en ligne par paires, libellé (`*1`) puis valeur (`*2`) ;
-  blocs `tag`, que la conversion laisse tels quels.
-- `src/catalog.ts` : le journal catalogue (une page par famille, chaque bloc en trois exemples, texte du module),
-  créé par `game.modules.get('cosmere-journal-styler').api.createCatalog()`.
+  porte la **classe commune** du bloc et un contenu libre fait de blocs ; ni paragraphe vide, ni tableau pour faire une
+  boîte, ni `limited`. Choix détaillés dans l'issue #18.
+- Les deux styles sont des **thèmes** (#34, décisions de l'humain) : les classes communes (`COMMON`), nommées d'après
+  le sens, sans préfixe de famille (`cjs-note`, `cjs-rules`, `cjs-read-aloud`, `cjs-character`, `cjs-chapter`,
+  `cjs-table`, `cjs-list`, `cjs-foundry`, `cjs-sidebar` ; blocs d'une seule famille : `cjs-legacy`, `cjs-gilded`,
+  `cjs-time-skip-forward`/`-backward`, `cjs-adversary-module`, `cjs-epigraph`, `cjs-era-1`/`-2`, `cjs-pill-label`/
+  `-value` et leurs variantes `-alt`). Chaque thème dessine **toutes** les classes communes (`tests/css.test.ts`) ; la
+  classe du style sur la fiche décide de l'apparence. `img.centered` garde la classe de l'éditeur de Foundry.
+- Un bloc garde son identifiant officiel (`id` : `sl-blue`, `mb-tsc.forward`, celui des rapports et arbitrages du banc
+  pixel), sa famille (celle des livres d'où il vient) et ses classes officielles (`official`).
+- Pastilles de First Step (#27) : `span` en ligne par paires, libellé puis valeur ; blocs `tag`.
+- `src/catalog.ts` : le journal catalogue (une page par famille de livres, chaque bloc en trois exemples, texte du
+  module), créé par `game.modules.get('cosmere-journal-styler').api.createCatalog()` ; `tests/e2e/themes.spec.ts`
+  vérifie que chaque bloc de chaque page a le style du thème choisi, sous chacun des deux.
 - `tests/semantic.ts` : les règles de la forme, sous Vitest ; `tests/e2e/semantic-form.spec.ts` : le passage par le
   schéma ProseMirror de Foundry, sans perte.
 
 ### Conversion de la forme datée
 
 - `src/convert.ts` : `convertHtml`, fonction pure forme datée des livres → forme sémantique, idempotente ; ce qui n'est
-  pas reconnu reste tel quel (au caractère près s'il n'y a rien à convertir).
+  pas reconnu reste tel quel (au caractère près s'il n'y a rien à convertir). Chaque bloc reconnu prend ses classes
+  communes (`toCommonClasses`) ; listes et pastilles aussi. Pas de rattrapage des journaux convertis par v0.2.0-beta.1
+  vers `sl-*`/`mb-*` (décision de l'humain, #34).
 - `src/conversion.ts` : pages d'un journal concernées, fenêtre Oui / Non, une mise à jour par page ; entrée
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
 - Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur
-  de personnage sans tableau : portrait hexagonal seul → `div.sl-rp-wrapper > img` ; sans portrait → retiré. Ce qui
+  de personnage sans tableau : portrait hexagonal seul → `div.cjs-character > img` ; sans portrait → retiré. Ce qui
   entoure le tableau dans un conteneur de personnage, paragraphes vides compris (une ligne blanche), reste autour du
   bloc, à sa place (#22).
 
@@ -146,8 +156,12 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Pièges du rendu au pixel (Chromium) : le corps flouté (`backdrop-filter`) doit être peint après le titre (son
   fond voit le titre, comme la case des livres) ; un dégradé est tramé (fond de rangée par ombre intérieure pleine) ;
   `clip-path` sur un ancêtre coupe le flou de ses descendants.
-- Portrait seul (`div.sl-rp-wrapper > img`, Scenarios : posé avant l'encart) : `z-index: 1`, sinon le corps flouté de
+- Portrait seul (`div.cjs-character > img`, Scenarios : posé avant l'encart) : `z-index: 1`, sinon le corps flouté de
   l'encart suivant le recouvre (#29) ; `tests/e2e/portrait.spec.ts` vérifie que rien n'est peint sur le portrait.
+- Blocs des livres Mistborn sous ce thème (#34), aux couleurs de Stormlight, sans image Mistborn : legacy (encart de
+  personnage à portrait rond), Gilded Few (bandeau ocre), lien entre les ères (encadré bleu vif), module d'adversaire
+  (fond clair, titres centrés soulignés), épigraphe (italique, filet doré), pastilles d'ère (bleu, ocre). Sous
+  `cjs-mistborn`, les pastilles de First Step prennent les couleurs Mistborn (gris, doré).
 
 ### Style « Cosmere Journal Styler — Mistborn » (`cjs-mistborn`)
 
@@ -155,12 +169,12 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   Dérivé du SCSS MIT `mb-journal.scss` du système ; ce qu'il ne décrit pas (lien entre les ères, encarts des
   aventures) est écrit au rendu mesuré des modules (aucun CSS copié). Les quatre modules Mistborn ont le même
   `journal.css` : une seule cible, `mbjhb`.
-- Soleil de l'encart rosé (`mb-ra`) : image Mistborn du système, référencée. Chevrons du lien entre les ères
-  (`mb-tsc`) : images du module Mistborn Legacy actif (`timeSkipArt`, `src/styles.ts` ; `applyImage`,
+- Soleil de l'encart rosé (`cjs-read-aloud`) : image Mistborn du système, référencée. Chevrons du lien entre les ères
+  (`cjs-time-skip-*`, sous les deux thèmes) : images du module Mistborn Legacy actif (`timeSkipArt`, `src/styles.ts` ; `applyImage`,
   `src/render.ts` : classes `cjs-mb-tsc-forward` / `-backward`), sinon bandeau uni.
 - Bandeau de chapitre de la fiche : `mb-chapter-header` sous `cjs-mistborn`, `mbjsr` et `mbjhb`
   (`chapterHeaderClass`).
-- Module d'adversaire (`mb-npc-module`) : le titre de section est la case du milieu d'une rangée à trois cases dans
+- Module d'adversaire (`cjs-adversary-module`) : le titre de section est la case du milieu d'une rangée à trois cases dans
   les livres (largeur de la répartition automatique du tableau) ; le `h4` est un petit tableau (cases de côté en
   pseudo-éléments, retrait de 32 px pour le rembourrage de la case du milieu), voir le commentaire de la feuille.
 - Mesure en instance : `E2E_KEEP=1` garde l'instance du banc ; une instance gardée se relance sans réinstallation par
