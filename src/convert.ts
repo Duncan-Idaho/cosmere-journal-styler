@@ -522,7 +522,7 @@ function convertClasses(root: HTMLElement): void {
  * ligne sous les styles du module, comme dans l'éditeur (#15). Une case de tableau ou un élément de liste garde le
  * sien (le schéma de l'éditeur y veut un bloc).
  */
-function removeEmptyParagraphs(root: HTMLElement): void {
+export function removeEmptyParagraphs(root: HTMLElement): void {
   for (const paragraph of root.querySelectorAll('p')) {
     if (
       paragraph.closest('td, th, li') ||
@@ -551,6 +551,14 @@ export function convertElement(root: HTMLElement): void {
 }
 
 /** La page en forme sémantique ; `html` lui-même s'il n'y a rien à convertir. */
+/** Un HTML sans ses paragraphes vides ; tel quel, au caractère près, s'il n'en a pas. */
+export function withoutEmptyParagraphs(html: string): string {
+  const root = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body;
+  const before = root.innerHTML;
+  removeEmptyParagraphs(root);
+  return root.innerHTML === before ? html : root.innerHTML;
+}
+
 export function convertHtml(html: string): string {
   const document = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   const root = document.body;

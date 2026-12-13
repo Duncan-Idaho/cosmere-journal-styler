@@ -300,6 +300,16 @@ describe('contenu embarqué (@Embed) sous un style du module', () => {
     return element;
   };
 
+  it('perd ses paragraphes vides, même sans rien d’autre à convertir ; ceux de la page restent', () => {
+    const element = sheet(
+      '<p></p><section class="content-embed" data-content-embed><p>a</p><p></p><p>b</p></section>',
+    );
+    convertEmbeds(element);
+    expect(element.innerHTML).toBe(
+      '<p></p><section class="content-embed" data-content-embed="" data-cjs-converted=""><p>a</p><p>b</p></section>',
+    );
+  });
+
   it('converti sur place, une seule fois ; le reste de la page n’est pas touché', () => {
     const element = sheet(
       '<p><span class="mb-tag-yellow">A</span></p>' +

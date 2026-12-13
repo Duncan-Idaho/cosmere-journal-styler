@@ -1,4 +1,4 @@
-import { convertElement } from './convert';
+import { convertElement, removeEmptyParagraphs } from './convert';
 import { chapterHeaderClass } from './styles';
 
 /** Marque le bandeau posé par le module, pour le distinguer de celui du système. */
@@ -101,6 +101,8 @@ export function convertEmbeds(element: HTMLElement): void {
   for (const embed of element.querySelectorAll<HTMLElement>('[data-content-embed]')) {
     if (embed.dataset.cjsConverted !== undefined) continue;
     convertElement(embed);
+    // Ses paragraphes vides, sans hauteur dans les livres, n'en prennent pas sous les styles du module (#15).
+    removeEmptyParagraphs(embed);
     embed.dataset.cjsConverted = '';
   }
 }
