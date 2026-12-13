@@ -7,7 +7,13 @@ import {
   offerConversion,
   type ConvertibleEntry,
 } from './conversion';
-import { applyEditorStyle, editorDocumentUuid, insertCommand, type ProseMirrorApi } from './editor';
+import {
+  applyEditorStyle,
+  editorDocumentUuid,
+  insertCommand,
+  tableClassPlugin,
+  type ProseMirrorApi,
+} from './editor';
 import { resolveStyle, type FlagDocument } from './flag';
 import { insertsMenu, type DropDownConfig } from './inserts';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
@@ -81,6 +87,7 @@ Hooks.once('init', () => {
   registerLegacySetting(legacySettings());
   const module = game.modules?.get(MODULE_ID) as { api?: unknown } | undefined;
   if (module) module.api = api;
+  document.addEventListener('plugins', addEditorPlugins);
 });
 
 Hooks.once('ready', () => {
@@ -158,7 +165,21 @@ hooks.on('renderJournalEntryPageProseMirrorSheet', (app) =>
 );
 
 /** Le global `ProseMirror` de Foundry (V13 et V14). */
-const proseMirror = () => (globalThis as unknown as { ProseMirror: ProseMirrorApi }).ProseMirror;
+const proseMirror = () =>
+  (
+    globalThis as unknown as {
+      ProseMirror: ProseMirrorApi & { Plugin: new (spec: never) => unknown };
+    }
+  ).ProseMirror;
+
+/** Le style du journal d'une page éditée, d'après un élément de son éditeur ; aucun hors d'une page de journal. */
+function editedPageStyle(element: Element): string | undefined {
+  const uuid = editorDocumentUuid(element);
+  if (uuid === undefined) return undefined;
+  const page = fromUuidSync(uuid) as { documentName?: string; parent?: FlagDocument | null } | null;
+  if (page?.documentName !== 'JournalEntryPage' || !page.parent) return undefined;
+  return styleOf(page.parent);
+}
 
 // Menu « Encarts » : dans l'éditeur d'une page d'un journal sous un style du module (#15).
 (
@@ -172,12 +193,17 @@ const proseMirror = () => (globalThis as unknown as { ProseMirror: ProseMirrorAp
     ): number;
   }
 ).on('getProseMirrorMenuDropDowns', (menu, config) => {
-  const uuid = editorDocumentUuid(menu.view.dom);
-  if (uuid === undefined) return;
-  const page = fromUuidSync(uuid) as { documentName?: string; parent?: FlagDocument | null } | null;
-  if (page?.documentName !== 'JournalEntryPage' || !page.parent) return;
-  const menuConfig = insertsMenu(styleOf(page.parent), (insert) =>
+  const menuConfig = insertsMenu(editedPageStyle(menu.view.dom), (insert) =>
     insertCommand(insert, { pm: proseMirror(), localize }),
   );
   if (menuConfig) config.cjsInserts = menuConfig;
 });
+
+// Greffons de l'éditeur (`plugins`, émis par `<prose-mirror>` à son ouverture, remonte jusqu'au document) : la classe
+// des tableaux, que la vue de `prosemirror-tables` ne dessine pas, sous un style du module.
+function addEditorPlugins(event: Event): void {
+  const plugins = (event as CustomEvent<Record<string, unknown>>).detail;
+  if (!(event.target instanceof Element) || typeof plugins !== 'object' || plugins === null) return;
+  if (!isModuleStyle(editedPageStyle(event.target))) return;
+  plugins.cjsTableClasses = tableClassPlugin(proseMirror().Plugin as never);
+}

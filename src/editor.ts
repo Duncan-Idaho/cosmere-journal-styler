@@ -41,8 +41,13 @@ interface PMNode {
 
 interface PMTransaction {
   readonly doc: PMNode;
-  readonly selection: { readonly from: number; readonly to: number };
-  readonly mapping: { map(pos: number, assoc?: number): number };
+  readonly mapping: {
+    readonly maps: readonly {
+      forEach(
+        fn: (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => void,
+      ): void;
+    }[];
+  };
   replaceSelection(slice: unknown): PMTransaction;
   setSelection(selection: unknown): PMTransaction;
   scrollIntoView(): PMTransaction;
@@ -87,10 +92,67 @@ export function insertCommand(
       ? doc.slice(1, doc.content.size - 1)
       : doc.slice(0, doc.content.size);
     const tr = state.tr.replaceSelection(slice);
-    const start = tr.mapping.map(state.selection.from, -1);
-    const text = firstText(tr.doc, start, tr.selection.to);
+    // La plage insérée, dans le document qui en résulte : celle de l'étape de remplacement (le gabarit peut être
+    // posé avant ou après le paragraphe du curseur, qui ne situe donc pas l'insertion).
+    let inserted: [number, number] | undefined;
+    for (const map of tr.mapping.maps)
+      map.forEach((_from, _to, start, end) => (inserted ??= [start, end]));
+    const text = inserted && firstText(tr.doc, inserted[0], inserted[1]);
     if (text) tr.setSelection(pm.TextSelection.create(tr.doc, text[0], text[1]));
     dispatch(tr.scrollIntoView());
     return true;
   };
+}
+
+/** Ce que le module emploie d'une vue ProseMirror. */
+export interface PMView {
+  readonly state: {
+    readonly doc: {
+      descendants(
+        fn: (
+          node: { type: { name: string }; attrs: Record<string, unknown> },
+          pos: number,
+        ) => boolean | void,
+      ): void;
+    };
+  };
+  nodeDOM(pos: number): Node | null;
+}
+
+/** La classe qu'un nœud a gardée de son HTML (`_preserve`, capture des attributs du schéma de Foundry). */
+const preservedClass = (attrs: Record<string, unknown>) => {
+  const preserve = attrs._preserve as { class?: unknown } | undefined;
+  return typeof preserve?.class === 'string' ? preserve.class : '';
+};
+
+/**
+ * Un tableau est dessiné dans l'éditeur par la vue de `prosemirror-tables` (`div.tableWrapper > table`), qui ne pose
+ * pas sa classe : elle est gardée dans le document et à l'enregistrement, mais le thème ne la voit pas. Pose sur chaque
+ * `table` de l'éditeur la classe que son nœud a gardée.
+ */
+export function syncTableClasses(view: PMView): void {
+  view.state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'table') return;
+    const dom = view.nodeDOM(pos);
+    const table =
+      dom instanceof HTMLTableElement
+        ? dom
+        : dom instanceof HTMLElement
+          ? dom.querySelector(':scope > table')
+          : null;
+    const className = preservedClass(node.attrs);
+    if (table && table.className !== className) table.className = className;
+  });
+}
+
+/** Le greffon qui garde les classes des tableaux dans l'éditeur (`ProseMirror.Plugin`, V13 et V14). */
+export function tableClassPlugin<Plugin>(
+  PluginClass: new (spec: { view: (view: PMView) => { update: () => void } }) => Plugin,
+): Plugin {
+  return new PluginClass({
+    view: (view) => {
+      syncTableClasses(view);
+      return { update: () => syncTableClasses(view) };
+    },
+  });
 }

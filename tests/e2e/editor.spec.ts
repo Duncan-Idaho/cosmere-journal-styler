@@ -72,7 +72,9 @@ async function insertFromMenu(page: Page, editor: Locator, action: string): Prom
 for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
   test(`${style} : l’éditeur a le style du journal, rendu comme la page lue`, async ({ gm }) => {
     const note = '<div class="cjs-note"><h4>Titre</h4><p>Texte.</p></div>';
-    const content = `<h2>Titre de section</h2><p>Un paragraphe.</p>${note}<div class="cjs-read-aloud"><p>À lire.</p></div>`;
+    const table =
+      '<table class="cjs-table"><tbody><tr><th><p>A</p></th></tr><tr><td><p>B</p></td></tr></tbody></table>';
+    const content = `<h2>Titre de section</h2><p>Un paragraphe.</p>${note}<div class="cjs-read-aloud"><p>À lire.</p></div>${table}`;
     const id = await styledJournal(gm, style, content);
     try {
       const journal = await openJournal(gm, id);
@@ -89,7 +91,15 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
       );
       // Chaque bloc : même rendu dans l'éditeur que dans la page lue.
       const content_ = editor.locator('.editor-content');
-      for (const selector of ['h2', 'p', '.cjs-note', '.cjs-read-aloud']) {
+      for (const selector of [
+        'h2',
+        'p',
+        '.cjs-note',
+        '.cjs-read-aloud',
+        '.cjs-table tbody',
+        '.cjs-table td',
+        '.cjs-table th',
+      ]) {
         expect(await signature(content_.locator(selector).first()), selector).toEqual(
           await signature(view.locator(selector).first()),
         );
@@ -122,40 +132,34 @@ test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et 
     await gm.keyboard.press('Escape');
     await gm.locator('#prosemirror-dropdown').evaluate((element) => element.remove());
 
+    const stored = () =>
+      gm.evaluate((id) => game.journal.get(id).pages.contents[0].text.content as string, id);
+    const view = journal.locator('.journal-entry-page').first();
     for (const [index, insert] of INSERTS.entries()) {
-      // Le curseur en fin de document, dans un paragraphe neuf : une pastille s'y insère, un bloc après lui.
+      // Un gabarit par tour, dans un document vidé (tout sélectionner, effacer) : il reste un paragraphe vide, où
+      // une pastille s'insère après le texte tapé, et qu'un bloc remplace.
       await content.click();
-      await gm.keyboard.press('Control+End');
-      await gm.keyboard.press('Enter');
+      await gm.keyboard.press('ControlOrMeta+a');
+      await gm.keyboard.press('Delete');
+      await expect(content).toHaveText('');
       if (insert.inline) await gm.keyboard.type('Avant ');
       await insertFromMenu(gm, editor, insertAction(insert));
       // Le premier texte à remplacer est sélectionné : la frappe le remplace.
       await gm.keyboard.type(`Saisie ${index}`);
-      await expect(
-        content.locator(`.${insert.className}`).filter({ hasText: `Saisie ${index}` }),
-      ).toHaveCount(1);
+      const typed = `Saisie ${index}`;
+      await expect(content.locator(`.${insert.className}`).filter({ hasText: typed })).toHaveCount(
+        1,
+      );
+      // Enregistrer (bouton de l'éditeur) : la classe survit, et la page lue dessine le bloc.
+      await editor.locator('.editor-menu [data-action="save"]').click();
+      await expect.poll(stored, insert.className).toContain(typed);
+      expect(await stored(), insert.className).toContain(`class="${insert.className}"`);
+      const element = view.locator(`.${insert.className}`).filter({ hasText: typed });
+      await expect(element, insert.className).toHaveCount(1);
+      if (insert.inline) await expect(element.locator('xpath=..')).toHaveText(`Avant ${typed}`);
     }
-    // Enregistrer (bouton de l'éditeur), puis fermer.
-    await editor.locator('.editor-menu [data-action="save"]').click();
-    await expect
-      .poll(() =>
-        gm.evaluate((id) => game.journal.get(id).pages.contents[0].text.content as string, id),
-      )
-      .toContain(`Saisie ${INSERTS.length - 1}`);
     await editor.locator('.window-header [data-action="close"]').click();
     await expect(editor).toBeHidden();
-
-    const saved = await gm.evaluate(
-      (id) => game.journal.get(id).pages.contents[0].text.content as string,
-      id,
-    );
-    const view = journal.locator('.journal-entry-page').first();
-    for (const [index, insert] of INSERTS.entries()) {
-      const element = view.locator(`.${insert.className}`).filter({ hasText: `Saisie ${index}` });
-      await expect(element, insert.className).toHaveCount(1);
-      expect(saved, insert.className).toContain(`class="${insert.className}"`);
-      if (insert.inline) await expect(element.locator('xpath=..')).toHaveText(/^Avant /);
-    }
   } finally {
     await deleteJournal(gm, id);
   }

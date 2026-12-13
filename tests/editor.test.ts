@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { applyEditorStyle, EDITOR_CLASS, editorDocumentUuid } from '../src/editor';
+import {
+  applyEditorStyle,
+  EDITOR_CLASS,
+  editorDocumentUuid,
+  syncTableClasses,
+  tableClassPlugin,
+} from '../src/editor';
 
 /** Fenêtre d'édition d'une page de texte, telle que la rend Foundry V13 (`JournalEntryPageProseMirrorSheet`). */
 function editor(): HTMLElement {
@@ -62,5 +68,50 @@ describe('document édité', () => {
   it('hors d’un élément <prose-mirror> : aucun', () => {
     document.body.innerHTML = '<div class="editor-content"></div>';
     expect(editorDocumentUuid(document.querySelector('.editor-content')!)).toBeUndefined();
+  });
+});
+
+describe('classes des tableaux dans l’éditeur', () => {
+  /** Un document d'un tableau, dessiné comme le fait `prosemirror-tables` (sans la classe). */
+  function view(preserve: Record<string, unknown>) {
+    document.body.innerHTML =
+      '<div class="tableWrapper"><table><tbody></tbody></table></div><p>t</p>';
+    const wrapper = document.querySelector('.tableWrapper')!;
+    const nodes = [
+      { type: { name: 'table' }, attrs: { _preserve: preserve } },
+      { type: { name: 'paragraph' }, attrs: {} },
+    ];
+    return {
+      state: {
+        doc: {
+          descendants: (fn: (node: (typeof nodes)[number], pos: number) => void) =>
+            nodes.forEach((n, i) => fn(n, i)),
+        },
+      },
+      nodeDOM: (pos: number) => (pos === 0 ? wrapper : document.querySelector('p')),
+    };
+  }
+
+  it('pose sur le tableau la classe gardée par son nœud', () => {
+    syncTableClasses(view({ class: 'cjs-table' }));
+    expect(document.querySelector('table')!.className).toBe('cjs-table');
+  });
+
+  it('un tableau sans classe reste sans classe', () => {
+    syncTableClasses(view({}));
+    expect(document.querySelector('table')!.className).toBe('');
+  });
+
+  it('le greffon la pose à la création de la vue et à chaque mise à jour', () => {
+    const v = view({ class: 'cjs-table' });
+    class Plugin {
+      constructor(readonly spec: { view: (view: typeof v) => { update: () => void } }) {}
+    }
+    const plugin = tableClassPlugin(Plugin as never) as unknown as Plugin;
+    const handle = plugin.spec.view(v);
+    expect(document.querySelector('table')!.className).toBe('cjs-table');
+    document.querySelector('table')!.className = '';
+    handle.update();
+    expect(document.querySelector('table')!.className).toBe('cjs-table');
   });
 });

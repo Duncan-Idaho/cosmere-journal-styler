@@ -130,6 +130,20 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - `tests/semantic.ts` : les règles de la forme, sous Vitest ; `tests/e2e/semantic-form.spec.ts` : le passage par le
   schéma ProseMirror de Foundry, sans perte.
 
+### Édition d'une page (#15)
+
+- Foundry (V13 et V14) ouvre l'éditeur d'une page de texte dans une fenêtre à part (`JournalEntryPageProseMirrorSheet`),
+  sans la classe du journal. `src/editor.ts` y pose `cjs-editor` et la classe du style (hook
+  `renderJournalEntryPageProseMirrorSheet`, et `updateJournalEntry` pour les fenêtres ouvertes), **sous un style du
+  module seulement**.
+- Les feuilles `cjs-*` écrivent chaque règle de page
+  `:is(.sheet.journal-entry.<style> .journal-entry-page, .sheet.cjs-editor.<style> .editor-content)` : même
+  spécificité que la page lue (rien ne change à la lecture) ; `tests/css.test.ts` le vérifie.
+- Menu « Encarts » (`getProseMirrorMenuDropDowns`, `src/inserts.ts`) : un gabarit par classe commune (hors image
+  centrée, déjà dans l'éditeur), titre et texte à remplacer traduits ; une pastille s'insère dans le paragraphe, un bloc
+  entre les blocs ; le premier texte à remplacer est sélectionné. Le document édité est retrouvé par le
+  `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`.
+
 ### Conversion de la forme datée
 
 - `src/convert.ts` : `convertHtml`, fonction pure forme datée des livres → forme sémantique, idempotente ; ce qui n'est
