@@ -150,8 +150,10 @@ hooks.on('renderJournalEntryPageProseMirrorSheet', (app) =>
 (Hooks as unknown as { on(hook: string, fn: (entry: unknown) => void): number }).on(
   'updateJournalEntry',
   (entry) => {
-    for (const page of (entry as { pages: Iterable<{ sheet?: PageSheet | null }> }).pages)
-      if (page.sheet) styleEditor(page.sheet);
+    // Les fenêtres ouvertes seulement (`foundry.applications.instances`) : `page.sheet` en créerait une par page.
+    const open = foundry.applications.instances as unknown as Map<string, Partial<PageSheet>>;
+    for (const app of open.values())
+      if (app.document?.parent === entry && 'isView' in app) styleEditor(app as PageSheet);
   },
 );
 
