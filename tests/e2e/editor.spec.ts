@@ -275,7 +275,8 @@ test('Tableau : « Cellule d’en-tête » sur les cases sélectionnées, « Lig
     expect(await tags(0)).toEqual(['th', 'th', 'th', 'td']);
 
     await editor.locator('.editor-menu [data-action="save"]').click();
-    await expect.poll(() => storedContent(gm, id)).toContain('b4');
+    // Le contenu d'avant a déjà « b4 » : on attend l'enregistrement de l'en-tête.
+    await expect.poll(() => storedContent(gm, id)).toContain('<th');
     const stored = await storedContent(gm, id);
     const rows = [...stored.matchAll(/<tr>(.*?)<\/tr>/g)].map((match) =>
       [...match[1]!.matchAll(/<(td|th)[\s>]/g)].map((cell) => cell[1]),
