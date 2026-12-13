@@ -137,16 +137,28 @@ export async function openJournal(page: Page, id: string): Promise<Locator> {
 
 /** Déplie le menu d'en-tête (⋮) de la fiche et rend ses entrées. */
 export async function openHeaderMenu(journalSheet: Locator): Promise<Locator> {
+  const page = journalSheet.page();
   await journalSheet.locator('.window-header [data-action="toggleControls"]').click();
-  const menu = journalSheet.locator('.controls-dropdown.expanded');
+  // V13 : liste dans la fiche ; V14 : menu contextuel, hors de la fiche.
+  const menu = journalSheet
+    .locator('.controls-dropdown.expanded')
+    .or(page.locator('#context-menu'));
   await expect(menu).toBeVisible();
-  return menu.locator('li.header-control');
+  return menu.locator('li.header-control, li.context-item');
 }
+
+/** Une entrée du menu d'en-tête, par son action (V13) ou son icône (V14, dont les entrées n'ont pas d'action). */
+export const headerEntry = (entries: Locator, action: string, icon: string): Locator => {
+  const page = entries.page();
+  return entries
+    .and(page.locator(`[data-action="${action}"]`))
+    .or(entries.filter({ has: page.locator(`.${icon}`) }));
+};
 
 /** Le dialogue « Style » ouvert depuis le menu d'en-tête d'une fiche. */
 export async function openStyleDialog(page: Page, journalSheet: Locator): Promise<Locator> {
   const entries = await openHeaderMenu(journalSheet);
-  await entries.and(page.locator('[data-action="cjsStyle"]')).click();
+  await headerEntry(entries, 'cjsStyle', 'fa-palette').click();
   const dialog = page
     .locator('.application.dialog')
     .filter({ has: page.locator('#cjs-style-select') });

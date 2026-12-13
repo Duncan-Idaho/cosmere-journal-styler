@@ -38,7 +38,8 @@ npm test
 - Tests Vitest dans `tests/**/*.test.ts` ; `tests/build.test.ts` construit le module et le charge avec une doublure.
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés.
 - Classes CSS propres au module : préfixe `cjs-`.
-- Foundry V13 est la version de travail ; rien qui casse en V14 (note `notes/foundry.md` de l'atelier).
+- Foundry V13 est la version de travail ; le manifeste accepte la V14 (sans `maximum`, `verified` reste en V13 tant
+  que le système Cosmere n'y tourne pas, #42). Rien qui casse en V14 (note `notes/foundry.md` de l'atelier).
 - Système `cosmere-rpg` 3.0.0 minimum : le 2.1.0 installé chez l'humain n'est **pas** une cible (il migre son monde
   en v3, décision du 2026-12-10) ; vérifier dans les clones de l'atelier que ce qu'on utilise existe en 3.1.2.
 
@@ -67,6 +68,16 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - `test:release` : instance `…-release` sans module lié, installation par l'URL du manifeste dans `/setup`, version
   vérifiée, puis un style posé dans le monde.
 - Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
+
+### Banc V14 (`npm run test:v14`, sur le poste seulement)
+
+- Le système Cosmere n'a pas de version V14 : `tests/e2e/v14/global-setup.ts` pose dans l'instance V14 de l'atelier
+  une **doublure** de système (identifiant `cosmere-rpg`, aucun contenu) et son monde. On n'essaie que ce qui tient à
+  Foundry : ni modules officiels, ni images du système (soleil, chevrons, rendu « comme les livres » non vérifiés).
+- Rejoue `editor.spec.ts` et `semantic-form.spec.ts`, plus `v14/detached.spec.ts` (journal et éditeur détachés).
+  À rejouer avec le banc V13 avant de fusionner une PR qui change ce qui se voit en jeu.
+- Différences V13 / V14 rencontrées : page de connexion (`userId`), menu d'en-tête en menu contextuel (entrées sans
+  `data-action`), classe d'un nœud de l'éditeur dans `attrs.classes` au lieu de `attrs._preserve.class`.
 
 ### Banc pixel perfect (`npm run test:pixel`, sur le poste seulement)
 
@@ -139,6 +150,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Les feuilles `cjs-*` écrivent chaque règle de page
   `:is(.sheet.journal-entry.<style> .journal-entry-page, .sheet.cjs-editor.<style> .editor-content)` : même
   spécificité que la page lue (rien ne change à la lecture) ; `tests/css.test.ts` le vérifie.
+- Sections repliables : `details` / `summary` natifs, dessinés par les deux thèmes, sans classe ; gabarit dans le
+  menu « Encarts ». Dans l'éditeur, leur contenu reste visible (`journal-styler.css`).
 - Menu « Encarts » (`getProseMirrorMenuDropDowns`, `src/inserts.ts`) : un gabarit par classe commune (hors image
   centrée, déjà dans l'éditeur), titre et texte à remplacer traduits ; une pastille s'insère dans le paragraphe, un bloc
   entre les blocs ; le premier texte à remplacer est sélectionné. Le document édité est retrouvé par le

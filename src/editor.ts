@@ -119,10 +119,14 @@ export interface PMView {
   nodeDOM(pos: number): Node | null;
 }
 
-/** La classe qu'un nœud a gardée de son HTML (`_preserve`, capture des attributs du schéma de Foundry). */
+/**
+ * La classe qu'un nœud a gardée de son HTML, capturée par le schéma de Foundry : dans `_preserve.class` en V13, dans
+ * `classes` en V14 (lu sur les nœuds des deux, sans brancher sur la génération).
+ */
 const preservedClass = (attrs: Record<string, unknown>) => {
   const preserve = attrs._preserve as { class?: unknown } | undefined;
-  return typeof preserve?.class === 'string' ? preserve.class : '';
+  const value = preserve?.class ?? attrs.classes;
+  return typeof value === 'string' ? value : '';
 };
 
 /**

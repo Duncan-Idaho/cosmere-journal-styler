@@ -4,3 +4,11 @@
  * Le J1 applique les styles existants (système, modules officiels) tels quels : ce fichier ne touche à aucun bloc de
  * contenu des livres (`sl-*`, `mb-*`) ni aux classes des styles officiels (décision de l'humain, recette #7).
  */
+
+/*
+ * Éditeur d'une page : le contenu d'une section repliable reste visible et modifiable, qu'elle soit ouverte ou non ;
+ * à la lecture, elle reste repliée.
+ */
+.sheet.cjs-editor .editor-content details::details-content {
+  content-visibility: visible;
+}
