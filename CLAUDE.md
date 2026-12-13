@@ -161,7 +161,7 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   les seuls outils de Foundry prend le rendu du thème.
 - Les deux styles sont des **thèmes** (#34, décisions de l'humain) : les classes communes (`COMMON`), nommées d'après
   le sens, sans préfixe de famille (`cjs-note`, `cjs-rules`, `cjs-read-aloud`, `cjs-character`, `cjs-foundry`,
-  `cjs-sidebar` ; blocs d'une seule famille : `cjs-legacy`, `cjs-gilded`, `cjs-time-skip-forward`/`-backward`,
+  `cjs-sidebar` ; blocs d'une seule famille : `cjs-spotlight`, `cjs-antagonist`, `cjs-time-skip-forward`/`-backward`,
   `cjs-adversary-module`, `cjs-era-1`/`-2`, `cjs-pill-label`/
   `-value` et leurs variantes `-alt`). Chaque thème dessine **toutes** les classes communes (`tests/css.test.ts`) ; la
   classe du style sur la fiche décide de l'apparence. `img.centered` garde la classe de l'éditeur de Foundry.
@@ -247,8 +247,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   `clip-path` sur un ancêtre coupe le flou de ses descendants.
 - Portrait seul (`div.cjs-character > img`, Scenarios : posé avant l'encart) : `z-index: 1`, sinon le corps flouté de
   l'encart suivant le recouvre (#29) ; `tests/e2e/portrait.spec.ts` vérifie que rien n'est peint sur le portrait.
-- Blocs des livres Mistborn sous ce thème (#34), aux couleurs de Stormlight, sans image Mistborn : legacy (encart de
-  personnage à portrait rond), Gilded Few (bandeau ocre), lien entre les ères (encadré bleu vif), module d'adversaire
+- Blocs des livres Mistborn sous ce thème (#34), aux couleurs de Stormlight, sans image Mistborn : mise en avant d'un PJ
+  (`cjs-spotlight`, moment de legacy des livres : encart de personnage à portrait rond, bleu), antagoniste
+  (`cjs-antagonist`, Gilded Few des livres : bordeaux), lien entre les ères (encadré bleu vif), module d'adversaire
   (fond clair, titres centrés soulignés), épigraphe (italique, filet doré), pastilles d'ère (bleu, ocre). Sous
   `cjs-mistborn`, les pastilles de First Step prennent les couleurs Mistborn (gris, doré).
 

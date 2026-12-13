@@ -157,8 +157,8 @@ describe('entrées du module dans les menus de l’éditeur', () => {
     ]);
     expect(BLOCK_INSERTS.filter((insert) => insert.group === 2).map((i) => i.className)).toEqual([
       COMMON.character,
-      COMMON.legacy,
-      COMMON.gilded,
+      COMMON.spotlight,
+      COMMON.antagonist,
     ]);
     expect(block.find((entry) => entry.action === insertAction(BLOCK_INSERTS[1]!))!.cmd).toBe(
       BLOCK_INSERTS[1]!.className,

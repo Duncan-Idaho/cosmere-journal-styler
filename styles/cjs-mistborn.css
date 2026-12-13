@@ -670,12 +670,12 @@
 }
 
 /*
- * Encarts de personnage (cjs-character, cjs-legacy, cjs-gilded) : titre `h4`, portrait (image enfant direct,
+ * Encarts de personnage (cjs-character, cjs-spotlight, cjs-antagonist) : titre `h4`, portrait (image enfant direct,
  * facultative), texte. Rendu de l'encart des aventures : bandeau gris, corps flou à coin coupé de 40 px, filet gris
  * de 3 px ; portrait en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
  *
  * - le cadre du portrait : `::before`, flottant à droite (il écarte le texte de 120 px, sur la hauteur du portrait),
- *   hexagone (cercle pour le moment de legacy) ;
+ *   hexagone (cercle pour la mise en avant d'un PJ) ;
  * - le portrait : l'image, posée en absolu sur le cadre, même masque ;
  * - le fond du corps et le filet : `h4::before` et `h4::after`, du bas du titre (position d'ancrage) au bas du bloc.
  * Masque hexagonal : mb-journal.scss du système (MIT).
@@ -684,7 +684,7 @@
     .sheet.journal-entry.cjs-mistborn .journal-entry-page,
     .sheet.cjs-editor.cjs-mistborn .editor-content
   )
-  :is(.cjs-character, .cjs-legacy, .cjs-gilded) {
+  :is(.cjs-character, .cjs-spotlight, .cjs-antagonist) {
   --cjs-mb-rp-header: var(--mistborn-journal-rp-header);
   --cjs-mb-rp-body: var(--mistborn-journal-rp-background);
   --cjs-mb-rp-title: var(--cosmere-color-white);
@@ -803,19 +803,19 @@
     .sheet.journal-entry.cjs-mistborn .journal-entry-page,
     .sheet.cjs-editor.cjs-mistborn .editor-content
   )
-  :is(.cjs-character, .cjs-legacy, .cjs-gilded):has(> img):has(> :not(img)) {
+  :is(.cjs-character, .cjs-spotlight, .cjs-antagonist):has(> img):has(> :not(img)) {
   clear: right;
 }
 
 /*
- * Portrait seul (conteneur des livres sans encart, `div:is(.cjs-character, .cjs-legacy, .cjs-gilded)` à l'image seule) : un bloc de hauteur nulle,
+ * Portrait seul (conteneur des livres sans encart, `div:is(.cjs-character, .cjs-spotlight, .cjs-antagonist)` à l'image seule) : un bloc de hauteur nulle,
  * le portrait posé en haut à droite, sur ce qui précède, comme dans les aventures.
  */
 :is(
     .sheet.journal-entry.cjs-mistborn .journal-entry-page,
     .sheet.cjs-editor.cjs-mistborn .editor-content
   )
-  :is(.cjs-character, .cjs-legacy, .cjs-gilded):not(:has(> :not(img))) {
+  :is(.cjs-character, .cjs-spotlight, .cjs-antagonist):not(:has(> :not(img))) {
   display: block;
   padding: 0;
 
@@ -828,21 +828,21 @@
   }
 }
 
-/* Moment de legacy : portrait rond (masque du système). */
+/* Mise en avant d'un PJ (moment de legacy des livres, #38) : portrait rond (masque du système), gris des livres. */
 :is(
     .sheet.journal-entry.cjs-mistborn .journal-entry-page,
     .sheet.cjs-editor.cjs-mistborn .editor-content
   )
-  .cjs-legacy {
+  .cjs-spotlight {
   --cjs-mb-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='45'/></svg>");
 }
 
-/* Gilded Few : bandeau, filet et cadre du portrait dorés, titre noir, corps presque blanc. */
+/* Antagoniste (Gilded Few des livres, #38) : bandeau, filet et cadre du portrait dorés, titre noir, corps presque blanc. */
 :is(
     .sheet.journal-entry.cjs-mistborn .journal-entry-page,
     .sheet.cjs-editor.cjs-mistborn .editor-content
   )
-  .cjs-gilded {
+  .cjs-antagonist {
   --cjs-mb-rp-header: var(--mistborn-journal-tag-yellow);
   --cjs-mb-rp-body: oklab(99.128% 0.00027 0.00273);
   --cjs-mb-rp-title: black;
@@ -1179,8 +1179,8 @@
     .cjs-foundry,
     .cjs-sidebar,
     .cjs-character,
-    .cjs-legacy,
-    .cjs-gilded,
+    .cjs-spotlight,
+    .cjs-antagonist,
     .cjs-time-skip-forward,
     .cjs-time-skip-backward,
     .cjs-adversary-module,

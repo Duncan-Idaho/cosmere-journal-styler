@@ -72,8 +72,8 @@ export const BLOCK_INSERTS: readonly Insert[] = [
   insert(COMMON.timeSkipBackward, 1, titledBox(COMMON.timeSkipBackward)),
   insert(COMMON.adversaryModule, 1, titledBox(COMMON.adversaryModule)),
   insert(COMMON.character, 2, character(COMMON.character)),
-  insert(COMMON.legacy, 2, character(COMMON.legacy)),
-  insert(COMMON.gilded, 2, character(COMMON.gilded)),
+  insert(COMMON.spotlight, 2, character(COMMON.spotlight)),
+  insert(COMMON.antagonist, 2, character(COMMON.antagonist)),
 ];
 
 /** Les gabarits de Format → En ligne : les pastilles, par paires (libellé puis valeur). */

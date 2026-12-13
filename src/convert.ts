@@ -5,7 +5,7 @@
 // Chaque bloc reconnu prend sa classe commune (`cjs-note`…, #34) à la place de sa classe officielle : sa sortie n'a
 // plus de classe officielle, et chaque règle ne reconnaît que des classes officielles (idempotente).
 
-import { BLOCKS, COMMON, toCommonClasses } from './blocks';
+import { BLOCKS, COMMON, RETIRED, toCommonClasses } from './blocks';
 
 const FAMILIES = ['sl', 'mb'] as const;
 const both = (name: string) => FAMILIES.map((family) => `${family}-${name}`);
@@ -523,6 +523,8 @@ const RENAMED = BLOCKS.filter((block) => block.kind === 'list' || block.kind ===
 
 function convertClasses(root: HTMLElement): void {
   for (const element of all(root, RENAMED.join(', '))) toCommonClasses(element);
+  for (const [old, now] of Object.entries(RETIRED))
+    for (const element of all(root, `.${old}`)) element.classList.replace(old, now);
 }
 
 /**
