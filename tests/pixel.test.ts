@@ -268,8 +268,11 @@ describe('arbitrages', () => {
     for (const a of ARBITRAGES) {
       expect(SOURCES.map((source) => source.label)).toContain(a.source);
       expect(BLOCKS.map((block) => block.id)).toContain(a.block);
-      expect(a.maxDelta).toBeGreaterThan(THRESHOLD);
-      expect(a.strongPixels).toBeGreaterThan(0);
+      // Un écart de taille est rouge quelle que soit la couleur (#15 : capture d'une rangée de plus, image identique).
+      if (a.sizes[0] === a.sizes[1]) {
+        expect(a.maxDelta).toBeGreaterThan(THRESHOLD);
+        expect(a.strongPixels).toBeGreaterThan(0);
+      }
       expect(a.reason).toMatch(/#\d+/);
     }
   });

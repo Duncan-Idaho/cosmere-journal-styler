@@ -22,6 +22,8 @@ export interface Arbitrage {
 /**
  * Décisions de l'humain, captures à l'appui : `cjs-stormlight` le 2026-12-11 (#31 ; `limited` de Stonewalkers dès
  * #21), `cjs-mistborn` le 2026-12-11 (#22). Mesures relevées par `npm run test:pixel` (deux passages identiques).
+ * Paragraphes vides retirés et marge des blocs (#15) : cinq écarts acceptés le 2026-12-13 (arrondis et anticrénelage
+ * d'un décalage de moins d'un pixel, marge voulue entre deux blocs).
  */
 export const ARBITRAGES: readonly Arbitrage[] = [
   {
@@ -213,8 +215,8 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 4,
     occurrence: 1,
     reason:
-      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31)',
-    strongPixels: 603,
+      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31) ; texte décalé de moins d’un pixel par la marge des blocs (#15)',
+    strongPixels: 614,
     maxDelta: 225,
     sizes: ['638×106', '638×106'],
   },
@@ -280,6 +282,48 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     strongPixels: 603,
     maxDelta: 225,
     sizes: ['638×161', '638×161'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-bridge-nine',
+    block: 'sl-foundry',
+    page: 6,
+    occurrence: 1,
+    reason:
+      'bloc décalé d’un quart de pixel (paragraphes vides retirés, marge des blocs) : hauteur arrondie à 94 px, texte un pixel plus bas (#15)',
+    strongPixels: 7292,
+    maxDelta: 245,
+    sizes: ['638×93', '638×94'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-stonewalkers',
+    block: 'sl-blue',
+    page: 4,
+    occurrence: 1,
+    reason:
+      'bloc suivant collé dans le livre, 8 px plus bas chez nous (marge voulue entre deux blocs), anticrénelage du texte (#15)',
+    strongPixels: 638,
+    maxDelta: 233,
+    sizes: ['638×107', '638×107'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-handbook',
+    block: 'glyph-quote.center',
+    page: 4,
+    occurrence: 1,
+    reason: 'épigraphe décalée de 3 px : son fond flouté varie de 17/255 au plus (#15)',
+    strongPixels: 3,
+    maxDelta: 17,
+    sizes: ['572×130', '572×130'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'centered',
+    page: 2,
+    occurrence: 1,
+    reason: 'capture d’une rangée de plus (décalage de moins d’un pixel), image identique (#15)',
+    strongPixels: 0,
+    maxDelta: 0,
+    sizes: ['600×432', '600×433'],
   },
 ];
 

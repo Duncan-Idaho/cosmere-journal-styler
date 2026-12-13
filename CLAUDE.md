@@ -105,8 +105,10 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   la zone de l'écart grossie ×6 ; et une fiche par capture dans `test-results/pixel-fiches/`. Elle lit les
   `resultats.json` laissés par le banc dans `test-results/pixel/`. Chaque demande de validation à l'humain est
   précédée de la fiche de ce cas (décision de l'humain, #31).
-- Liste d'arbitrages au 2026-12-11 : 13 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
-  filets et coins coupés des encarts de personnage, `limited` de Stonewalkers), 11 pour `cjs-mistborn` (#22).
+- Liste d'arbitrages au 2026-12-13 : 15 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
+  filets et coins coupés des encarts de personnage, `limited` de Stonewalkers ; décalages de moins d'un pixel et marge
+  entre deux blocs, #15), 13 pour `cjs-mistborn` (#22, #15). Un arbitrage de tailles différentes accepte un écart de
+  taille (capture d'une rangée de plus).
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
