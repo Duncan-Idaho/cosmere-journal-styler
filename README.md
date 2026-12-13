@@ -6,6 +6,10 @@ books (Starter Rules, Stormlight modules), chosen from the journal itself.
 > [!WARNING]
 > **AI notice:** this module is written by an AI (Claude), under human direction.
 
+## About this module
+
+A personal module, shared publicly in case it helps someone else. It is written with AI assistance and developed separately: it is not affiliated with The Metalworks or with any community module, and it does not aim to replace any of them. No contributions or requests are sent to those projects.
+
 Work in progress. Planned for the first version:
 
 - a **Style** button in the journal sheet header (for anyone who can edit the journal) that applies the look of the Starter Rules or of an
