@@ -1,6 +1,6 @@
 // Instance de feuilletage pour l'humain (`npm run demo`) : module construit lié, tous les modules officiels Cosmere
-// (Stormlight et Mistborn) que la licence de l'atelier donne, installés depuis la source et actifs, aventures
-// importées, journal catalogue du module créé. L'instance reste en marche ; arrêt : `instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
+// (Stormlight et Mistborn) que la licence de l'instance donne, installés depuis la source et actifs, aventures
+// importées, journal catalogue du module créé. L'instance reste en marche ; arrêt : `tests/e2e/lanceur/instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
 // Rien de ce contenu n'entre dans le dépôt : il est téléchargé dans l'instance, hors du dépôt.
 import { chromium, test } from '@playwright/test';
 import { GM, MODULE_ID, PLAYER, WORLD, withoutUrls } from '../content';

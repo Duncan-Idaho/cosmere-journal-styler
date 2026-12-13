@@ -8,7 +8,7 @@ import { installModules } from './premium';
 import { enableModules, seedWorld } from './seed';
 
 export interface SetupOptions {
-  /** Nom de l'instance de l'atelier. */
+  /** Nom de l'instance de test. */
   name: string;
   /** Modules officiels installés depuis la source. */
   installed: readonly string[];
