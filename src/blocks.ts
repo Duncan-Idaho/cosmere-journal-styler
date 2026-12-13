@@ -118,7 +118,7 @@ export function readAloud(classes: readonly string[], content: readonly Flow[]):
 }
 
 /**
- * Encart de personnage (fiche de PNJ, moment de legacy, Gilded Few) : titre de rang 4, puis le portrait (facultatif,
+ * Encart de personnage (fiche de PNJ, mise en avant d'un PJ, antagoniste) : titre de rang 4, puis le portrait (facultatif,
  * image enfant direct du bloc), puis le texte, qui passe à côté du portrait. La forme du portrait (hexagone, cercle)
  * suit la classe du bloc.
  * `<div class="cjs-character"><h4>Nom</h4><img src="…"><p>…</p></div>`
@@ -224,8 +224,8 @@ export const COMMON = {
   list: 'cjs-list',
   readAloud: 'cjs-read-aloud',
   character: 'cjs-character',
-  legacy: 'cjs-legacy',
-  gilded: 'cjs-gilded',
+  spotlight: 'cjs-spotlight',
+  antagonist: 'cjs-antagonist',
   timeSkipForward: 'cjs-time-skip-forward',
   timeSkipBackward: 'cjs-time-skip-backward',
   adversaryModule: 'cjs-adversary-module',
@@ -237,6 +237,15 @@ export const COMMON = {
   pillLabelAlt: 'cjs-pill-label-alt',
   pillValueAlt: 'cjs-pill-value-alt',
 } as const;
+
+/**
+ * Classes communes publiées par les v0.3.0-beta puis renommées d'après le sens (#38) : la conversion les remplace,
+ * un journal qui en porte est donc encore proposé à la conversion.
+ */
+export const RETIRED: Readonly<Record<string, string>> = {
+  'cjs-legacy': COMMON.spotlight,
+  'cjs-gilded': COMMON.antagonist,
+};
 
 const SENSE = {
   chapter: 'Chapter title, at the top of a page.',
@@ -316,17 +325,17 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'portrait',
     ['mb-legacy-img'],
-    [COMMON.legacy],
-    'Legacy box',
-    'Legacy moment: how to tie the past of one hero to the scene; round portrait.',
+    [COMMON.spotlight],
+    'Player spotlight box',
+    'Spotlight on one player character: how to tie their past (legacy) to the scene; round emblem.',
   ),
   block(
     'mistborn',
     'portrait',
     ['mb-gilded-img'],
-    [COMMON.gilded],
-    'Gilded Few box',
-    'Resources and tactics of one of the Gilded Few antagonists.',
+    [COMMON.antagonist],
+    'Antagonist box',
+    'An antagonist for the GM: their tactics in a fight, or their resources.',
   ),
   block(
     'mistborn',

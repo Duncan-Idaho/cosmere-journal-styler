@@ -65,8 +65,8 @@ const BOXES = [
   'cjs-sidebar',
   'cjs-read-aloud',
   'cjs-character',
-  'cjs-legacy',
-  'cjs-gilded',
+  'cjs-spotlight',
+  'cjs-antagonist',
   'cjs-time-skip-forward',
   'cjs-time-skip-backward',
   'cjs-adversary-module',
@@ -217,8 +217,24 @@ describe('encarts à portrait sous Mistborn', () => {
   it('un encart à portrait commence sous le portrait qui déborde du précédent', () => {
     const css = withoutComments(read('cjs-mistborn.css'));
     expect(css).toMatch(
-      /:is\(\.cjs-character, \.cjs-legacy, \.cjs-gilded\):has\(> img\)[^{]*\{[^}]*clear:\s*right/,
+      /:is\(\.cjs-character, \.cjs-spotlight, \.cjs-antagonist\):has\(> img\)[^{]*\{[^}]*clear:\s*right/,
     );
+  });
+});
+
+// Couleurs décidées par l'humain (#38) : sous Stormlight, la mise en avant d'un PJ en bleu et l'antagoniste en
+// bordeaux, pour qu'ils se distinguent de l'encart de personnage (doré) ; sous Mistborn, le rendu des livres.
+describe("mise en avant d'un PJ et antagoniste sous Stormlight", () => {
+  const css = withoutComments(read('cjs-stormlight.css')).replace(/\s+/g, ' ');
+  const header = (cls: string) =>
+    css.match(new RegExp(`\\.${cls} \\{[^}]*--cjs-sl-rp-header: ([^;]+);`))?.[1];
+
+  it('cjs-spotlight : bandeau bleu', () => {
+    expect(header('cjs-spotlight')).toBe('var(--stormlight-journal-pr-blue)');
+  });
+
+  it('cjs-antagonist : bandeau bordeaux', () => {
+    expect(header('cjs-antagonist')).toBe('var(--stormlight-journal-me-header)');
   });
 });
 
@@ -232,8 +248,8 @@ describe.each(FAMILIES)('espacement des blocs — $name ($style)', ({ style }) =
     'cjs-foundry',
     'cjs-sidebar',
     'cjs-character',
-    'cjs-legacy',
-    'cjs-gilded',
+    'cjs-spotlight',
+    'cjs-antagonist',
     'cjs-time-skip-forward',
     'cjs-time-skip-backward',
     'cjs-adversary-module',
