@@ -215,8 +215,8 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 4,
     occurrence: 1,
     reason:
-      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31) ; texte décalé de moins d’un pixel par la marge des blocs (#15)',
-    strongPixels: 614,
+      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31)',
+    strongPixels: 603,
     maxDelta: 225,
     sizes: ['638×106', '638×106'],
   },
@@ -278,8 +278,8 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 3,
     occurrence: 1,
     reason:
-      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31)',
-    strongPixels: 603,
+      'icône 1,5 px plus haute : 3,5 px retenu (Handbook, First Step, Bridge Nine, Speak the Words), 5 px ici (#31) ; texte décalé de moins d’un pixel par la marge des blocs (#15)',
+    strongPixels: 614,
     maxDelta: 225,
     sizes: ['638×161', '638×161'],
   },
