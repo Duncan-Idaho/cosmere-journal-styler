@@ -136,6 +136,10 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   pas reconnu reste tel quel (au caractère près s'il n'y a rien à convertir). Chaque bloc reconnu prend ses classes
   communes (`toCommonClasses`) ; listes et pastilles aussi. Pas de rattrapage des journaux convertis par v0.2.0-beta.1
   vers `sl-*`/`mb-*` (décision de l'humain, #34).
+- Contenu embarqué (`@Embed`, `[data-content-embed]`) : Foundry le tire à chaque rendu d'un autre document, souvent
+  un compendium officiel, sous sa forme datée ; sous un style `cjs-*`, `convertEmbeds` (`src/render.ts`) le convertit
+  sur place à l'affichage (`convertElement`), sans rien enregistrer. Sans cela, le banc pixel voit des pages décalées
+  d'une fraction de pixel (World Guide, Starter Rules Mistborn).
 - `src/conversion.ts` : pages d'un journal concernées, fenêtre Oui / Non, une mise à jour par page ; entrée
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
 - Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur

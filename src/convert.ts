@@ -516,11 +516,9 @@ function convertClasses(root: HTMLElement): void {
   for (const element of all(root, RENAMED.join(', '))) toCommonClasses(element);
 }
 
-/** La page en forme sémantique ; `html` lui-même s'il n'y a rien à convertir. */
-export function convertHtml(html: string): string {
-  const document = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
-  const root = document.body;
-  const before = root.innerHTML;
+/** Convertit sur place le contenu d'un élément (forme datée → forme sémantique). */
+export function convertElement(root: HTMLElement): void {
+  const document = root.ownerDocument;
   convertPortraits(document, root);
   convertBoxes(document, root);
   convertNpcModules(document, root);
@@ -530,5 +528,13 @@ export function convertHtml(html: string): string {
   convertChapterHeaders(document, root);
   convertCenteredImages(root);
   convertClasses(root);
+}
+
+/** La page en forme sémantique ; `html` lui-même s'il n'y a rien à convertir. */
+export function convertHtml(html: string): string {
+  const document = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const root = document.body;
+  const before = root.innerHTML;
+  convertElement(root);
   return root.innerHTML === before ? html : root.innerHTML;
 }
