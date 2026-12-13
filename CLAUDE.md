@@ -158,7 +158,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`.
 - Fenêtres détachées (V14, #41) : un éditeur y émet `plugins` sur le `document` de sa fenêtre ; l'écouteur y est
   reposé par le hook `openDetachedWindow` (jamais émis en V13). Sur ce chemin, pas d'`instanceof` sur un nœud du DOM.
-  Lu dans le code V14, pas essayé en jeu.
+  Essayé en V14 par `npm run test:v14` (doublure de
+  système).
 
 ### Conversion de la forme datée
 
