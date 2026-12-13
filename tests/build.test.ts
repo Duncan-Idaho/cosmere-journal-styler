@@ -40,6 +40,10 @@ describe('module construit', () => {
     expect(hooks.has('init')).toBe(true);
     expect(hooks.has('ready')).toBe(true);
     expect(hooks.has('getHeaderControlsJournalEntrySheet')).toBe(true);
+    // Édition d'une page (#15).
+    expect(hooks.has('renderJournalEntryPageProseMirrorSheet')).toBe(true);
+    expect(hooks.has('updateJournalEntry')).toBe(true);
+    expect(hooks.has('getProseMirrorMenuDropDowns')).toBe(true);
     // Posé à `ready` seulement : après les hooks de rendu des modules officiels, chargés après celui-ci.
     expect(hooks.has('renderJournalEntrySheet')).toBe(false);
     vi.stubGlobal('game', {});

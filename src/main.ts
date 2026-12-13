@@ -7,7 +7,15 @@ import {
   offerConversion,
   type ConvertibleEntry,
 } from './conversion';
+import {
+  applyEditorStyle,
+  editorDocumentUuid,
+  insertCommand,
+  tableClassPlugin,
+  type ProseMirrorApi,
+} from './editor';
 import { resolveStyle, type FlagDocument } from './flag';
+import { insertsMenu, type DropDownConfig } from './inserts';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
 import { applyGlyph, applyImage, applyStyle, convertEmbeds } from './render';
 import { availableStyles, knownStyleIds, stormlightGlyph, timeSkipArt } from './styles';
@@ -30,6 +38,37 @@ const legacySettings = () => game.settings as unknown as LegacySettings;
 
 const isModuleActive = (moduleId: string) => game.modules?.get(moduleId)?.active === true;
 
+/** Le style à appliquer à un journal, à son rendu ou à celui de l'éditeur d'une de ses pages. */
+const styleOf = (entry: FlagDocument) =>
+  resolveStyle(entry, availableStyles(isModuleActive), knownStyleIds());
+
+/** Les images des modules officiels actifs que les feuilles du module lisent sur la fiche (soleil, chevrons). */
+function applyImages(element: HTMLElement): void {
+  // Le soleil de l'encart jaune, pris à un module officiel actif : adresse absolue, la feuille du module la lit.
+  const glyph = stormlightGlyph(isModuleActive);
+  applyGlyph(element, glyph === undefined ? undefined : foundry.utils.getRoute(glyph));
+  // Les chevrons du lien entre les ères, pris au module Mistborn Legacy s'il est actif.
+  for (const [name, src] of Object.entries(timeSkipArt(isModuleActive)))
+    applyImage(element, name, src === undefined ? undefined : foundry.utils.getRoute(src));
+}
+
+/** La fenêtre d'édition d'une page de texte (`JournalEntryPageProseMirrorSheet`, V13 et V14). */
+interface PageSheet {
+  isView: boolean;
+  rendered: boolean;
+  element: HTMLElement;
+  document: { parent: FlagDocument | null };
+}
+
+/** Pose le style du journal sur la fenêtre d'édition d'une page ; rien quand la page est lue dans le journal. */
+function styleEditor(app: PageSheet): void {
+  const entry = app.document.parent;
+  if (app.isView || !app.rendered || entry === null) return;
+  const style = styleOf(entry);
+  applyEditorStyle(app.element, style);
+  if (isModuleStyle(style)) applyImages(app.element);
+}
+
 /** API publique : `game.modules.get('cosmere-journal-styler').api`. */
 const api = {
   /** Crée le journal catalogue (chaque bloc des styles du module) et le rend. */
@@ -48,22 +87,17 @@ Hooks.once('init', () => {
   registerLegacySetting(legacySettings());
   const module = game.modules?.get(MODULE_ID) as { api?: unknown } | undefined;
   if (module) module.api = api;
+  document.addEventListener('plugins', addEditorPlugins);
 });
 
 Hooks.once('ready', () => {
   // Posé à `ready` : les modules officiels, chargés après celui-ci, enregistrent leur hook de rendu au chargement ;
   // le nôtre doit passer après pour que le style choisi l'emporte sur celui du module d'origine du journal.
   hooks.on('renderJournalEntrySheet', (app: JournalSheet, element: HTMLElement) => {
-    const known = knownStyleIds();
-    const style = resolveStyle(app.document, availableStyles(isModuleActive), known);
-    applyStyle(element, app.document.name, style, known);
+    const style = styleOf(app.document);
+    applyStyle(element, app.document.name, style, knownStyleIds());
     if (isModuleStyle(style)) convertEmbeds(element);
-    // Le soleil de l'encart jaune, pris à un module officiel actif : adresse absolue, la feuille du module la lit.
-    const glyph = stormlightGlyph(isModuleActive);
-    applyGlyph(element, glyph === undefined ? undefined : foundry.utils.getRoute(glyph));
-    // Les chevrons du lien entre les ères, pris au module Mistborn Legacy s'il est actif.
-    for (const [name, src] of Object.entries(timeSkipArt(isModuleActive)))
-      applyImage(element, name, src === undefined ? undefined : foundry.utils.getRoute(src));
+    applyImages(element);
   });
   void convertLegacyStyles({
     isActiveGM: game.users?.activeGM?.isSelf === true,
@@ -115,3 +149,61 @@ hooks.on('getHeaderControlsJournalEntrySheet', (app: JournalSheet, controls: Hea
     });
   });
 });
+
+// Édition d'une page (#15) : la fenêtre de l'éditeur prend le style du journal, à son rendu et quand le style change.
+hooks.on('renderJournalEntryPageProseMirrorSheet', (app) =>
+  styleEditor(app as unknown as PageSheet),
+);
+(Hooks as unknown as { on(hook: string, fn: (entry: unknown) => void): number }).on(
+  'updateJournalEntry',
+  (entry) => {
+    // Les fenêtres ouvertes seulement (`foundry.applications.instances`) : `page.sheet` en créerait une par page.
+    const open = foundry.applications.instances as unknown as Map<string, Partial<PageSheet>>;
+    for (const app of open.values())
+      if (app.document?.parent === entry && 'isView' in app) styleEditor(app as PageSheet);
+  },
+);
+
+/** Le global `ProseMirror` de Foundry (V13 et V14). */
+const proseMirror = () =>
+  (
+    globalThis as unknown as {
+      ProseMirror: ProseMirrorApi & { Plugin: new (spec: never) => unknown };
+    }
+  ).ProseMirror;
+
+/** Le style du journal d'une page éditée, d'après un élément de son éditeur ; aucun hors d'une page de journal. */
+function editedPageStyle(element: Element): string | undefined {
+  const uuid = editorDocumentUuid(element);
+  if (uuid === undefined) return undefined;
+  const page = fromUuidSync(uuid) as { documentName?: string; parent?: FlagDocument | null } | null;
+  if (page?.documentName !== 'JournalEntryPage' || !page.parent) return undefined;
+  return styleOf(page.parent);
+}
+
+// Menu « Encarts » : dans l'éditeur d'une page d'un journal sous un style du module (#15).
+(
+  Hooks as unknown as {
+    on(
+      hook: 'getProseMirrorMenuDropDowns',
+      fn: (
+        menu: { view: { dom: Element } },
+        config: Record<string, DropDownConfig<unknown>>,
+      ) => void,
+    ): number;
+  }
+).on('getProseMirrorMenuDropDowns', (menu, config) => {
+  const menuConfig = insertsMenu(editedPageStyle(menu.view.dom), (insert) =>
+    insertCommand(insert, { pm: proseMirror(), localize }),
+  );
+  if (menuConfig) config.cjsInserts = menuConfig;
+});
+
+// Greffons de l'éditeur (`plugins`, émis par `<prose-mirror>` à son ouverture, remonte jusqu'au document) : la classe
+// des tableaux, que la vue de `prosemirror-tables` ne dessine pas, sous un style du module.
+function addEditorPlugins(event: Event): void {
+  const plugins = (event as CustomEvent<Record<string, unknown>>).detail;
+  if (!(event.target instanceof Element) || typeof plugins !== 'object' || plugins === null) return;
+  if (!isModuleStyle(editedPageStyle(event.target))) return;
+  plugins.cjsTableClasses = tableClassPlugin(proseMirror().Plugin as never);
+}
