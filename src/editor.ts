@@ -134,12 +134,11 @@ export function syncTableClasses(view: PMView): void {
   view.state.doc.descendants((node, pos) => {
     if (node.type.name !== 'table') return;
     const dom = view.nodeDOM(pos);
+    // Par `nodeName`, sans `instanceof` : dans une fenêtre détachée (V14), le nœud peut venir d'un autre « realm ».
     const table =
-      dom instanceof HTMLTableElement
-        ? dom
-        : dom instanceof HTMLElement
-          ? dom.querySelector(':scope > table')
-          : null;
+      dom?.nodeName === 'TABLE'
+        ? (dom as HTMLTableElement)
+        : (dom as Partial<Element> | null)?.querySelector?.(':scope > table');
     const className = preservedClass(node.attrs);
     if (table && table.className !== className) table.className = className;
   });

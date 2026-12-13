@@ -143,6 +143,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   centrée, déjà dans l'éditeur), titre et texte à remplacer traduits ; une pastille s'insère dans le paragraphe, un bloc
   entre les blocs ; le premier texte à remplacer est sélectionné. Le document édité est retrouvé par le
   `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`.
+- Fenêtres détachées (V14, #41) : un éditeur y émet `plugins` sur le `document` de sa fenêtre ; l'écouteur y est
+  reposé par le hook `openDetachedWindow` (jamais émis en V13). Sur ce chemin, pas d'`instanceof` sur un nœud du DOM.
+  Lu dans le code V14, pas essayé en jeu.
 
 ### Conversion de la forme datée
 
