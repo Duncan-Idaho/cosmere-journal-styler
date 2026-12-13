@@ -159,3 +159,56 @@ export function tableClassPlugin<Plugin>(
     },
   });
 }
+
+/** Ce que le module emploie du menu de l'éditeur (`ProseMirrorMenu`, V13 et V14) : sa vue, sa fenêtre « Image ». */
+export interface EditorMenu {
+  readonly view: object;
+  _insertImagePrompt(): unknown;
+}
+
+/** Le menu de chaque éditeur ouvert, par vue : retenu à sa création (`getProseMirrorMenuDropDowns`). */
+const menus = new WeakMap<object, EditorMenu>();
+
+export function rememberMenu(menu: EditorMenu): void {
+  menus.set(menu.view, menu);
+}
+
+interface DoubleClickView {
+  readonly state: {
+    readonly doc: unknown;
+    readonly tr: { setSelection(selection: unknown): unknown };
+  };
+  dispatch(tr: unknown): void;
+}
+
+/**
+ * Le double clic sur une image de l'éditeur ouvre la fenêtre « Image » de Foundry (#15), comme le bouton du menu
+ * une fois l'image sélectionnée : l'image est sélectionnée, puis la fenêtre s'ouvre, remplie de ses attributs.
+ */
+export function imageDoubleClickPlugin<Plugin>(
+  PluginClass: new (spec: {
+    props: {
+      handleDoubleClickOn: (
+        view: DoubleClickView,
+        pos: number,
+        node: { type: { name: string } },
+        nodePos: number,
+        event: Event,
+        direct: boolean,
+      ) => boolean;
+    };
+  }) => Plugin,
+  NodeSelection: { create(doc: unknown, pos: number): unknown },
+): Plugin {
+  return new PluginClass({
+    props: {
+      handleDoubleClickOn: (view, _pos, node, nodePos, _event, direct) => {
+        const menu = menus.get(view);
+        if (!direct || node.type.name !== 'image' || !menu) return false;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+        void menu._insertImagePrompt();
+        return true;
+      },
+    },
+  });
+}

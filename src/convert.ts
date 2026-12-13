@@ -414,7 +414,7 @@ function convertPortraits(document: Document, root: HTMLElement): void {
     const box = portraitBox(document, tables[0]!, image);
     if (!box) continue;
     // Ce qui entoure le tableau dans le conteneur n'est pas dans l'encart : il reste autour du bloc, à sa place,
-    // paragraphes vides compris (une ligne blanche de la page).
+    // (les paragraphes vides, sans hauteur dans les livres, sont retirés de la page à la fin : #15).
     const nodes = [...wrapper.childNodes].filter(
       (node) =>
         !isBlank(node) &&
@@ -516,9 +516,24 @@ function convertClasses(root: HTMLElement): void {
   for (const element of all(root, RENAMED.join(', '))) toCommonClasses(element);
 }
 
+/**
+ * Les paragraphes vides (« <p></p> », sans rien, pas même un saut de ligne) : sans hauteur dans les livres, mais d'une
+ * ligne sous les styles du module, comme dans l'éditeur (#15). Seul dans une case de tableau ou un élément de liste,
+ * il reste (le schéma de l'éditeur y veut un bloc), sans hauteur comme dans les livres.
+ */
+export function removeEmptyParagraphs(root: HTMLElement): void {
+  for (const paragraph of root.querySelectorAll('p')) {
+    if (paragraph.textContent?.trim() || paragraph.children.length) continue;
+    const parent = paragraph.parentElement;
+    if (parent?.matches('td, th, li') && parent.children.length === 1) continue;
+    paragraph.remove();
+  }
+}
+
 /** Convertit sur place le contenu d'un élément (forme datée → forme sémantique). */
 export function convertElement(root: HTMLElement): void {
   const document = root.ownerDocument;
+  const before = root.innerHTML;
   convertPortraits(document, root);
   convertBoxes(document, root);
   convertNpcModules(document, root);
@@ -528,9 +543,19 @@ export function convertElement(root: HTMLElement): void {
   convertChapterHeaders(document, root);
   convertCenteredImages(root);
   convertClasses(root);
+  // Seulement dans une page de la forme datée : une page sans rien à convertir reste telle quelle.
+  if (root.innerHTML !== before) removeEmptyParagraphs(root);
 }
 
 /** La page en forme sémantique ; `html` lui-même s'il n'y a rien à convertir. */
+/** Un HTML sans ses paragraphes vides ; tel quel, au caractère près, s'il n'en a pas. */
+export function withoutEmptyParagraphs(html: string): string {
+  const root = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body;
+  const before = root.innerHTML;
+  removeEmptyParagraphs(root);
+  return root.innerHTML === before ? html : root.innerHTML;
+}
+
 export function convertHtml(html: string): string {
   const document = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   const root = document.body;

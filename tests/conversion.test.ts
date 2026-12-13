@@ -50,6 +50,27 @@ describe('conversion d’un journal', () => {
     for (const other of others) expect(other.update).not.toHaveBeenCalled();
   });
 
+  // Les paragraphes vides des livres n'ont aucune hauteur ; sous les styles du module ils en ont une (#15) : un journal
+  // converti les perd dans toutes ses pages, même celles qui n'ont rien d'autre à convertir.
+  it('retire les paragraphes vides de toutes les pages du journal converti', async () => {
+    const dated = page(DATED);
+    const blank = page('<p>a</p><p></p><p>b</p>');
+    const untouched = page('<p>a</p>');
+    const count = await convertJournal(journal(dated, blank, untouched), {});
+    expect(count).toBe(1);
+    expect(dated.update).toHaveBeenCalledExactlyOnceWith({ 'text.content': SEMANTIC });
+    expect(blank.update).toHaveBeenCalledExactlyOnceWith({ 'text.content': '<p>a</p><p>b</p>' });
+    expect(untouched.update).not.toHaveBeenCalled();
+  });
+
+  it('un journal sans forme datée : ni question ni réécriture, paragraphes vides gardés', async () => {
+    const blank = page('<p>a</p><p></p><p>b</p>');
+    const deps = options();
+    expect(await offerConversion(journal(blank), deps)).toBe(0);
+    expect(deps.confirm).not.toHaveBeenCalled();
+    expect(blank.update).not.toHaveBeenCalled();
+  });
+
   it('demande confirmation ; Oui convertit et le dit', async () => {
     const dated = page(DATED);
     const deps = options();

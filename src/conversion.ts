@@ -1,7 +1,7 @@
 // Conversion d'un journal : ses pages de texte HTML à forme datée, après confirmation, une mise à jour par page.
 // La réécriture du HTML est dans `convert.ts`.
 import type { HeaderControl } from './control';
-import { convertHtml } from './convert';
+import { convertHtml, withoutEmptyParagraphs } from './convert';
 
 /** `CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML` : une page Markdown tire son HTML de sa source, elle reste telle quelle. */
 const HTML_FORMAT = 1;
@@ -17,22 +17,35 @@ export interface ConvertibleEntry {
   pages: Iterable<ConvertiblePage>;
 }
 
-/** Les pages à convertir et leur nouveau HTML. */
-function datedPages(entry: ConvertibleEntry, user: unknown) {
+/** Les pages de texte HTML que l'utilisateur peut modifier, et leur HTML. */
+function htmlPages(entry: ConvertibleEntry, user: unknown) {
   return [...entry.pages].flatMap((page) => {
     const { content, format } = page.text ?? {};
     if (page.type !== 'text' || !content || (format ?? HTML_FORMAT) !== HTML_FORMAT) return [];
-    if (!page.canUserModify(user, 'update')) return [];
+    return page.canUserModify(user, 'update') ? [{ page, content }] : [];
+  });
+}
+
+/** Les pages à convertir (forme datée) et leur nouveau HTML. */
+function datedPages(entry: ConvertibleEntry, user: unknown) {
+  return htmlPages(entry, user).flatMap(({ page, content }) => {
     const converted = convertHtml(content);
     return converted === content ? [] : [{ page, converted }];
   });
 }
 
-/** Convertit les pages à forme datée du journal ; rend leur nombre. */
+/**
+ * Convertit les pages à forme datée du journal ; rend leur nombre. Les paragraphes vides, sans hauteur dans les livres
+ * mais d'une ligne sous les styles du module (#15), sont retirés de toutes ses pages, même sans rien d'autre à
+ * convertir.
+ */
 export async function convertJournal(entry: ConvertibleEntry, user: unknown): Promise<number> {
-  const pages = datedPages(entry, user);
-  for (const { page, converted } of pages) await page.update({ 'text.content': converted });
-  return pages.length;
+  const dated = datedPages(entry, user).length;
+  for (const { page, content } of htmlPages(entry, user)) {
+    const converted = withoutEmptyParagraphs(convertHtml(content));
+    if (converted !== content) await page.update({ 'text.content': converted });
+  }
+  return dated;
 }
 
 export interface OfferOptions {

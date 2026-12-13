@@ -186,3 +186,97 @@ test('sans style du module : ni style dans l’éditeur, ni menu « Encarts »',
     }
   }
 });
+
+for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
+  test(`${style} : en-tête de l’éditeur lisible, paragraphe vide d’une ligne comme dans l’éditeur`, async ({
+    gm,
+  }) => {
+    const id = await styledJournal(gm, style, '<p>Avant.</p><p></p><p>Après.</p>');
+    try {
+      const journal = await openJournal(gm, id);
+      const view = journal.locator('.journal-entry-page').first();
+      const editor = await editFirstPage(gm, journal, id);
+      // Le titre de la page : dessiné comme le titre de page lu.
+      const title = (locator: Locator) =>
+        locator.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [
+            style.fontFamily,
+            style.fontSize,
+            style.fontWeight,
+            style.color,
+            style.borderBottom,
+          ].join(' | ');
+        });
+      expect(await title(editor.locator('.journal-header input.title'))).toBe(
+        await title(view.locator('.journal-page-header h1')),
+      );
+      // Les réglages de la page sur un fond sombre, texte clair : lisibles.
+      const luminance = (rgb: string) => {
+        const [r, g, b] = rgb.match(/\d+(\.\d+)?/g)!.map(Number);
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const metadata = editor.locator('.page-metadata');
+      const [background, color] = await metadata.evaluate((element) => [
+        getComputedStyle(element).backgroundColor,
+        getComputedStyle(element.querySelector('.show-title label')!).color,
+      ]);
+      expect(luminance(color!) - luminance(background!)).toBeGreaterThan(100);
+      // Un paragraphe vide : même hauteur à la lecture et dans l'éditeur.
+      const emptyHeight = (root: Locator) =>
+        root
+          .locator('p')
+          .nth(1)
+          .evaluate((element) => element.getBoundingClientRect().height);
+      const edited = await emptyHeight(editor.locator('.editor-content'));
+      expect(edited).toBeGreaterThan(10);
+      expect(await emptyHeight(view.locator('.journal-page-content'))).toBeCloseTo(edited, 0);
+    } finally {
+      await deleteJournal(gm, id);
+    }
+  });
+}
+
+test('cjs-mistborn : un encart à portrait commence sous le portrait du précédent', async ({
+  gm,
+}) => {
+  const box = (className: string) =>
+    `<div class="${className}"><h4>Titre</h4><img src="icons/svg/mystery-man-black.svg"><p>Texte.</p></div>`;
+  const id = await styledJournal(
+    gm,
+    'cjs-mistborn',
+    `${box('cjs-legacy')}<p></p>${box('cjs-gilded')}`,
+  );
+  try {
+    const journal = await openJournal(gm, id);
+    const view = journal.locator('.journal-entry-page').first();
+    const [firstImageBottom, secondTop] = await view.evaluate((root) => [
+      root.querySelector('.cjs-legacy > img')!.getBoundingClientRect().bottom,
+      root.querySelector('.cjs-gilded')!.getBoundingClientRect().top,
+    ]);
+    expect(secondTop).toBeGreaterThanOrEqual(firstImageBottom - 4);
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});
+
+test('double clic sur une image de l’éditeur : la fenêtre « Image » de Foundry s’ouvre, remplie', async ({
+  gm,
+}) => {
+  const id = await styledJournal(
+    gm,
+    undefined,
+    '<p>Texte.</p><img src="icons/svg/castle.svg"><p>Fin.</p>',
+  );
+  try {
+    const journal = await openJournal(gm, id);
+    const editor = await editFirstPage(gm, journal, id);
+    await editor.locator('.editor-content img').dblclick();
+    const dialog = gm.locator('.menu-dialog.prosemirror');
+    await expect(dialog.locator('file-picker[name="src"] input')).toHaveValue(
+      'icons/svg/castle.svg',
+    );
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});

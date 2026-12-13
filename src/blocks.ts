@@ -49,8 +49,8 @@ export interface Block {
   sense: string;
 }
 
-/** Image de portrait par défaut : le personnage anonyme de Foundry, référencé, jamais copié. */
-export const DEFAULT_PORTRAIT = 'icons/svg/mystery-man.svg';
+/** Image de portrait par défaut : le personnage anonyme de Foundry, en noir (visible sur fond clair, #15), référencé. */
+export const DEFAULT_PORTRAIT = 'icons/svg/mystery-man-black.svg';
 
 const classAttr = (classes: readonly string[]) => `class="${classes.join(' ')}"`;
 

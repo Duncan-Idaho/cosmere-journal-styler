@@ -116,8 +116,10 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   la zone de l'écart grossie ×6 ; et une fiche par capture dans `test-results/pixel-fiches/`. Elle lit les
   `resultats.json` laissés par le banc dans `test-results/pixel/`. Chaque demande de validation à l'humain est
   précédée de la fiche de ce cas (décision de l'humain, #31).
-- Liste d'arbitrages au 2026-12-11 : 13 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
-  filets et coins coupés des encarts de personnage, `limited` de Stonewalkers), 11 pour `cjs-mistborn` (#22).
+- Liste d'arbitrages au 2026-12-13 : 15 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
+  filets et coins coupés des encarts de personnage, `limited` de Stonewalkers ; décalages de moins d'un pixel et marge
+  entre deux blocs, #15), 13 pour `cjs-mistborn` (#22, #15). Un arbitrage de tailles différentes accepte un écart de
+  taille (capture d'une rangée de plus).
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
@@ -156,6 +158,14 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   centrée, déjà dans l'éditeur), titre et texte à remplacer traduits ; une pastille s'insère dans le paragraphe, un bloc
   entre les blocs ; le premier texte à remplacer est sélectionné. Le document édité est retrouvé par le
   `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`.
+- Recette (#15) : la fenêtre d'édition garde le cadre de la fiche ; titre de la page dessiné comme le titre de page lu,
+  réglages (niveau, affichage du titre) et barre de l'éditeur en panneau sombre à deux tons (`.sheet.cjs-editor.<style>`).
+  Un paragraphe vide garde une ligne à la lecture (`p:empty { min-height: 1lh }`) : ProseMirror lui en donne une
+  dans l'éditeur, et la règle `p:empty` de Foundry ne vise que les fenêtres `.app` (pas les ApplicationV2).
+  Sous Mistborn, un encart à portrait commence sous le portrait débordant du précédent (`clear: right`).
+- Double clic sur une image de l'éditeur d'une page de journal (tout style) : greffon `imageDoubleClickPlugin`, qui
+  sélectionne l'image et ouvre la fenêtre « Image » du menu (`_insertImagePrompt`, retenu par
+  `getProseMirrorMenuDropDowns`). Portrait par défaut des gabarits : `icons/svg/mystery-man-black.svg`.
 - Fenêtres détachées (V14, #41) : un éditeur y émet `plugins` sur le `document` de sa fenêtre ; l'écouteur y est
   reposé par le hook `openDetachedWindow` (jamais émis en V13). Sur ce chemin, pas d'`instanceof` sur un nœud du DOM.
   Essayé en V14 par `npm run test:v14` (doublure de
@@ -175,8 +185,16 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
 - Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur
   de personnage sans tableau : portrait hexagonal seul → `div.cjs-character > img` ; sans portrait → retiré. Ce qui
-  entoure le tableau dans un conteneur de personnage, paragraphes vides compris (une ligne blanche), reste autour du
-  bloc, à sa place (#22).
+  entoure le tableau dans un conteneur de personnage reste autour du bloc, à sa place (#22).
+- Paragraphes vides (`<p></p>`) : sans hauteur dans les livres, d'une ligne sous les styles du module (comme dans
+  l'éditeur, #15, option A de l'humain) : la conversion d'un journal les retire de toutes ses pages, et le contenu
+  embarqué les perd à l'affichage ; seul dans une case ou un élément de liste, il reste, sans hauteur (règle
+  `:not(td, th, li) > p:empty`). Un journal sans forme datée n'est ni proposé à la conversion ni réécrit.
+- Espacement des blocs (#15, idée de l'humain) : 8 px au-dessus et au-dessous de chaque bloc (la marge des
+  paragraphes vides des livres, qui fusionne avec celle d'un paragraphe voisin) ; aucune en tête ni en fin de page, ni
+  du côté d'un tableau. L'encart à lire est un bloc en ligne (ses marges s'ajoutent) : pas de marge, sauf du côté
+  d'une image. Mesuré sur les 744 blocs des journaux officiels (écart à son voisin visible, conversion d'avant contre
+  celle-ci) : 734 identiques ; 10 prennent 8 px (blocs collés entre eux ou à une image dans les livres).
 
 ### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
 

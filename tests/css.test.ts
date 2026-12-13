@@ -107,7 +107,8 @@ describe.each(FAMILIES)(
     // La fiche du journal, ou la fenêtre d'édition d'une de ses pages (#15) : `.sheet.cjs-editor.<style>`, posée par
     // src/editor.ts. Une règle de page vise aussi le contenu édité, à la même spécificité que la page lue.
     it('ne s’applique qu’aux fiches qui portent le style, et à leur éditeur', () => {
-      const sheet = `\\.sheet:is\\(\\.journal-entry, \\.cjs-editor\\)\\.${style}(?![\\w-])`;
+      // La fiche et la fenêtre d'édition (cadre, fond, couleurs), ou la fenêtre d'édition seule (en-tête, #15).
+      const sheet = `\\.sheet(:is\\(\\.journal-entry, \\.cjs-editor\\)|\\.cjs-editor)\\.${style}(?![\\w-])`;
       const page = (extra: string) =>
         `:is(.sheet.journal-entry.${style}${extra} .journal-entry-page, .sheet.cjs-editor.${style}${extra} .editor-content)`;
       let pages = 0;
@@ -162,7 +163,8 @@ describe.each(FAMILIES)(
     // Aucune tolérance de la forme datée (#14) : ni encadré en tableau, ni paragraphe vide, ni `limited`.
     it('n’est écrit que pour la forme sémantique', () => {
       expect(css).not.toMatch(/\.limited\b/);
-      expect(css).not.toMatch(/:empty\b/);
+      // Seule exception : un paragraphe vide garde une ligne, comme dans l'éditeur (#15) ; aucun autre élément vide.
+      expect(css.replace(/(^|[\s,(>])p:empty\b/g, '$1p')).not.toMatch(/:empty\b/);
       expect(css).not.toMatch(/\.(hex|circle)-img-container\b/);
       for (const table of datedTables) expect(css).not.toMatch(new RegExp(`\\.${table}\\b`));
       for (const box of BOXES)
@@ -189,5 +191,72 @@ describe('pastilles de First Step', () => {
     const css = withoutComments(read('cjs-stormlight.css'));
     expect(css).toContain('--stormlight-journal-pr-blue: #135baa');
     expect(css).toContain('--stormlight-journal-pr-yellow: #a5752b');
+  });
+});
+
+describe.each(FAMILIES)('édition et lecture identiques — $name ($style)', ({ style }) => {
+  const css = withoutComments(read(`${style}.css`));
+
+  // L'éditeur donne une ligne à un paragraphe vide (`<br>` de ProseMirror) ; la page lue aussi (#15).
+  it('un paragraphe vide garde une ligne', () => {
+    expect(css).toMatch(/p:empty\s*\{[^}]*min-height:\s*1lh/);
+    // Sauf seul dans une case de tableau ou un élément de liste : la case garde la hauteur des livres.
+    expect(css).toMatch(/:not\(td, th, li\) > p:empty\s*\{/);
+  });
+
+  // Fenêtre d'édition (#15) : titre au style du titre de page lu, réglages et barre de l'éditeur en panneau sombre.
+  it('dessine l’en-tête de la fenêtre d’édition', () => {
+    expect(css).toMatch(new RegExp(`\\.sheet\\.cjs-editor\\.${style}\\s*\\{`));
+    expect(css).toMatch(/input\.title\s*\{/);
+    expect(css).toMatch(/\.page-metadata\s*\{/);
+  });
+});
+
+describe('encarts à portrait sous Mistborn', () => {
+  // Le portrait déborde du bas de l'encart, comme dans les livres : l'encart suivant commence sous lui (#15).
+  it('un encart à portrait commence sous le portrait qui déborde du précédent', () => {
+    const css = withoutComments(read('cjs-mistborn.css'));
+    expect(css).toMatch(
+      /:is\(\.cjs-character, \.cjs-legacy, \.cjs-gilded\):has\(> img\)[^{]*\{[^}]*clear:\s*right/,
+    );
+  });
+});
+
+// Espacement des blocs (#15, idée de l'humain) : la marge qu'apportaient les paragraphes vides des livres, retirés à
+// la conversion ; aucune en tête ni en fin de page, ni du côté d'un tableau ou d'une image.
+describe.each(FAMILIES)('espacement des blocs — $name ($style)', ({ style }) => {
+  const css = withoutComments(read(`${style}.css`)).replace(/\s+/g, ' ');
+  const BLOCKS_WITH_MARGIN = [
+    'cjs-note',
+    'cjs-rules',
+    'cjs-foundry',
+    'cjs-sidebar',
+    'cjs-character',
+    'cjs-legacy',
+    'cjs-gilded',
+    'cjs-time-skip-forward',
+    'cjs-time-skip-backward',
+    'cjs-adversary-module',
+    'cjs-epigraph',
+  ];
+
+  // L'encart à lire, bloc en ligne, n'en a pas : sa ligne donne déjà l'écart des livres.
+  it('chaque bloc a 8 px au-dessus et au-dessous, sauf en bord de page et contre un tableau', () => {
+    const rule =
+      /:is\(([^)]*)\):has\(> :not\(img\)\) \{ margin-top: 8px; margin-bottom: 8px; &:first-child \{ margin-top: 0; \} &:last-child \{ margin-bottom: 0; \} &:has\(\+ table\) \{ margin-bottom: 0; \} table \+ & \{ margin-top: 0; \} \}/.exec(
+        css,
+      );
+    expect(rule, style).not.toBeNull();
+    const classes = rule![1]!.split(',').map((name) => name.trim().replace(/^\./, ''));
+    expect(classes.sort()).toEqual([...BLOCKS_WITH_MARGIN].sort());
+  });
+});
+
+describe.each(FAMILIES)('encart à lire contre une image — $name ($style)', ({ style }) => {
+  it('garde l’écart du paragraphe vide des livres', () => {
+    const css = withoutComments(read(`${style}.css`)).replace(/\s+/g, ' ');
+    expect(css).toMatch(
+      /\.cjs-read-aloud \{ &:has\(\+ img\) \{ margin-bottom: 8px; \} img \+ & \{ margin-top: 8px; \} \}/,
+    );
   });
 });

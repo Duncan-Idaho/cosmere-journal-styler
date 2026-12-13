@@ -83,7 +83,7 @@ describe('exemples du catalogue', () => {
         ),
       ),
     );
-    expect(new Set(sources)).toEqual(new Set(['icons/svg/mystery-man.svg', CATALOG_IMAGE]));
+    expect(new Set(sources)).toEqual(new Set(['icons/svg/mystery-man-black.svg', CATALOG_IMAGE]));
   });
 });
 

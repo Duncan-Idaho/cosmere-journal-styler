@@ -69,12 +69,16 @@ describe('module construit', () => {
       documentName: 'JournalEntryPage',
       parent: { getFlag: () => 'cjs-stormlight' },
     }));
-    vi.stubGlobal('ProseMirror', { Plugin: class {} });
+    vi.stubGlobal('ProseMirror', {
+      Plugin: class {},
+      state: { NodeSelection: { create: () => ({}) } },
+    });
     const proseMirrorElement = {
       dataset: { documentUuid: 'JournalEntry.a.JournalEntryPage.b' },
     };
     const plugins: Record<string, unknown> = {};
     listener!({ target: { closest: () => proseMirrorElement }, detail: plugins });
     expect(plugins.cjsTableClasses).toBeDefined();
+    expect(plugins.cjsImageDoubleClick).toBeDefined();
   }, 60_000);
 });
