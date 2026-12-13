@@ -74,6 +74,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Le système Cosmere n'a pas de version V14 : `tests/e2e/v14/global-setup.ts` pose dans l'instance V14 de l'atelier
   une **doublure** de système (identifiant `cosmere-rpg`, aucun contenu) et son monde. On n'essaie que ce qui tient à
   Foundry : ni modules officiels, ni images du système (soleil, chevrons, rendu « comme les livres » non vérifiés).
+  La doublure déclare seulement les variables du système que lisent nos feuilles (`--cosmere-color-*`,
+  `--cosmere-font-*`, valeurs de la 3.1.2) : sans elles, une couleur serait héritée du parent (#15).
 - Rejoue `editor.spec.ts` et `semantic-form.spec.ts`, plus `v14/detached.spec.ts` (journal et éditeur détachés).
   À rejouer avec le banc V13 avant de fusionner une PR qui change ce qui se voit en jeu.
 - Différences V13 / V14 rencontrées : page de connexion (`userId`), menu d'en-tête en menu contextuel (entrées sans
