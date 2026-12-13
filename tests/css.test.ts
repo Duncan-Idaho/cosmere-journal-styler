@@ -217,3 +217,33 @@ describe('encarts à portrait sous Mistborn', () => {
     );
   });
 });
+
+// Espacement des blocs (#15, idée de l'humain) : la marge qu'apportaient les paragraphes vides des livres, retirés à
+// la conversion ; aucune en tête ni en fin de page, ni du côté d'un tableau ou d'une image.
+describe.each(FAMILIES)('espacement des blocs — $name ($style)', ({ style }) => {
+  const css = withoutComments(read(`${style}.css`)).replace(/\s+/g, ' ');
+  const BLOCKS_WITH_MARGIN = [
+    'cjs-note',
+    'cjs-rules',
+    'cjs-foundry',
+    'cjs-sidebar',
+    'cjs-read-aloud',
+    'cjs-character',
+    'cjs-legacy',
+    'cjs-gilded',
+    'cjs-time-skip-forward',
+    'cjs-time-skip-backward',
+    'cjs-adversary-module',
+    'cjs-epigraph',
+  ];
+
+  it('chaque bloc a 8 px au-dessus et au-dessous, sauf en bord de page et contre un tableau ou une image', () => {
+    const rule =
+      /:is\(([^)]*)\):has\(> :not\(img\)\) \{ margin-top: 8px; margin-bottom: 8px; &:first-child \{ margin-top: 0; \} &:last-child \{ margin-bottom: 0; \} &:has\(\+ :is\(table, img\)\) \{ margin-bottom: 0; \} :is\(table, img\) \+ & \{ margin-top: 0; \} \}/.exec(
+        css,
+      );
+    expect(rule, style).not.toBeNull();
+    const classes = rule![1]!.split(',').map((name) => name.trim().replace(/^\./, ''));
+    expect(classes.sort()).toEqual([...BLOCKS_WITH_MARGIN].sort());
+  });
+});

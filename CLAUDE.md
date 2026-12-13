@@ -171,6 +171,10 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   l'éditeur, #15, option A de l'humain) : la conversion d'un journal les retire de toutes ses pages, et le contenu
   embarqué les perd à l'affichage ; seul dans une case ou un élément de liste, il reste, sans hauteur (règle
   `:not(td, th, li) > p:empty`). Un journal sans forme datée n'est ni proposé à la conversion ni réécrit.
+- Espacement des blocs (#15, idée de l'humain) : 8 px au-dessus et au-dessous de chaque bloc (la marge des
+  paragraphes vides des livres, qui fusionne avec celle d'un paragraphe voisin) ; aucune en tête ni en fin de page, ni
+  du côté d'un tableau ou d'une image. Entre deux blocs, la marge reste (encarts Mistborn séparés par un paragraphe
+  vide dans les livres).
 
 ### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
 

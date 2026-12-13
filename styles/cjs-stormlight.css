@@ -1026,3 +1026,47 @@
     background-color: var(--stormlight-journal-pr-yellow);
   }
 }
+
+/*
+ * Espacement des blocs (#15, idée de l'humain) : 8 px au-dessus et au-dessous, la marge qu'apportaient dans les
+ * livres les paragraphes vides qui les entourent (retirés à la conversion ; ils fusionnent avec celle d'un paragraphe
+ * voisin). Aucune en tête ni en fin de page, ni du côté d'un tableau ou d'une image, que les livres collent aux blocs.
+ * Le portrait seul (sans encart) n'en a pas.
+ */
+:is(
+    .sheet.journal-entry.cjs-stormlight .journal-entry-page,
+    .sheet.cjs-editor.cjs-stormlight .editor-content
+  )
+  :is(
+    .cjs-note,
+    .cjs-rules,
+    .cjs-foundry,
+    .cjs-sidebar,
+    .cjs-read-aloud,
+    .cjs-character,
+    .cjs-legacy,
+    .cjs-gilded,
+    .cjs-time-skip-forward,
+    .cjs-time-skip-backward,
+    .cjs-adversary-module,
+    .cjs-epigraph
+  ):has(> :not(img)) {
+  margin-top: 8px;
+  margin-bottom: 8px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &:has(+ :is(table, img)) {
+    margin-bottom: 0;
+  }
+
+  :is(table, img) + & {
+    margin-top: 0;
+  }
+}
