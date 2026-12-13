@@ -97,6 +97,19 @@ describe('classes des tableaux dans l’éditeur', () => {
     expect(document.querySelector('table')!.className).toBe('cjs-table');
   });
 
+  it('dans une fenêtre détachée (V14) : la classe est posée sur un tableau d’un autre « realm »', () => {
+    // Des nœuds qui ne sont pas des instances des classes de la fenêtre principale : happy-dom partage les siennes
+    // d'une fenêtre à l'autre, on les imite par des objets simples.
+    const table = { nodeName: 'TABLE', className: '' };
+    const wrapper = { nodeName: 'DIV', querySelector: () => table };
+    const node = { type: { name: 'table' }, attrs: { _preserve: { class: 'cjs-table' } } };
+    syncTableClasses({
+      state: { doc: { descendants: (fn) => void fn(node, 0) } },
+      nodeDOM: () => wrapper as unknown as Node,
+    });
+    expect(table.className).toBe('cjs-table');
+  });
+
   it('un tableau sans classe reste sans classe', () => {
     syncTableClasses(view({}));
     expect(document.querySelector('table')!.className).toBe('');

@@ -164,6 +164,13 @@ hooks.on('renderJournalEntryPageProseMirrorSheet', (app) =>
   },
 );
 
+// Fenêtres détachées (V14) : chacune a son `document`, où remonte le `plugins` des éditeurs qui s'y trouvent. Le hook
+// part avant qu'une application y entre ; la V13 ne l'émet jamais.
+(Hooks as unknown as { on(hook: string, fn: (id: string, win: Window) => void): number }).on(
+  'openDetachedWindow',
+  (_id, win) => win.document.addEventListener('plugins', addEditorPlugins),
+);
+
 /** Le global `ProseMirror` de Foundry (V13 et V14). */
 const proseMirror = () =>
   (
@@ -200,10 +207,13 @@ function editedPageStyle(element: Element): string | undefined {
 });
 
 // Greffons de l'éditeur (`plugins`, émis par `<prose-mirror>` à son ouverture, remonte jusqu'au document) : la classe
-// des tableaux, que la vue de `prosemirror-tables` ne dessine pas, sous un style du module.
+// des tableaux, que la vue de `prosemirror-tables` ne dessine pas, sous un style du module. Pas d'`instanceof` : dans
+// une fenêtre détachée, l'élément peut ne pas être une instance des classes de la fenêtre principale.
 function addEditorPlugins(event: Event): void {
   const plugins = (event as CustomEvent<Record<string, unknown>>).detail;
-  if (!(event.target instanceof Element) || typeof plugins !== 'object' || plugins === null) return;
-  if (!isModuleStyle(editedPageStyle(event.target))) return;
+  const target = event.target as Element | null;
+  if (typeof target?.closest !== 'function') return;
+  if (typeof plugins !== 'object' || plugins === null) return;
+  if (!isModuleStyle(editedPageStyle(target))) return;
   plugins.cjsTableClasses = tableClassPlugin(proseMirror().Plugin as never);
 }
