@@ -24,6 +24,10 @@ function topLevelSelectors(css: string): string[] {
   return selectors;
 }
 
+/** Un sélecteur sur une ligne, tel que l'écrit Prettier sur plusieurs : espaces réduits, aucun dans les parenthèses. */
+const normalize = (selector: string) =>
+  selector.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')').trim();
+
 /** Les sélecteurs d'une liste, séparés par les virgules hors parenthèses (`:is(a, b)` reste entier). */
 function splitSelectors(list: string): string[] {
   const parts: string[] = [];
@@ -100,14 +104,26 @@ describe.each(FAMILIES)(
       expect(source).toContain('Permission is hereby granted, free of charge');
     });
 
-    it('ne s’applique qu’aux fiches qui portent le style', () => {
+    // La fiche du journal, ou la fenêtre d'édition d'une de ses pages (#15) : `.sheet.cjs-editor.<style>`, posée par
+    // src/editor.ts. Une règle de page vise aussi le contenu édité, à la même spécificité que la page lue.
+    it('ne s’applique qu’aux fiches qui portent le style, et à leur éditeur', () => {
+      const sheet = `\\.sheet:is\\(\\.journal-entry, \\.cjs-editor\\)\\.${style}(?![\\w-])`;
+      const page = (extra: string) =>
+        `:is(.sheet.journal-entry.${style}${extra} .journal-entry-page, .sheet.cjs-editor.${style}${extra} .editor-content)`;
+      let pages = 0;
       for (const selector of topLevelSelectors(css)) {
         if (selector.startsWith('@keyframes')) continue;
-        for (const part of splitSelectors(selector))
-          expect(part.trim(), selector).toMatch(
-            new RegExp(`^\\.sheet\\.journal-entry\\.${style}\\b`),
-          );
+        for (const part of splitSelectors(selector).map(normalize)) {
+          const extra = /^:is\(\.sheet\.journal-entry\.[\w-]+((?:\.cjs-[\w-]+)*) /.exec(part)?.[1];
+          if (extra === undefined) expect(part, selector).toMatch(new RegExp(`^${sheet}$`));
+          else {
+            expect(part.startsWith(page(extra)), part).toBe(true);
+            pages++;
+          }
+        }
       }
+      expect(pages).toBeGreaterThan(10);
+      expect(normalize(css)).not.toMatch(/\.journal-entry-page(?![\w-])(?!, \.sheet\.cjs-editor)/);
     });
 
     it('ne touche pas aux classes des styles officiels', () => {
