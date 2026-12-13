@@ -58,7 +58,10 @@ test('chaque forme passe le schéma ProseMirror de Foundry sans perte', async ({
         const { parseString, serializeString } = foundry.prosemirror.dom;
         return { label: html, a: html, b: serializeString(parseString(html).content) as string };
       }),
-    ['<div class="sl-ra">Text</div>', '<div class="sl-rp-wrapper"><p><img src="a.webp"></p></div>'],
+    [
+      '<div class="cjs-read-aloud">Text</div>',
+      '<div class="cjs-character"><p><img src="a.webp"></p></div>',
+    ],
   );
   expect(await domDifferences(gm, witnesses), 'témoins').toHaveLength(2);
   expect(await domDifferences(gm, results), 'formes modifiées par le schéma').toEqual([]);

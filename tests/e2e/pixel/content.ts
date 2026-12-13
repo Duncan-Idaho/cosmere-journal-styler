@@ -78,17 +78,22 @@ const PORTRAIT_TABLE: Record<string, string> = {
   'mb-gilded-img': 'mb-gilded-img',
 };
 
+/** Le sélecteur d'un élément qui porte toutes ces classes. */
+const classSelector = (classes: readonly string[]) => classes.map((name) => `.${name}`).join('');
+
 export function blockSpec(block: Block): BlockSpec {
-  const selector = block.classes.map((name) => `.${name}`).join('');
+  // Avant conversion, les classes officielles du bloc ; après, ses classes communes (#34).
+  const official = classSelector(block.official);
+  const selector = classSelector(block.classes);
   if (block.kind !== 'portrait') {
-    return { id: block.id, dated: { selector }, semantic: { selector } };
+    return { id: block.id, dated: { selector: official }, semantic: { selector } };
   }
   const table = PORTRAIT_TABLE[block.id];
   if (!table) throw new Error(`${block.id} : encart de personnage sans tableau connu`);
   const prefix = block.family === 'mistborn' ? 'mb' : 'sl';
   return {
     id: block.id,
-    dated: { selector, wrapper: `div.${prefix}-rp-wrapper`, table: `table.${table}` },
+    dated: { selector: official, wrapper: `div.${prefix}-rp-wrapper`, table: `table.${table}` },
     // Le portrait seul (conteneur sans encart, converti en `div` à l'image seule) n'est pas un encart.
     semantic: { selector: `div${selector}:has(> :not(img))` },
   };

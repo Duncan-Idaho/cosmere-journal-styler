@@ -40,6 +40,7 @@
   --mistborn-journal-rp-background: oklab(90.975% 0 -0.0001);
   --mistborn-journal-tag-grey: var(--mistborn-journal-grey-1);
   --mistborn-journal-tag-yellow: oklab(73.968% 0.00966 0.11135);
+  --mistborn-journal-pill-yellow: oklab(58% 0.03 0.1);
   --mistborn-journal-foundry-orange: oklab(52.322% 0.15236 0.10185);
   --mistborn-journal-mb-sidebar-corner-size: 20px;
   --mistborn-journal-mb-sidebar-border-width: 2px;
@@ -213,7 +214,7 @@
     }
   }
 
-  :is(h1, h2, h3, h4, h5, h6, .mb-table) a.content-link {
+  :is(h1, h2, h3, h4, h5, h6, .cjs-table) a.content-link {
     text-decoration: none;
   }
 
@@ -225,7 +226,7 @@
 
   /* Listes à losanges, comme dans les livres. */
   ul,
-  .mb-ul {
+  .cjs-list {
     list-style: none;
     padding-left: 0;
     margin-left: 0;
@@ -263,7 +264,7 @@
   }
 
   /* Pastilles d'ère : un `span` en ligne. */
-  :is(.mb-tag-grey, .mb-tag-yellow) {
+  :is(.cjs-era-1, .cjs-era-2) {
     display: inline-grid;
     width: fit-content;
     place-items: center;
@@ -275,17 +276,18 @@
     padding: 0.2rem 0.15rem 0.25rem;
   }
 
-  .mb-tag-grey {
+  .cjs-era-1 {
     background-color: var(--mistborn-journal-tag-grey);
   }
 
-  .mb-tag-yellow {
+  .cjs-era-2 {
     background-color: var(--mistborn-journal-tag-yellow);
   }
 }
 
 /*
- * Encadrés titrés (mb-blue, mb-red, mb-foundry, mb-sidebar, mb-tsc) : `div` à la classe officielle, titre `h4` en tête, puis
+ * Encadrés titrés (cjs-note, cjs-rules, cjs-foundry, cjs-sidebar, cjs-time-skip-* ; dans les livres mb-blue, mb-red,
+ * mb-foundry, mb-sidebar, mb-tsc) : `div` à la classe commune, titre `h4` en tête, puis
  * un contenu libre. Le rendu est celui du tableau à deux rangées des livres : bandeau du titre ; corps translucide et
  * flou, coin bas droit coupé ; filet de la couleur du bandeau tout autour.
  *
@@ -295,7 +297,14 @@
  * - le filet : `::after`, sur tout l'encadré, peint par-dessus.
  */
 .sheet.journal-entry.cjs-mistborn .journal-entry-page {
-  :is(.mb-blue, .mb-red, .mb-foundry, .mb-sidebar, .mb-tsc) {
+  :is(
+    .cjs-note,
+    .cjs-rules,
+    .cjs-foundry,
+    .cjs-sidebar,
+    .cjs-time-skip-forward,
+    .cjs-time-skip-backward
+  ) {
     --cjs-mb-box-header: transparent;
     --cjs-mb-box-body: transparent;
     position: relative;
@@ -387,7 +396,7 @@
     }
   }
 
-  .mb-blue {
+  .cjs-note {
     --cjs-mb-box-header: var(--mistborn-journal-me-header);
     --cjs-mb-box-body: var(--mistborn-journal-me-background);
   }
@@ -396,12 +405,12 @@
    * Rouge et sidebar : définis par les styles officiels sans couleur (titre blanc sur rien), jamais employés dans le
    * contenu. Rouge : bandeau bordeaux (l'accent Mistborn) ; sidebar : couleurs de l'encart de personnage.
    */
-  .mb-red {
+  .cjs-rules {
     --cjs-mb-box-header: var(--mistborn-journal-accent);
     --cjs-mb-box-body: var(--mistborn-journal-me-background);
   }
 
-  .mb-sidebar {
+  .cjs-sidebar {
     --cjs-mb-box-header: var(--mistborn-journal-rp-header);
     --cjs-mb-box-body: var(--mistborn-journal-rp-background);
   }
@@ -411,7 +420,7 @@
    * chevrons du bandeau viennent du module Mistborn Legacy actif (src/render.ts : `.cjs-mb-tsc-forward`,
    * `--cjs-mb-tsc-forward`…), sinon bandeau uni.
    */
-  .mb-tsc {
+  :is(.cjs-time-skip-forward, .cjs-time-skip-backward) {
     --cjs-mb-box-header: var(--mistborn-journal-accent);
 
     > h4:first-child {
@@ -420,7 +429,7 @@
     }
   }
 
-  .mb-foundry {
+  .cjs-foundry {
     --cjs-mb-box-header: var(--mistborn-journal-foundry-orange);
     --cjs-mb-box-body: var(--mistborn-journal-me-background);
 
@@ -448,10 +457,10 @@
 }
 
 /*
- * En-tête de chapitre dans une page (mb-chapter-header) : un `h1` qui porte la classe ; les volutes de part et
+ * En-tête de chapitre dans une page (cjs-chapter) : un `h1` qui porte la classe ; les volutes de part et
  * d'autre du titre et le trait dessous viennent du CSS (images du système), comme le bandeau des Starter Rules.
  */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page h1.mb-chapter-header {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page h1.cjs-chapter {
   display: flex;
   align-items: flex-start;
   margin: 0 0 12px;
@@ -491,14 +500,14 @@
 }
 
 /*
- * Encart à lire aux joueurs (mb-ra) : un ou plusieurs paragraphes (un saut de ligne `<br>` dans un paragraphe).
+ * Encart à lire aux joueurs (cjs-read-aloud) : un ou plusieurs paragraphes (un saut de ligne `<br>` dans un paragraphe).
  * Rendu de l'encart des aventures : bloc en ligne réduit de la colonne du soleil (22 px), boîte rosée à rembourrage
  * de 8 px et de 3rem au moins ; une ligne vide entre deux paragraphes.
  *
  * - le soleil : `::before`, dans la colonne de gauche, image Mistborn du système, référencée ;
  * - la boîte rosée : `::after`, sous le texte, jusqu'au bas du dernier bloc (position d'ancrage).
  */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-ra {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-read-aloud {
   display: inline-block;
   position: relative;
   isolation: isolate;
@@ -536,7 +545,7 @@
   }
 }
 
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-ra::before {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-read-aloud::before {
   content: '';
   position: absolute;
   top: 18px;
@@ -550,7 +559,7 @@
 }
 
 /*
- * Encarts de personnage (mb-rp-wrapper, mb-legacy-img, mb-gilded-img) : titre `h4`, portrait (image enfant direct,
+ * Encarts de personnage (cjs-character, cjs-legacy, cjs-gilded) : titre `h4`, portrait (image enfant direct,
  * facultative), texte. Rendu de l'encart des aventures : bandeau gris, corps flou à coin coupé de 40 px, filet gris
  * de 3 px ; portrait en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
  *
@@ -562,7 +571,7 @@
  */
 .sheet.journal-entry.cjs-mistborn
   .journal-entry-page
-  :is(.mb-rp-wrapper, .mb-legacy-img, .mb-gilded-img) {
+  :is(.cjs-character, .cjs-legacy, .cjs-gilded) {
   --cjs-mb-rp-header: var(--mistborn-journal-rp-header);
   --cjs-mb-rp-body: var(--mistborn-journal-rp-background);
   --cjs-mb-rp-title: var(--cosmere-color-white);
@@ -674,12 +683,12 @@
 }
 
 /*
- * Portrait seul (conteneur des livres sans encart, `div:is(.mb-rp-wrapper, .mb-legacy-img, .mb-gilded-img)` à l'image seule) : un bloc de hauteur nulle,
+ * Portrait seul (conteneur des livres sans encart, `div:is(.cjs-character, .cjs-legacy, .cjs-gilded)` à l'image seule) : un bloc de hauteur nulle,
  * le portrait posé en haut à droite, sur ce qui précède, comme dans les aventures.
  */
 .sheet.journal-entry.cjs-mistborn
   .journal-entry-page
-  :is(.mb-rp-wrapper, .mb-legacy-img, .mb-gilded-img):not(:has(> :not(img))) {
+  :is(.cjs-character, .cjs-legacy, .cjs-gilded):not(:has(> :not(img))) {
   display: block;
   padding: 0;
 
@@ -693,22 +702,22 @@
 }
 
 /* Moment de legacy : portrait rond (masque du système). */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-legacy-img {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-legacy {
   --cjs-mb-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='45'/></svg>");
 }
 
 /* Gilded Few : bandeau, filet et cadre du portrait dorés, titre noir, corps presque blanc. */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-gilded-img {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-gilded {
   --cjs-mb-rp-header: var(--mistborn-journal-tag-yellow);
   --cjs-mb-rp-body: oklab(99.128% 0.00027 0.00273);
   --cjs-mb-rp-title: black;
 }
 
 /*
- * Tableau (mb-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
+ * Tableau (cjs-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
  * paragraphes ; case de catégorie : `td.inverted`, aux couleurs de l'autre rangée.
  */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-table {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-table {
   border-top: 0;
   table-layout: auto;
   border-right: 1px solid;
@@ -785,10 +794,10 @@
 }
 
 /*
- * Citation en épigraphe (glyph-quote) : un paragraphe par ligne, l'auteur dans un `p.source` ; glyphe du système,
+ * Citation en épigraphe (cjs-epigraph) : un paragraphe par ligne, l'auteur dans un `p.source` ; glyphe du système,
  * fond translucide et flou, coins arrondis (mb-journal.scss).
  */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .glyph-quote {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-epigraph {
   background-image: url('../../../systems/cosmere-rpg/assets/journal/mistborn/quote-glyph.webp');
   background-size: auto 100px;
   background-repeat: no-repeat;
@@ -810,33 +819,32 @@
   }
 }
 
-/* Citation centrée (glyph-quote.center), ou à droite. */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .glyph-quote.center {
+/* Épigraphe centrée (dans les livres, glyph-quote.center), ou à droite (classe `right` gardée par la conversion). */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-epigraph {
   width: fit-content;
   margin: 0 auto;
-}
 
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .glyph-quote.right {
-  width: fit-content;
-  margin-left: auto;
+  &.right {
+    margin-right: 0;
+  }
 }
 
 .sheet.journal-entry.cjs-mistborn.cjs-mb-tsc-forward
   .journal-entry-page
-  .mb-tsc.forward
+  .cjs-time-skip-forward
   > h4:first-child {
   background-image: var(--cjs-mb-tsc-forward);
 }
 
 .sheet.journal-entry.cjs-mistborn.cjs-mb-tsc-backward
   .journal-entry-page
-  .mb-tsc.backward
+  .cjs-time-skip-backward
   > h4:first-child {
   background-image: var(--cjs-mb-tsc-backward);
 }
 
 /*
- * Module d'adversaire (mb-npc-module) : sections de contenu libre, chacune sous un titre `h4` (facultatif pour la
+ * Module d'adversaire (cjs-adversary-module) : sections de contenu libre, chacune sous un titre `h4` (facultatif pour la
  * première). Rendu du tableau des livres : fond blanc à coin coupé, filet gris translucide ; corps en rangées à
  * rembourrage de 8 px ; titre de section dans la case du milieu d'une rangée de trois, souligné sous cette case seule.
  *
@@ -847,7 +855,7 @@
  * (décalée d'autant), le fond du bloc. Sans titre en tête, la largeur de chaque titre suit son texte (dans les
  * livres, la plus large des rangées de titre du tableau).
  */
-.sheet.journal-entry.cjs-mistborn .journal-entry-page .mb-npc-module {
+.sheet.journal-entry.cjs-mistborn .journal-entry-page .cjs-adversary-module {
   --cjs-mb-npc-grey: oklab(from var(--mistborn-journal-grey-1) l a b / 0.5);
   position: relative;
   display: flow-root;
@@ -950,5 +958,44 @@
         var(--mistborn-journal-mb-sidebar-border-width),
       3px var(--mistborn-journal-mb-sidebar-border-width)
     );
+  }
+}
+
+/*
+ * Pastilles de First Step sous le thème Mistborn (#34 ; cjs-pill-label, cjs-pill-value, et leurs variantes -alt) :
+ * `span` en ligne, par paires, le libellé plein puis la valeur sur fond blanc, qui le recouvre de 4 px ; grises, ou
+ * dorées (-alt). Même forme que sous Stormlight, aux couleurs de Mistborn.
+ */
+.sheet.journal-entry.cjs-mistborn .journal-entry-page {
+  :is(.cjs-pill-label, .cjs-pill-value, .cjs-pill-label-alt, .cjs-pill-value-alt) {
+    --cjs-mb-pill-color: var(--mistborn-journal-grey-1);
+    display: inline-block;
+    margin-top: 1px;
+    border: 2px solid;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  :is(.cjs-pill-label-alt, .cjs-pill-value-alt) {
+    --cjs-mb-pill-color: var(--mistborn-journal-pill-yellow);
+  }
+
+  :is(.cjs-pill-label, .cjs-pill-label-alt) {
+    padding: 0 5px 0 3px;
+    border-color: var(--cjs-mb-pill-color);
+    border-radius: 8px 0 0 8px;
+    background-color: var(--cjs-mb-pill-color);
+    color: var(--cosmere-color-white);
+  }
+
+  :is(.cjs-pill-value, .cjs-pill-value-alt) {
+    margin-left: -4px;
+    padding: 0 3px 0 1px;
+    border-color: var(--cosmere-color-white);
+    border-radius: 0 8px 8px 0;
+    background-color: var(--cosmere-color-white);
+    color: var(--cjs-mb-pill-color);
   }
 }

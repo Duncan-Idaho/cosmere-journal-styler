@@ -1,3 +1,4 @@
+import { convertElement } from './convert';
 import { chapterHeaderClass } from './styles';
 
 /** Marque le bandeau posé par le module, pour le distinguer de celui du système. */
@@ -89,4 +90,17 @@ export function applyImage(element: HTMLElement, name: string, src: string | und
  */
 export function applyGlyph(element: HTMLElement, src: string | undefined): void {
   applyImage(element, 'sl-glyph', src);
+}
+
+/**
+ * Le contenu embarqué dans les pages (`@Embed`, `[data-content-embed]`) : Foundry le tire à chaque rendu d'un autre
+ * document, souvent un compendium officiel, sous sa forme datée. Sous un style du module, il est converti sur place à
+ * l'affichage, sans rien enregistrer, pour que le thème le dessine comme le reste de la page (#34).
+ */
+export function convertEmbeds(element: HTMLElement): void {
+  for (const embed of element.querySelectorAll<HTMLElement>('[data-content-embed]')) {
+    if (embed.dataset.cjsConverted !== undefined) continue;
+    convertElement(embed);
+    embed.dataset.cjsConverted = '';
+  }
 }

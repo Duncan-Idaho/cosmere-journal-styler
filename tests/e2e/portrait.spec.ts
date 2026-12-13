@@ -1,14 +1,14 @@
 // Portrait de l'encart de personnage au premier plan sous cjs-stormlight (#29) : le portrait dans l'encart (forme du
 // catalogue) et le portrait seul posé avant un encart (forme convertie des aventures dont le portrait est un conteneur
 // à part, Scenarios) ; le corps translucide et flouté de l'encart ne doit jamais le recouvrir.
-import { DEFAULT_PORTRAIT, portrait } from '../../src/blocks';
+import { COMMON, DEFAULT_PORTRAIT, portrait } from '../../src/blocks';
 import { MODULE_ID } from './content';
 import { expect, test } from './fixtures';
 import { createJournal, deleteJournal, openJournal } from './journal';
 
 const TEXT = '<p>Texte d’essai de l’encart de personnage.</p>';
 const BOX = (image?: string) =>
-  portrait(['sl-rp-wrapper'], {
+  portrait([COMMON.character], {
     title: 'Un personnage',
     image,
     content: [TEXT, TEXT, TEXT, TEXT],
@@ -16,7 +16,7 @@ const BOX = (image?: string) =>
 
 const CONTENTS = {
   'portrait dans l’encart': `<p>Avant.</p>${BOX(DEFAULT_PORTRAIT)}<p>Après.</p>`,
-  'portrait seul avant l’encart': `<p>Avant.</p><div class="sl-rp-wrapper"><img src="${DEFAULT_PORTRAIT}"></div>${BOX()}<p>Après.</p>`,
+  'portrait seul avant l’encart': `<p>Avant.</p><div class="${COMMON.character}"><img src="${DEFAULT_PORTRAIT}"></div>${BOX()}<p>Après.</p>`,
 };
 
 for (const [label, content] of Object.entries(CONTENTS)) {
@@ -29,7 +29,7 @@ for (const [label, content] of Object.entries(CONTENTS)) {
       );
       const journalSheet = await openJournal(gm, id);
       await expect(journalSheet).toHaveClass(/(^|\s)cjs-stormlight(\s|$)/);
-      const image = journalSheet.locator('.journal-entry-page .sl-rp-wrapper > img');
+      const image = journalSheet.locator(`.journal-entry-page .${COMMON.character} > img`);
       await expect(image).toHaveCount(1);
       await expect
         .poll(() => image.evaluate((element: HTMLImageElement) => element.complete))

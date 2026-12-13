@@ -9,7 +9,7 @@ import {
 } from './conversion';
 import { resolveStyle, type FlagDocument } from './flag';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
-import { applyGlyph, applyImage, applyStyle } from './render';
+import { applyGlyph, applyImage, applyStyle, convertEmbeds } from './render';
 import { availableStyles, knownStyleIds, stormlightGlyph, timeSkipArt } from './styles';
 
 interface JournalSheet {
@@ -57,6 +57,7 @@ Hooks.once('ready', () => {
     const known = knownStyleIds();
     const style = resolveStyle(app.document, availableStyles(isModuleActive), known);
     applyStyle(element, app.document.name, style, known);
+    if (isModuleStyle(style)) convertEmbeds(element);
     // Le soleil de l'encart jaune, pris à un module officiel actif : adresse absolue, la feuille du module la lit.
     const glyph = stormlightGlyph(isModuleActive);
     applyGlyph(element, glyph === undefined ? undefined : foundry.utils.getRoute(glyph));

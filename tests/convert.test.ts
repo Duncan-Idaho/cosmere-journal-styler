@@ -9,6 +9,13 @@ import { semanticProblems } from './semantic';
 
 const twice = (html: string) => convertHtml(convertHtml(html));
 
+/** Les classes communes du bloc dont `official` sont les classes officielles (`sl-blue` → `cjs-note`). */
+const c = (...official: string[]): readonly string[] => {
+  const found = BLOCKS.find((block) => block.official.join(' ') === official.join(' '));
+  if (!found) throw new Error(`bloc inconnu : ${official.join(' ')}`);
+  return found.classes;
+};
+
 /** La conversion donne `expected`, et la reconvertir ne change rien. */
 function check(dated: string, expected: string): void {
   const converted = convertHtml(dated);
@@ -22,53 +29,53 @@ const boxRows = (cls: string, title: string, ...content: string[]) =>
 
 describe('encart à lire', () => {
   it.each(['sl-ra', 'mb-ra'])('%s : le paragraphe vide disparaît', (cls) => {
-    check(`<div class="${cls}"><p></p><p>Text.</p></div>`, readAloud([cls], ['Text.']));
-    check(`<div class="${cls}"><p>&nbsp;</p><p>Text.</p></div>`, readAloud([cls], ['Text.']));
+    check(`<div class="${cls}"><p></p><p>Text.</p></div>`, readAloud(c(cls), ['Text.']));
+    check(`<div class="${cls}"><p>&nbsp;</p><p>Text.</p></div>`, readAloud(c(cls), ['Text.']));
   });
 
   it('une ligne vide sépare deux paragraphes ; un saut de ligne seul reste dans le paragraphe', () => {
     check(
       '<div class="sl-ra"><p></p><p>One.<br>Two.<br><br>Three.</p></div>',
-      readAloud(['sl-ra'], ['One.<br>Two.', 'Three.']),
+      readAloud(c('sl-ra'), ['One.<br>Two.', 'Three.']),
     );
     check(
       '<div class="sl-ra"><p></p><p>One.<br><br><br>Two.<br></p></div>',
-      readAloud(['sl-ra'], ['One.', 'Two.']),
+      readAloud(c('sl-ra'), ['One.', 'Two.']),
     );
   });
 
   it('même à travers un élément en ligne', () => {
     check(
       '<div class="mb-ra"><p></p><p><span class="fontstyle0">One.<br><br>Two.</span> End.</p></div>',
-      readAloud(
-        ['mb-ra'],
-        ['<span class="fontstyle0">One.</span>', '<span class="fontstyle0">Two.</span> End.'],
-      ),
+      readAloud(c('mb-ra'), [
+        '<span class="fontstyle0">One.</span>',
+        '<span class="fontstyle0">Two.</span> End.',
+      ]),
     );
     check(
       '<div class="mb-ra"><p></p><p><span class="fontstyle0">One.<br>Two.</span> End.</p></div>',
-      readAloud(['mb-ra'], ['<span class="fontstyle0">One.<br>Two.</span> End.']),
+      readAloud(c('mb-ra'), ['<span class="fontstyle0">One.<br>Two.</span> End.']),
     );
   });
 
   it('un encart imbriqué dans un autre est aplati', () => {
     check(
       '<div class="sl-ra"><div class="sl-ra"><p></p><p>Text.</p></div></div>',
-      readAloud(['sl-ra'], ['Text.']),
+      readAloud(c('sl-ra'), ['Text.']),
     );
   });
 
   it('une enveloppe de page collée dans l’encart est retirée', () => {
     check(
       '<div class="sl-ra"><div class="sl-journal"><p></p><p>Text.</p></div></div>',
-      readAloud(['sl-ra'], ['Text.']),
+      readAloud(c('sl-ra'), ['Text.']),
     );
   });
 
   it('une image dans le paragraphe sort du paragraphe', () => {
     check(
       '<div class="sl-ra"><p></p><p>Text.<br><img class="centered" src="a.webp"></p></div>',
-      '<div class="sl-ra"><p>Text.</p><img class="centered" src="a.webp"></div>',
+      '<div class="cjs-read-aloud"><p>Text.</p><img class="centered" src="a.webp"></div>',
     );
   });
 
@@ -84,7 +91,7 @@ describe('encadrés en tableau', () => {
     (cls) => {
       check(
         boxRows(cls, '<strong>Tip</strong>', '<p>One.</p>', '<p>Two.</p>'),
-        box([cls], [{ title: 'Tip', content: ['One.', 'Two.'] }]),
+        box(c(cls), [{ title: 'Tip', content: ['One.', 'Two.'] }]),
       );
     },
   );
@@ -93,42 +100,42 @@ describe('encadrés en tableau', () => {
     check(
       '<table class="sl-blue"><tbody><tr><td class="sl-blue-header" data-colwidth="300"><p>T</p></td></tr>' +
         '<tr><td class="sl-blue-text" data-colwidth="300"><p>a</p><ul class="sl-ul"><li><p>x</p></li></ul></td></tr></tbody></table>',
-      '<div class="sl-blue"><h4>T</h4><p>a</p><ul class="sl-ul"><li><p>x</p></li></ul></div>',
+      '<div class="cjs-note"><h4>T</h4><p>a</p><ul class="cjs-list"><li><p>x</p></li></ul></div>',
     );
   });
 
   it('un titre intérieur de rang 4 devient un sous-titre ; les paragraphes vides disparaissent', () => {
     check(
       boxRows('mb-blue', 'T', '<p>a</p>', '<p></p>', '<h4>S</h4>', '<p>b</p>'),
-      '<div class="mb-blue"><h4>T</h4><p>a</p><h5>S</h5><p>b</p></div>',
+      '<div class="cjs-note"><h4>T</h4><p>a</p><h5>S</h5><p>b</p></div>',
     );
   });
 
   it('plus de deux rangées : la première titre, les autres le contenu', () => {
     check(
       '<table class="mb-blue"><tbody><tr><td><p>T</p></td></tr><tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr></tbody></table>',
-      box(['mb-blue'], [{ title: 'T', content: ['a', 'b'] }]),
+      box(c('mb-blue'), [{ title: 'T', content: ['a', 'b'] }]),
     );
   });
 
   it('une seule rangée : pas de titre', () => {
     check(
       '<table class="sl-blue"><tbody><tr><td><p>a</p></td></tr></tbody></table>',
-      box(['sl-blue'], [{ content: ['a'] }]),
+      box(c('sl-blue'), [{ content: ['a'] }]),
     );
   });
 
   it('une case au texte nu reçoit un paragraphe', () => {
     check(
       boxRows('sl-foundry', 'T', 'Nu <em>en ligne</em>.'),
-      '<div class="sl-foundry"><h4>T</h4><p>Nu <em>en ligne</em>.</p></div>',
+      '<div class="cjs-foundry"><h4>T</h4><p>Nu <em>en ligne</em>.</p></div>',
     );
   });
 
   it.each(['forward', 'backward'])('lien entre les ères %s', (sense) => {
     check(
       boxRows(`mb-tsc ${sense}`, '<strong>T</strong>', '<p>p.</p>'),
-      box(['mb-tsc', sense], [{ title: 'T', content: ['p.'] }]),
+      box(c('mb-tsc', sense), [{ title: 'T', content: ['p.'] }]),
     );
   });
 
@@ -140,7 +147,7 @@ describe('encadrés en tableau', () => {
       `<table class="mb-npc-module"><tbody>${header('A')}${body('<p>a.</p>')}${header('B')}${body(
         '<p><strong>X.</strong> b.</p><ul><li><p>y</p></li></ul>',
       )}</tbody></table>`,
-      '<div class="mb-npc-module"><h4>A</h4><p>a.</p><h4>B</h4><p><strong>X.</strong> b.</p><ul><li><p>y</p></li></ul></div>',
+      '<div class="cjs-adversary-module"><h4>A</h4><p>a.</p><h4>B</h4><p><strong>X.</strong> b.</p><ul><li><p>y</p></li></ul></div>',
     );
   });
 
@@ -148,7 +155,7 @@ describe('encadrés en tableau', () => {
     check(
       '<table class="mb-npc-module"><tbody><tr><td><p></p></td><th><p><strong>A</strong></p></th><td><p></p></td></tr>' +
         '<tr><td colspan="3"><p>a.</p></td></tr></tbody></table>',
-      '<div class="mb-npc-module"><h4><strong>A</strong></h4><p>a.</p></div>',
+      '<div class="cjs-adversary-module"><h4><strong>A</strong></h4><p>a.</p></div>',
     );
   });
 
@@ -173,7 +180,7 @@ describe('encart de personnage', () => {
         'Name',
         '<p class="limited">Trait.</p><p>Goal.</p>',
       )}</div>`,
-      portrait([`${p}-rp-wrapper`], {
+      portrait(c(`${p}-rp-wrapper`), {
         title: 'Name',
         image: 'a.webp',
         alt: 'A',
@@ -185,7 +192,7 @@ describe('encart de personnage', () => {
   it('sans portrait', () => {
     check(
       `<div class="sl-rp-wrapper">${rp('sl-rp-img', 'Name', '<p>Trait.</p>')}</div>`,
-      portrait(['sl-rp-wrapper'], { title: 'Name', content: ['Trait.'] }),
+      portrait(c('sl-rp-wrapper'), { title: 'Name', content: ['Trait.'] }),
     );
   });
 
@@ -194,7 +201,7 @@ describe('encart de personnage', () => {
     (cls) => {
       check(
         `<div class="mb-rp-wrapper">${hex('circle')}${rp(cls, 'Name', '<p class="limited">t</p>')}</div>`,
-        portrait([cls], { title: 'Name', image: 'a.webp', alt: 'A', content: ['t'] }),
+        portrait(c(cls), { title: 'Name', image: 'a.webp', alt: 'A', content: ['t'] }),
       );
     },
   );
@@ -206,7 +213,7 @@ describe('encart de personnage', () => {
         'N',
         '<ul><li><p class="limited">x</p></li></ul>',
       ).replace('<td><ul>', '<td class="limited"><ul>')}</div>`,
-      '<div class="mb-legacy-img"><h4>N</h4><ul><li><p>x</p></li></ul></div>',
+      '<div class="cjs-legacy"><h4>N</h4><ul><li><p>x</p></li></ul></div>',
     );
   });
 
@@ -214,18 +221,18 @@ describe('encart de personnage', () => {
   it('le contenu du conteneur autour du tableau reste autour du bloc, à sa place', () => {
     check(
       `<div class="sl-rp-wrapper"><p></p>${hex('hex')}${rp('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
-      `<p></p>${portrait(['sl-rp-wrapper'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p></p><h2>Next</h2><p>u</p>`,
+      `<p></p>${portrait(c('sl-rp-wrapper'), { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p></p><h2>Next</h2><p>u</p>`,
     );
     check(
       `<div class="mb-rp-wrapper">${hex('circle')}${rp('mb-legacy-img', 'N', '<p>t</p>')}<p><br></p></div>`,
-      `${portrait(['mb-legacy-img'], { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p><br></p>`,
+      `${portrait(c('mb-legacy-img'), { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p><br></p>`,
     );
   });
 
   it('tableau de portrait sans conteneur', () => {
     check(
       rp('sl-rp-img', 'N', '<p>t</p>'),
-      portrait(['sl-rp-wrapper'], { title: 'N', content: ['t'] }),
+      portrait(c('sl-rp-wrapper'), { title: 'N', content: ['t'] }),
     );
   });
 
@@ -234,7 +241,7 @@ describe('encart de personnage', () => {
     (p) => {
       check(
         `<div class="${p}-rp-wrapper"><p></p>${hex('hex')}</div>`,
-        `<div class="${p}-rp-wrapper"><img src="a.webp" alt="A"></div>`,
+        '<div class="cjs-character"><img src="a.webp" alt="A"></div>',
       );
     },
   );
@@ -260,33 +267,79 @@ describe('tableaux, citations, en-tête de chapitre, image centrée', () => {
   it.each(['sl-table', 'mb-table'])('%s : la première rangée passe en th', (cls) => {
     check(
       `<table class="${cls}"><tbody><tr><td><p>H1</p></td><td><p>H2</p></td></tr><tr><td class="inverted"><p>a</p></td><td><p>b</p></td></tr></tbody></table>`,
-      table([cls], { header: ['H1', 'H2'], rows: [[{ inverted: 'a' }, 'b']] }),
+      table(c(cls), { header: ['H1', 'H2'], rows: [[{ inverted: 'a' }, 'b']] }),
     );
   });
 
   it('les attributs de la case d’en-tête sont gardés', () => {
     check(
       '<table class="sl-table"><tbody><tr><td data-colwidth="9" style="text-align:center"><p>H</p></td></tr></tbody></table>',
-      '<table class="sl-table"><tbody><tr><th data-colwidth="9" style="text-align:center"><p>H</p></th></tr></tbody></table>',
+      '<table class="cjs-table"><tbody><tr><th data-colwidth="9" style="text-align:center"><p>H</p></th></tr></tbody></table>',
     );
   });
 
   it('citation : une ligne par paragraphe, sans em', () => {
     check(
       '<div class="glyph-quote center"><p><em>l1<br>l2</em></p><p class="source">S</p></div>',
-      quote(['glyph-quote', 'center'], { lines: ['l1', 'l2'], source: 'S' }),
+      quote(c('glyph-quote', 'center'), { lines: ['l1', 'l2'], source: 'S' }),
     );
   });
 
   it('en-tête de chapitre', () => {
     check(
       '<div class="sl-chapter-header"><div><p></p><p>CHAPTER</p><p></p></div><div><p></p></div></div>',
-      chapterHeader(['sl-chapter-header'], 'CHAPTER'),
+      chapterHeader(c('sl-chapter-header'), 'CHAPTER'),
     );
   });
 
   it('image centrée seule dans un paragraphe', () => {
     check('<p><img class="centered" src="a.webp"></p>', '<img class="centered" src="a.webp">');
+  });
+});
+
+describe('classes communes (#34)', () => {
+  it.each(['sl-ul', 'mb-ul'])('%s : la liste prend sa classe commune', (cls) => {
+    check(
+      `<ul class="${cls}"><li><p>x</p></li></ul>`,
+      '<ul class="cjs-list"><li><p>x</p></li></ul>',
+    );
+  });
+
+  it.each([
+    ['sl-pr-b1', 'cjs-pill-label'],
+    ['sl-pr-b2', 'cjs-pill-value'],
+    ['sl-pr-y1', 'cjs-pill-label-alt'],
+    ['sl-pr-y2', 'cjs-pill-value-alt'],
+    ['mb-tag-grey', 'cjs-era-1'],
+    ['mb-tag-yellow', 'cjs-era-2'],
+  ])('pastille %s : %s', (official, common) => {
+    check(
+      `<p><span class="${official}">A</span> t</p>`,
+      `<p><span class="${common}">A</span> t</p>`,
+    );
+  });
+
+  it('une pastille portée par un autre élément qu’un span prend aussi sa classe commune', () => {
+    check(
+      '<p><strong class="mb-tag-yellow">Era 2</strong></p><h3 class="sl-pr-b1">A</h3>',
+      '<p><strong class="cjs-era-2">Era 2</strong></p><h3 class="cjs-pill-label">A</h3>',
+    );
+  });
+
+  it('une citation alignée à droite devient une épigraphe qui garde son alignement', () => {
+    check(
+      '<div class="glyph-quote right"><p>l</p></div>',
+      '<div class="right cjs-epigraph"><p>l</p></div>',
+    );
+  });
+
+  it('chaque bloc converti n’a plus de classe officielle', () => {
+    for (const block of BLOCKS.filter((candidate) => candidate.kind !== 'image')) {
+      expect(
+        block.classes.some((name) => block.official.includes(name)),
+        block.id,
+      ).toBe(false);
+    }
   });
 });
 
@@ -297,6 +350,11 @@ describe('ce qui n’est pas reconnu', () => {
     '<div class="sl-journal"><p></p></div>',
     '<div class="sl-pr-blue"><p>x</p></div>',
     '<div class="autre"><p></p></div>',
+    // Lien entre les ères sans direction : aucun bloc ne lui correspond.
+    '<table class="mb-tsc"><tbody><tr><td><p>T</p></td></tr><tr><td><p>a</p></td></tr></tbody></table>',
+    // Forme sémantique de la pré-release v0.2.0 : pas de rattrapage (décision de l’humain, #34).
+    '<div class="sl-blue"><h4>T</h4><p>a</p></div>',
+    '<span class="autre">x</span>',
   ])('reste tel quel, au caractère près : %s', (html) => {
     expect(convertHtml(html)).toBe(html);
   });
@@ -308,7 +366,7 @@ describe('ce qui n’est pas reconnu', () => {
   it('les blocs convertis dans l’enveloppe officielle de la page', () => {
     check(
       '<div class="sl-journal"><div class="sl-ra"><p></p><p>t</p></div></div>',
-      '<div class="sl-journal"><div class="sl-ra"><p>t</p></div></div>',
+      '<div class="sl-journal"><div class="cjs-read-aloud"><p>t</p></div></div>',
     );
   });
 

@@ -64,32 +64,47 @@ describe('régions d’un bloc, avant et après conversion', () => {
   const specOf = (id: string, family = id.startsWith('mb-') ? 'mistborn' : 'stormlight') =>
     blockSpecs(family as 'stormlight' | 'mistborn').find((spec) => spec.id === id)!;
 
-  const dated = [
-    '<div class="sl-ra"><p></p><p>Read.</p></div>',
-    '<div class="sl-ra"><div class="sl-ra"><p></p><p>Nested.</p></div></div>',
-    box('sl-blue', 'Title', '<p>Text.</p><ul class="sl-ul"><li><p>Item.</p></li></ul>'),
-    `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', '<strong>N</strong>', '<p class="limited">t</p>')}</div>`,
-    `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
-    box('sl-rp-img', 'Alone', '<p>t</p>'),
-    // Portrait seul, sans encart : ni région datée, ni région sémantique.
-    `<div class="sl-rp-wrapper">${hex('hex')}</div>`,
-    '<div class="sl-rp-wrapper"><h2>Wrapped</h2></div>',
-    `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-legacy-img', 'N', '<p>t</p>')}</div>`,
-    `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-rp-img', 'N', '<p>t</p>')}</div>`,
-    box('mb-tsc forward', 'Era', '<p>t</p>'),
-    '<p><img class="centered" src="b.webp"></p>',
-  ].join('');
-  const converted = convertHtml(dated);
+  // Une page par famille, comme les sources du banc : après conversion, les deux familles ont les mêmes classes.
+  const pages = {
+    stormlight: [
+      '<div class="sl-ra"><p></p><p>Read.</p></div>',
+      '<div class="sl-ra"><div class="sl-ra"><p></p><p>Nested.</p></div></div>',
+      box('sl-blue', 'Title', '<p>Text.</p><ul class="sl-ul"><li><p>Item.</p></li></ul>'),
+      `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', '<strong>N</strong>', '<p class="limited">t</p>')}</div>`,
+      `<div class="sl-rp-wrapper">${hex('hex')}${box('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
+      box('sl-rp-img', 'Alone', '<p>t</p>'),
+      // Portrait seul, sans encart : ni région datée, ni région sémantique.
+      `<div class="sl-rp-wrapper">${hex('hex')}</div>`,
+      '<div class="sl-rp-wrapper"><h2>Wrapped</h2></div>',
+      '<p><img class="centered" src="b.webp"></p>',
+    ].join(''),
+    mistborn: [
+      '<div class="mb-ra"><p></p><p>Read.</p></div>',
+      box('mb-blue', 'Title', '<p>Text.</p><ul class="mb-ul"><li><p>Item.</p></li></ul>'),
+      `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-legacy-img', 'N', '<p>t</p>')}</div>`,
+      `<div class="mb-rp-wrapper">${hex('circle')}${box('mb-rp-img', 'N', '<p>t</p>')}</div>`,
+      box('mb-tsc forward', 'Era', '<p>t</p>'),
+      '<p><img class="centered" src="b.webp"></p>',
+    ].join(''),
+  };
+  const dated = pages.stormlight + pages.mistborn;
 
   it.each(BLOCKS.map((block) => [`${block.family} ${block.id}`, block] as const))(
     '%s : autant de régions des deux côtés',
     (_, block) => {
       const spec = blockSpec(block);
-      expect(findRegions(fragment(converted), spec.semantic).length).toBe(
-        findRegions(fragment(dated), spec.dated).length,
+      const page = pages[block.family];
+      expect(findRegions(fragment(convertHtml(page)), spec.semantic).length).toBe(
+        findRegions(fragment(page), spec.dated).length,
       );
     },
   );
+
+  it('après conversion, chaque bloc a sa classe commune', () => {
+    const converted = fragment(convertHtml(dated));
+    expect(findRegions(converted, specOf('sl-blue').semantic)).toHaveLength(2);
+    expect(findRegions(converted, specOf('sl-rp-wrapper').semantic)).toHaveLength(4);
+  });
 
   it('encart à lire imbriqué : une seule région, l’extérieure', () => {
     const regions = findRegions(fragment(dated), specOf('sl-ra').dated);

@@ -75,19 +75,27 @@ function structure(page: Page, html: string[]) {
         boxTables: count('table.sl-blue, table.sl-red, table.sl-foundry, table.sl-sidebar'),
         portraitTables: count('table.sl-rp-img'),
         limited: count('.limited'),
-        emptyInReadAloud: emptyIn('.sl-ra'),
+        emptyInReadAloud: emptyIn(':is(.sl-ra, .cjs-read-aloud)'),
         // Une ligne vide sépare deux paragraphes ; un saut de ligne seul reste dans le sien.
-        blankLinesInReadAloud: [...root.content.querySelectorAll('.sl-ra br')].filter((br) => {
+        blankLinesInReadAloud: [
+          ...root.content.querySelectorAll(':is(.sl-ra, .cjs-read-aloud) br'),
+        ].filter((br) => {
           let next = br.nextSibling;
           while (next && next.nodeType === 3 && !next.textContent!.trim()) next = next.nextSibling;
           return next?.nodeName === 'BR';
         }).length,
-        dataTablesWithoutHeader: count('table.sl-table tr:first-child > td'),
+        dataTablesWithoutHeader: count(':is(table.sl-table, table.cjs-table) tr:first-child > td'),
+        // Classes officielles de blocs : la conversion les remplace toutes par les classes communes.
+        officialBlocks: count(
+          'div.sl-ra, div.sl-rp-wrapper, div.sl-blue, div.sl-red, div.sl-foundry',
+        ),
+        readAloudBoxes: count('div.sl-ra'),
       },
       blocks: {
-        readAloud: count('div.sl-ra'),
-        portraits: count('div.sl-rp-wrapper'),
-        boxes: count('div.sl-blue, div.sl-red, div.sl-foundry'),
+        // Classes communes (#34) : la conversion ne laisse aucune classe officielle de bloc.
+        readAloud: count('div.cjs-read-aloud'),
+        portraits: count('div.cjs-character'),
+        boxes: count('div.cjs-note, div.cjs-rules, div.cjs-foundry'),
       },
       // Le texte, sans blancs ni casse (le bandeau de chapitre peut être mis en capitales).
       text: root.content.textContent!.replace(/\s+/g, '').toLowerCase(),
@@ -139,8 +147,10 @@ test('journal officiel : la fenêtre propose la conversion au choix d’un style
       emptyInReadAloud: 0,
       blankLinesInReadAloud: 0,
       dataTablesWithoutHeader: 0,
+      officialBlocks: 0,
+      readAloudBoxes: 0,
     });
-    expect(after.blocks.readAloud).toBeGreaterThanOrEqual(before.blocks.readAloud);
+    expect(after.blocks.readAloud).toBeGreaterThanOrEqual(before.dated.readAloudBoxes);
     expect(after.blocks.portraits).toBeGreaterThan(0);
     expect(after.blocks.boxes).toBeGreaterThan(0);
     expect(after.text === before.text, 'texte gardé').toBe(true);

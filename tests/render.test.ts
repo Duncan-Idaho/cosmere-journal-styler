@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyGlyph, applyImage, applyStyle } from '../src/render';
+import { applyGlyph, applyImage, applyStyle, convertEmbeds } from '../src/render';
 
 const KNOWN = ['sljsr', 'mbjsr', 'cjs-mistborn', 'autre'];
 
@@ -290,5 +290,30 @@ describe('images des modules officiels posées sur la fiche', () => {
     expect(element.classList.contains('cjs-mb-tsc-forward')).toBe(false);
     expect(element.style.getPropertyValue('--cjs-mb-tsc-forward')).toBe('');
     expect(element.classList.contains('cjs-sl-glyph')).toBe(true);
+  });
+});
+
+describe('contenu embarqué (@Embed) sous un style du module', () => {
+  const sheet = (html: string) => {
+    const element = document.createElement('div');
+    element.innerHTML = html;
+    return element;
+  };
+
+  it('converti sur place, une seule fois ; le reste de la page n’est pas touché', () => {
+    const element = sheet(
+      '<p><span class="mb-tag-yellow">A</span></p>' +
+        '<section class="content-embed" data-content-embed><div class="sl-ra"><p></p><p>t</p></div>' +
+        '<p><span class="mb-tag-yellow">B</span></p></section>',
+    );
+    convertEmbeds(element);
+    const embed = element.querySelector('[data-content-embed]')!;
+    expect(embed.innerHTML).toBe(
+      '<div class="cjs-read-aloud"><p>t</p></div><p><span class="cjs-era-2">B</span></p>',
+    );
+    expect(element.querySelector('p > .mb-tag-yellow')).not.toBeNull();
+    const once = element.innerHTML;
+    convertEmbeds(element);
+    expect(element.innerHTML).toBe(once);
   });
 });

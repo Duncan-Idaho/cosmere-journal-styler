@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MISTBORN_BLOCKS, STORMLIGHT_BLOCKS } from '../src/blocks';
+import { COMMON_CLASSES } from '../src/blocks';
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -53,38 +53,40 @@ describe('feuille de style commune du module', () => {
   });
 });
 
+/** Les blocs à cadre : aucun n'est dessiné en tableau (forme datée). */
+const BOXES = [
+  'cjs-note',
+  'cjs-rules',
+  'cjs-foundry',
+  'cjs-sidebar',
+  'cjs-read-aloud',
+  'cjs-character',
+  'cjs-legacy',
+  'cjs-gilded',
+  'cjs-time-skip-forward',
+  'cjs-time-skip-backward',
+  'cjs-adversary-module',
+  'cjs-epigraph',
+];
+
 const FAMILIES = [
   {
     style: 'cjs-stormlight',
     name: 'Stormlight',
-    blocks: STORMLIGHT_BLOCKS,
-    boxes: ['sl-blue', 'sl-red', 'sl-foundry', 'sl-sidebar', 'sl-ra', 'sl-rp-wrapper'],
+    header: 'sl-chapter-header',
     datedTables: ['sl-rp-img'],
   },
   {
     style: 'cjs-mistborn',
     name: 'Mistborn',
-    blocks: MISTBORN_BLOCKS,
-    boxes: [
-      'mb-blue',
-      'mb-red',
-      'mb-foundry',
-      'mb-sidebar',
-      'mb-ra',
-      'mb-rp-wrapper',
-      'mb-legacy-img',
-      'mb-gilded-img',
-      'mb-tsc',
-      'mb-npc-module',
-      'glyph-quote',
-    ],
+    header: 'mb-chapter-header',
     datedTables: ['mb-rp-img'],
   },
 ] as const;
 
 describe.each(FAMILIES)(
   'style Cosmere Journal Styler — $name ($style)',
-  ({ style, blocks, boxes, datedTables }) => {
+  ({ style, header, datedTables }) => {
     const source = read(`${style}.css`);
     const css = withoutComments(source);
 
@@ -122,11 +124,19 @@ describe.each(FAMILIES)(
       expect(css).not.toMatch(/modules\//);
     });
 
-    it('décrit chaque bloc de la famille', () => {
-      for (const block of blocks) {
-        const selector = block.classes.map((name) => `.${name}`).join('');
-        expect(css, block.id).toContain(selector);
-      }
+    // Un thème (#34) : chaque classe commune est dessinée, quelle que soit la famille des livres d'où vient le bloc.
+    it('décrit chaque classe commune, des deux familles', () => {
+      for (const name of COMMON_CLASSES)
+        expect(css, name).toMatch(new RegExp(`\\.${name}(?![\\w-])`));
+    });
+
+    // Seul le bandeau de l'en-tête de la fiche, posé par le module (src/render.ts), garde la classe du système.
+    it('n’emploie aucune classe de bloc d’une famille, hors du bandeau de la fiche', () => {
+      const classes = new Set(
+        [...css.matchAll(/\.((?:sl|mb)-[a-z0-9-]+)/g)].map((match) => match[1]),
+      );
+      expect([...classes]).toEqual([header]);
+      expect(css).not.toMatch(/\.glyph-quote\b|\.(forward|backward|center)\b/);
     });
 
     // Aucune tolérance de la forme datée (#14) : ni encadré en tableau, ni paragraphe vide, ni `limited`.
@@ -135,7 +145,7 @@ describe.each(FAMILIES)(
       expect(css).not.toMatch(/:empty\b/);
       expect(css).not.toMatch(/\.(hex|circle)-img-container\b/);
       for (const table of datedTables) expect(css).not.toMatch(new RegExp(`\\.${table}\\b`));
-      for (const box of boxes)
+      for (const box of BOXES)
         expect(css).not.toMatch(new RegExp(`\\.${box}[^{,]*\\b(table|tbody|tr|td)\\b`));
     });
   },
@@ -154,11 +164,9 @@ describe('soleil de l’encart jaune', () => {
   });
 });
 
-describe('pastilles de First Step (cjs-stormlight)', () => {
-  it('style les quatre pastilles, bleues et ocre', () => {
+describe('pastilles de First Step', () => {
+  it('Stormlight : bleues et ocre', () => {
     const css = withoutComments(read('cjs-stormlight.css'));
-    for (const name of ['sl-pr-b1', 'sl-pr-b2', 'sl-pr-y1', 'sl-pr-y2'])
-      expect(css, name).toContain(`.${name}`);
     expect(css).toContain('--stormlight-journal-pr-blue: #135baa');
     expect(css).toContain('--stormlight-journal-pr-yellow: #a5752b');
   });

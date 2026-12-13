@@ -1,6 +1,6 @@
 // Essais 1 et 2 : le geste du MJ (menu d'en-tête → « Style » → dialogue), vu par le joueur ; l'entrée n'apparaît qu'à qui
 // peut modifier le journal (décision de l'humain, recette #7) : le joueur propriétaire l'a, le joueur observateur non.
-import { box, readAloud } from '../../src/blocks';
+import { box, COMMON, readAloud } from '../../src/blocks';
 import { expect, test } from './fixtures';
 import {
   chooseStyle,
@@ -100,8 +100,8 @@ test('le joueur propriétaire choisit Cosmere Journal Styler — Stormlight : se
   player,
 }) => {
   const content =
-    box(['sl-blue'], [{ title: 'Titre d’essai', content: ['Texte d’essai.'] }]) +
-    readAloud(['sl-ra'], ['Première ligne.', 'Seconde ligne.']);
+    box([COMMON.note], [{ title: 'Titre d’essai', content: ['Texte d’essai.'] }]) +
+    readAloud([COMMON.readAloud], ['Première ligne.', 'Seconde ligne.']);
   const id = await createJournal(gm, {
     name: 'Essai propriétaire Stormlight',
     defaultOwnership: CONST_OWNER,
@@ -117,8 +117,8 @@ test('le joueur propriétaire choisit Cosmere Journal Styler — Stormlight : se
     // Le soleil vient d'un module officiel actif, référencé.
     await expect(playerSheet).toHaveClass(/(^|\s)cjs-sl-glyph(\s|$)/);
     const rendered = await playerSheet.evaluate((sheet) => {
-      const title = sheet.querySelector('.sl-blue > h4')!;
-      const ra = sheet.querySelector('.sl-ra')!;
+      const title = sheet.querySelector('.cjs-note > h4')!;
+      const ra = sheet.querySelector('.cjs-read-aloud')!;
       return {
         title: getComputedStyle(title).backgroundColor,
         glyph: getComputedStyle(ra, '::before').backgroundImage,
@@ -141,8 +141,8 @@ test('le joueur propriétaire choisit Cosmere Journal Styler — Mistborn : ses 
   player,
 }) => {
   const content =
-    box(['mb-blue'], [{ title: 'Titre d’essai', content: ['Texte d’essai.'] }]) +
-    readAloud(['mb-ra'], ['Première ligne.', 'Seconde ligne.']);
+    box([COMMON.note], [{ title: 'Titre d’essai', content: ['Texte d’essai.'] }]) +
+    readAloud([COMMON.readAloud], ['Première ligne.', 'Seconde ligne.']);
   const id = await createJournal(gm, {
     name: 'Essai propriétaire Mistborn',
     defaultOwnership: CONST_OWNER,
@@ -156,8 +156,8 @@ test('le joueur propriétaire choisit Cosmere Journal Styler — Mistborn : ses 
     await expect(player.locator('.application.dialog')).toHaveCount(0);
     await expect(playerSheet.locator('.journal-header .mb-chapter-header')).toHaveCount(1);
     const rendered = await playerSheet.evaluate((sheet) => {
-      const title = sheet.querySelector('.mb-blue > h4')!;
-      const ra = sheet.querySelector('.mb-ra')!;
+      const title = sheet.querySelector('.cjs-note > h4')!;
+      const ra = sheet.querySelector('.cjs-read-aloud')!;
       return {
         title: getComputedStyle(title).backgroundColor,
         glyph: getComputedStyle(ra, '::before').backgroundImage,

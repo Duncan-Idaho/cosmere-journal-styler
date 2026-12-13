@@ -20,7 +20,7 @@ const BLOCK_TAGS = new Set([
 ]);
 
 /** Classes que la forme sémantique peut porter, hors de la classe d'un bloc. */
-const HELPER_CLASSES = new Set(['source', 'inverted', 'centered', 'forward', 'backward', 'center']);
+const HELPER_CLASSES = new Set(['source', 'inverted', 'centered', 'right']);
 
 const window = new Window();
 
@@ -71,7 +71,7 @@ export function semanticProblems(html: string, blockClasses: ReadonlySet<string>
       problems.push(`image dans ${describeElement(el.parentElement!)}`);
     }
     if (tagName === 'TABLE') {
-      if (!/(^|\s)(sl|mb)-table(\s|$)/.test(el.className)) {
+      if (!el.classList.contains('cjs-table')) {
         problems.push(`${describeElement(el)} : tableau qui fait une boîte`);
       }
       if (el.querySelector('thead, tfoot, caption, colgroup')) {

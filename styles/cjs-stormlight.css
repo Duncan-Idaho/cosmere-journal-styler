@@ -204,7 +204,7 @@
     }
   }
 
-  :is(h1, h2, h3, h4, h5, h6, .sl-table) a.content-link {
+  :is(h1, h2, h3, h4, h5, h6, .cjs-table) a.content-link {
     text-decoration: none;
   }
 
@@ -216,7 +216,7 @@
 
   /* Listes à losanges, comme dans les livres. */
   ul,
-  .sl-ul {
+  .cjs-list {
     list-style: none;
     padding-left: 0;
     margin-left: 0;
@@ -255,11 +255,11 @@
 }
 
 /*
- * Pastilles (sl-pr-*) : `span` en ligne, par paires, le libellé (*1) plein puis la valeur (*2) sur fond blanc, qui le
+ * Pastilles (cjs-pill-label, cjs-pill-value, et leurs variantes -alt ; dans les livres sl-pr-*) : `span` en ligne, par paires, le libellé (*1) plein puis la valeur (*2) sur fond blanc, qui le
  * recouvre de 4 px ; bleues (b) ou ocre (y). La bordure est de la couleur du fond. Rendu de First Step.
  */
 .sheet.journal-entry.cjs-stormlight .journal-entry-page {
-  :is(.sl-pr-b1, .sl-pr-b2, .sl-pr-y1, .sl-pr-y2) {
+  :is(.cjs-pill-label, .cjs-pill-value, .cjs-pill-label-alt, .cjs-pill-value-alt) {
     display: inline-block;
     margin-top: 1px;
     border: 2px solid;
@@ -269,15 +269,15 @@
     text-align: center;
   }
 
-  :is(.sl-pr-b1, .sl-pr-b2) {
+  :is(.cjs-pill-label, .cjs-pill-value) {
     --cjs-sl-pr-color: var(--stormlight-journal-pr-blue);
   }
 
-  :is(.sl-pr-y1, .sl-pr-y2) {
+  :is(.cjs-pill-label-alt, .cjs-pill-value-alt) {
     --cjs-sl-pr-color: var(--stormlight-journal-pr-yellow);
   }
 
-  :is(.sl-pr-b1, .sl-pr-y1) {
+  :is(.cjs-pill-label, .cjs-pill-label-alt) {
     padding: 0 5px 0 3px;
     border-color: var(--cjs-sl-pr-color);
     border-radius: 8px 0 0 8px;
@@ -285,7 +285,7 @@
     color: var(--cosmere-color-white);
   }
 
-  :is(.sl-pr-b2, .sl-pr-y2) {
+  :is(.cjs-pill-value, .cjs-pill-value-alt) {
     margin-left: -4px;
     padding: 0 3px 0 1px;
     border-color: var(--cosmere-color-white);
@@ -296,7 +296,7 @@
 }
 
 /*
- * Encadrés titrés (sl-blue, sl-red, sl-foundry, sl-sidebar) : `div` à la classe officielle, titre `h4` en tête, puis
+ * Encadrés titrés (cjs-note, cjs-rules, cjs-foundry, cjs-sidebar) : `div` à la classe commune, titre `h4` en tête, puis
  * un contenu libre. Le rendu est celui du tableau à deux rangées des livres : bandeau du titre ; corps translucide et
  * flou, coin bas droit coupé ; filet de la couleur du bandeau tout autour.
  *
@@ -306,7 +306,7 @@
  * - le filet : `::after`, sur tout l'encadré, peint par-dessus.
  */
 .sheet.journal-entry.cjs-stormlight .journal-entry-page {
-  :is(.sl-blue, .sl-red, .sl-foundry, .sl-sidebar) {
+  :is(.cjs-note, .cjs-rules, .cjs-foundry, .cjs-sidebar) {
     --cjs-sl-box-header: transparent;
     --cjs-sl-box-body: transparent;
     position: relative;
@@ -398,22 +398,22 @@
     }
   }
 
-  .sl-blue {
+  .cjs-note {
     --cjs-sl-box-header: var(--cosmere-color-opportunity);
     --cjs-sl-box-body: var(--stormlight-journal-translucent-1);
   }
 
-  .sl-red {
+  .cjs-rules {
     --cjs-sl-box-header: var(--stormlight-journal-me-header);
     --cjs-sl-box-body: var(--stormlight-journal-me-background);
   }
 
-  .sl-sidebar {
+  .cjs-sidebar {
     --cjs-sl-box-header: var(--stormlight-journal-ra-header);
     --cjs-sl-box-body: var(--stormlight-journal-ra-background);
   }
 
-  .sl-foundry {
+  .cjs-foundry {
     --cjs-sl-box-header: var(--stormlight-journal-foundry-orange);
     --cjs-sl-box-body: var(--stormlight-journal-me-background);
 
@@ -441,10 +441,10 @@
 }
 
 /*
- * Tableau (sl-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
+ * Tableau (cjs-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
  * paragraphes. Rendu du tableau des livres, dont la première rangée est l'en-tête.
  */
-.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-table {
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .cjs-table {
   border-top: 0;
   table-layout: auto;
   border-right: 1px solid;
@@ -508,10 +508,10 @@
 }
 
 /*
- * En-tête de chapitre dans une page (sl-chapter-header) : un `h1` qui porte la classe ; les volutes de part et
+ * En-tête de chapitre dans une page (cjs-chapter) : un `h1` qui porte la classe ; les volutes de part et
  * d'autre du titre et le trait dessous viennent du CSS (images du système), comme le bandeau des Starter Rules.
  */
-.sheet.journal-entry.cjs-stormlight .journal-entry-page h1.sl-chapter-header {
+.sheet.journal-entry.cjs-stormlight .journal-entry-page h1.cjs-chapter {
   display: flex;
   align-items: flex-start;
   margin: 0 0 12px;
@@ -551,7 +551,7 @@
 }
 
 /*
- * Encart à lire aux joueurs (sl-ra) : un ou plusieurs paragraphes (un saut de ligne `<br>` dans un paragraphe).
+ * Encart à lire aux joueurs (cjs-read-aloud) : un ou plusieurs paragraphes (un saut de ligne `<br>` dans un paragraphe).
  * Rendu de l'encart des aventures : bloc en ligne réduit de la colonne du soleil (22 px), boîte jaune à rembourrage
  * de 8 px et de 3rem au moins ; une ligne vide entre deux paragraphes.
  *
@@ -559,7 +559,7 @@
  *   (`.cjs-sl-glyph`, `--cjs-sl-glyph`, src/render.ts) ; sans elle, la colonne reste vide ;
  * - la boîte jaune : `::after`, sous le texte, jusqu'au bas du dernier bloc (position d'ancrage).
  */
-.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-ra {
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .cjs-read-aloud {
   display: inline-block;
   position: relative;
   isolation: isolate;
@@ -597,7 +597,7 @@
   }
 }
 
-.sheet.journal-entry.cjs-stormlight.cjs-sl-glyph .journal-entry-page .sl-ra::before {
+.sheet.journal-entry.cjs-stormlight.cjs-sl-glyph .journal-entry-page .cjs-read-aloud::before {
   content: '';
   position: absolute;
   top: 18px;
@@ -611,7 +611,7 @@
 }
 
 /*
- * Encart de personnage (sl-rp-wrapper) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
+ * Encarts de personnage (cjs-character ; cjs-legacy et cjs-gilded, blocs des livres Mistborn) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
  * l'encart des aventures : bandeau doré, corps translucide et flou à coin coupé de 40 px, filet doré de 3 px ;
  * portrait hexagonal en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
  *
@@ -621,8 +621,13 @@
  * - le fond du corps et le filet : `h4::before` et `h4::after`, du bas du titre (position d'ancrage) au bas du bloc.
  * Masque hexagonal : mb-journal.scss du système (MIT).
  */
-.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-rp-wrapper {
-  --cjs-sl-hexagon: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><polygon points='50,0 93.3,25 93.3,75 50,100 6.7,75 6.7,25'/></svg>");
+.sheet.journal-entry.cjs-stormlight
+  .journal-entry-page
+  :is(.cjs-character, .cjs-legacy, .cjs-gilded) {
+  --cjs-sl-rp-header: var(--stormlight-journal-ra-header);
+  --cjs-sl-rp-body: var(--stormlight-journal-ra-background);
+  --cjs-sl-rp-title: var(--stormlight-journal-color-text);
+  --cjs-sl-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><polygon points='50,0 93.3,25 93.3,75 50,100 6.7,75 6.7,25'/></svg>");
   position: relative;
   z-index: 0;
   display: flow-root;
@@ -643,8 +648,8 @@
     anchor-name: --cjs-sl-rp-title;
     margin: 0 -1rem;
     padding: 8px 0 8px 1rem;
-    background-color: var(--stormlight-journal-ra-header);
-    color: var(--stormlight-journal-color-text);
+    background-color: var(--cjs-sl-rp-header);
+    color: var(--cjs-sl-rp-title);
     font-family: var(--cosmere-font-normal);
     font-size: 13px;
     font-weight: 900;
@@ -668,13 +673,13 @@
        * une ombre intérieure pleine sur la couleur de fond (un dégradé serait tramé).
        */
       background-color: var(--table-row-color-even);
-      box-shadow: inset 0 0 0 100vmax var(--stormlight-journal-ra-background);
+      box-shadow: inset 0 0 0 100vmax var(--cjs-sl-rp-body);
       backdrop-filter: blur(5px);
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%);
     }
 
     &::after {
-      background: var(--stormlight-journal-ra-header);
+      background: var(--cjs-sl-rp-header);
       clip-path: polygon(
         0 0,
         100% 0,
@@ -700,8 +705,8 @@
     width: 136px;
     height: 136px;
     margin: -20px -12px 0 -4px;
-    background-color: var(--stormlight-journal-ra-header);
-    mask-image: var(--cjs-sl-hexagon);
+    background-color: var(--cjs-sl-rp-header);
+    mask-image: var(--cjs-sl-portrait-mask);
     mask-size: contain;
     mask-repeat: no-repeat;
     mask-position: center;
@@ -716,7 +721,7 @@
     height: 132px;
     object-fit: cover;
     background-color: white;
-    mask-image: var(--cjs-sl-hexagon);
+    mask-image: var(--cjs-sl-portrait-mask);
     mask-size: contain;
     mask-repeat: no-repeat;
     mask-position: center;
@@ -724,12 +729,14 @@
 }
 
 /*
- * Portrait seul (conteneur des livres sans encart, `div.sl-rp-wrapper` à l'image seule) : un bloc de hauteur nulle,
+ * Portrait seul (conteneur des livres sans encart, `div.cjs-character` à l'image seule) : un bloc de hauteur nulle,
  * le portrait posé en haut à droite, sur ce qui précède et ce qui suit, comme dans les aventures. Au-dessus des
  * blocs voisins (#29) : posé avant un encart (Scenarios), il serait sinon recouvert par le corps translucide et
  * flouté de l'encart, peint après lui.
  */
-.sheet.journal-entry.cjs-stormlight .journal-entry-page .sl-rp-wrapper:not(:has(> :not(img))) {
+.sheet.journal-entry.cjs-stormlight
+  .journal-entry-page
+  :is(.cjs-character, .cjs-legacy, .cjs-gilded):not(:has(> :not(img))) {
   z-index: 1;
   display: block;
   padding: 0;
@@ -740,5 +747,171 @@
     top: -20px;
     right: 4px;
     margin: 0;
+  }
+}
+
+/*
+ * Blocs des livres Mistborn sous le thème Stormlight (#34) : dessinés aux couleurs de Stormlight, par analogie avec
+ * les blocs communs ; aucune image Mistborn du système.
+ */
+
+/* Moment de legacy : encart de personnage à portrait rond (masque du système, mb-journal.scss). */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .cjs-legacy {
+  --cjs-sl-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='45'/></svg>");
+}
+
+/* Gilded Few : bandeau, filet et cadre du portrait ocre, titre blanc, corps jaune pâle. */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .cjs-gilded {
+  --cjs-sl-rp-header: var(--stormlight-journal-pr-yellow);
+  --cjs-sl-rp-body: var(--stormlight-journal-yellow-2);
+  --cjs-sl-rp-title: var(--cosmere-color-white);
+}
+
+/*
+ * Lien entre les ères (cjs-time-skip-forward, -backward) : un encadré titré, bandeau et filet bleu vif ; les chevrons
+ * du module Mistborn Legacy actif, posés sur la fiche (src/render.ts), sinon bandeau uni.
+ */
+.sheet.journal-entry.cjs-stormlight
+  .journal-entry-page
+  :is(.cjs-time-skip-forward, .cjs-time-skip-backward) {
+  --cjs-sl-box-header: var(--stormlight-journal-pr-blue);
+  --cjs-sl-box-body: var(--stormlight-journal-translucent-1);
+
+  > h4:first-child {
+    background-position: right center;
+    background-repeat: no-repeat;
+  }
+}
+
+.sheet.journal-entry.cjs-stormlight.cjs-mb-tsc-forward
+  .journal-entry-page
+  .cjs-time-skip-forward
+  > h4:first-child {
+  background-image: var(--cjs-mb-tsc-forward);
+}
+
+.sheet.journal-entry.cjs-stormlight.cjs-mb-tsc-backward
+  .journal-entry-page
+  .cjs-time-skip-backward
+  > h4:first-child {
+  background-image: var(--cjs-mb-tsc-backward);
+}
+
+/*
+ * Module d'adversaire (cjs-adversary-module) : sections de contenu libre, chacune sous un titre `h4` centré et
+ * souligné ; fond blanc translucide à coin coupé, filet bleu.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .cjs-adversary-module {
+  position: relative;
+  display: flow-root;
+  margin: 0;
+  padding: 8px 1rem;
+  background: var(--stormlight-journal-table-background-2);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)),
+    calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)) 100%,
+    0 100%
+  );
+
+  &:has(> h4:first-child) {
+    padding-top: 0;
+  }
+
+  > h4 {
+    margin: 16px 2rem 8px;
+    padding: 3px 0;
+    border-bottom: 2px solid var(--cosmere-color-opportunity);
+    color: var(--cosmere-color-opportunity);
+    font-family: var(--cosmere-font-normal);
+    font-size: 16px;
+    font-weight: 700;
+    font-variant: all-small-caps lining-nums;
+    line-height: 20px;
+    text-align: center;
+
+    &:first-child {
+      margin-top: 8px;
+    }
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-color: var(--cosmere-color-opportunity);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)),
+      calc(100% - var(--stormlight-journal-sl-sidebar-corner-size)) 100%,
+      0 100%,
+      0 0,
+      var(--stormlight-journal-sl-sidebar-border-width) 1px,
+      var(--stormlight-journal-sl-sidebar-border-width)
+        calc(100% - var(--stormlight-journal-sl-sidebar-border-width)),
+      calc(
+          100% - var(--stormlight-journal-sl-sidebar-corner-size) -
+            (var(--stormlight-journal-sl-sidebar-border-width) / 2) - 0.25px
+        )
+        calc(100% - var(--stormlight-journal-sl-sidebar-border-width)),
+      calc(100% - var(--stormlight-journal-sl-sidebar-border-width))
+        calc(
+          100% - var(--stormlight-journal-sl-sidebar-corner-size) -
+            (var(--stormlight-journal-sl-sidebar-border-width) / 2) + 0.25px
+        ),
+      calc(100% - var(--stormlight-journal-sl-sidebar-border-width))
+        var(--stormlight-journal-sl-sidebar-border-width),
+      3px var(--stormlight-journal-sl-sidebar-border-width)
+    );
+  }
+}
+
+/*
+ * Épigraphe (cjs-epigraph) : centrée, à la largeur de sa plus longue ligne (à droite : classe `right`), italique, sur
+ * un fond translucide et flou, filet doré à gauche ; l'auteur dans un `p.source`.
+ */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page .cjs-epigraph {
+  width: fit-content;
+  min-height: 3rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 0.5rem;
+  border-left: 3px solid var(--stormlight-journal-yellow-1);
+  background-color: var(--stormlight-journal-translucent-1);
+  backdrop-filter: blur(3px);
+  color: var(--stormlight-journal-color-text);
+  font-style: italic;
+
+  &.right {
+    margin-right: 0;
+  }
+
+  .source {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--cosmere-color-opportunity);
+    font-style: normal;
+    font-weight: bold;
+    text-indent: 15%;
+  }
+}
+
+/* Pastilles d'ère (cjs-era-1, cjs-era-2) : un `span` en ligne, bleu pour la première ère, ocre pour la seconde. */
+.sheet.journal-entry.cjs-stormlight .journal-entry-page :is(.cjs-era-1, .cjs-era-2) {
+  display: inline-grid;
+  width: fit-content;
+  place-items: center;
+  color: var(--cosmere-color-white);
+  font-family: var(--cosmere-font-normal);
+  font-size: 14px;
+  line-height: 0.75rem;
+  vertical-align: middle;
+  padding: 0.2rem 0.15rem 0.25rem;
+  background-color: var(--stormlight-journal-pr-blue);
+
+  &.cjs-era-2 {
+    background-color: var(--stormlight-journal-pr-yellow);
   }
 }
