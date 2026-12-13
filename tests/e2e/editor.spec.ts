@@ -2,7 +2,7 @@
 // « Encarts » insère le gabarit de chaque bloc, qui survit à l'enregistrement. Gestes réels : bouton d'édition de la
 // page, menu de l'éditeur, clavier.
 import type { Locator, Page } from '@playwright/test';
-import { INSERTS, insertAction } from '../../src/inserts';
+import { COLLAPSIBLE, INSERTS, insertAction } from '../../src/inserts';
 import { MODULE_ID } from './content';
 import { expect, test } from './fixtures';
 import { createJournal, deleteJournal, openJournal } from './journal';
@@ -147,14 +147,20 @@ test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et 
       // Le premier texte à remplacer est sélectionné : la frappe le remplace.
       await gm.keyboard.type(`Saisie ${index}`);
       const typed = `Saisie ${index}`;
-      await expect(content.locator(`.${insert.className}`).filter({ hasText: typed })).toHaveCount(
-        1,
-      );
+      // La section repliable est un `details` natif, sans classe.
+      const collapsible = insert.className === COLLAPSIBLE;
+      const selector = collapsible ? 'details' : `.${insert.className}`;
+      await expect(content.locator(selector).filter({ hasText: typed })).toHaveCount(1);
+      // Son contenu reste visible dans l'éditeur, section fermée comprise.
+      if (collapsible)
+        await expect(content.locator('details p'), 'contenu dans l’éditeur').toBeVisible();
       // Enregistrer (bouton de l'éditeur) : la classe survit, et la page lue dessine le bloc.
       await editor.locator('.editor-menu [data-action="save"]').click();
       await expect.poll(stored, insert.className).toContain(typed);
-      expect(await stored(), insert.className).toContain(`class="${insert.className}"`);
-      const element = view.locator(`.${insert.className}`).filter({ hasText: typed });
+      expect(await stored(), insert.className).toContain(
+        collapsible ? '<summary>' : `class="${insert.className}"`,
+      );
+      const element = view.locator(selector).filter({ hasText: typed });
       await expect(element, insert.className).toHaveCount(1);
       if (insert.inline) await expect(element.locator('xpath=..')).toHaveText(`Avant ${typed}`);
     }

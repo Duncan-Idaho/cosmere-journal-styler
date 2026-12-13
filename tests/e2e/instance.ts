@@ -70,7 +70,11 @@ function runInstanceScript(atelier: string, args: string): void {
 }
 
 /** Repart d'une instance neuve, lie les modules et démarre Foundry sur un port libre de 127.0.0.1. */
-export function startInstance(modules: string[], name = INSTANCE_NAME): Instance {
+export function startInstance(
+  modules: string[],
+  name = INSTANCE_NAME,
+  { generation, prepare }: { generation?: number; prepare?: (folder: string) => void } = {},
+): Instance {
   assertInstanceName(name);
   const atelier = extractAtelier();
   const nameArg = `-Nom ${quote(name)}`;
@@ -89,10 +93,14 @@ export function startInstance(modules: string[], name = INSTANCE_NAME): Instance
     const secrets = process.env.FOUNDRY_SECRETS_FILE
       ? ` -Secrets ${quote(path.resolve(process.env.FOUNDRY_SECRETS_FILE))}`
       : '';
+    prepare?.(instanceFolder(name));
     const list = modules.map((dir) => quote(path.resolve(dir))).join(',');
     // Sans module à lier : l'essai de release installe le sien par son manifeste.
     const link = list ? ` -Module ${list}` : '';
-    runInstanceScript(atelier, `lancer ${nameArg} -Monde ${quote(WORLD)}${link}${secrets}`);
+    runInstanceScript(
+      atelier,
+      `lancer ${nameArg}${generation ? ` -Generation ${generation}` : ''} -Monde ${quote(WORLD)}${link}${secrets}`,
+    );
 
     const record = path.join(instanceFolder(name), 'instance.json');
     const { port } = JSON.parse(readFileSync(record, 'utf8')) as { port: number };

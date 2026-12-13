@@ -64,6 +64,9 @@ const insert = (
   html,
 });
 
+/** Identifiant du gabarit de la section repliable (`details` natif, pas une classe). */
+export const COLLAPSIBLE = 'cjs-details';
+
 /** Les gabarits, dans l'ordre du menu. L'image centrée n'y est pas : l'éditeur de Foundry l'insère déjà. */
 export const INSERTS: readonly Insert[] = [
   insert(COMMON.readAloud, 1, (text) => readAloud([COMMON.readAloud], [text('text')])),
@@ -87,6 +90,12 @@ export const INSERTS: readonly Insert[] = [
   insert(COMMON.list, 3, (text) => list([COMMON.list], [text('text'), text('text')])),
   insert(COMMON.epigraph, 3, (text) =>
     quote([COMMON.epigraph], { lines: [text('text')], source: text('source') }),
+  ),
+  // Section repliable : l'élément natif, sans classe ; les thèmes dessinent tout `details`.
+  insert(
+    COLLAPSIBLE,
+    3,
+    (text) => `<details><summary>${text('title')}</summary><p>${text('text')}</p></details>`,
   ),
   insert(COMMON.pillLabel, 4, pill(COMMON.pillLabel, 'label'), true),
   insert(COMMON.pillValue, 4, pill(COMMON.pillValue, 'value'), true),

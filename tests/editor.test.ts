@@ -110,6 +110,17 @@ describe('classes des tableaux dans l’éditeur', () => {
     expect(table.className).toBe('cjs-table');
   });
 
+  it('en V14, la classe est dans `classes`, `_preserve` vide', () => {
+    const node = { type: { name: 'table' }, attrs: { _preserve: {}, classes: 'cjs-table' } };
+    document.body.innerHTML = '<table></table>';
+    const table = document.querySelector('table')!;
+    syncTableClasses({
+      state: { doc: { descendants: (fn) => void fn(node, 0) } },
+      nodeDOM: () => table,
+    });
+    expect(table.className).toBe('cjs-table');
+  });
+
   it('un tableau sans classe reste sans classe', () => {
     syncTableClasses(view({}));
     expect(document.querySelector('table')!.className).toBe('');

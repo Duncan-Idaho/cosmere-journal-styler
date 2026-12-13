@@ -26,6 +26,15 @@ function domDifferences(page: Page, pairs: Pair[]): Promise<Pair[]> {
       for (const element of template.content.querySelectorAll('[class]')) {
         element.setAttribute('class', [...element.classList].join(' '));
       }
+      // L'ordre des attributs ne compte pas : le schéma de la V14 les réécrit dans un autre.
+      for (const element of template.content.querySelectorAll('*')) {
+        for (const { name, value } of [...element.attributes].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        )) {
+          element.removeAttribute(name);
+          element.setAttribute(name, value);
+        }
+      }
       return template.innerHTML;
     };
     return pairs.filter(({ a, b }) => normalize(a) !== normalize(b));
