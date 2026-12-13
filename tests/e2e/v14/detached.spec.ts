@@ -1,5 +1,5 @@
 // Fenêtres détachées (V14) : un journal stylé mis sur un autre écran garde son style, ses blocs et ses sections
-// repliables ; l'éditeur d'une page détaché garde la classe des tableaux.
+// repliables ; l'éditeur d'une page détaché dessine le tableau natif comme la page lue (#37).
 import { MODULE_ID } from '../content';
 import { expect, test } from '../fixtures';
 import { createJournal, deleteJournal, headerEntry, openHeaderMenu, openJournal } from '../journal';
@@ -7,7 +7,7 @@ import { createJournal, deleteJournal, headerEntry, openHeaderMenu, openJournal 
 const CONTENT =
   '<div class="cjs-note"><h4>Titre</h4><p>Texte.</p></div>' +
   '<details><summary>Section</summary><p>Caché.</p></details>' +
-  '<table class="cjs-table"><tbody><tr><th><p>A</p></th></tr><tr><td><p>B</p></td></tr></tbody></table>';
+  '<table><tbody><tr><th><p>A</p></th></tr><tr><td><p>B</p></td></tr></tbody></table>';
 
 for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
   test(`${style} : journal détaché, style, section repliable et éditeur`, async ({ gm }) => {
@@ -20,6 +20,10 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
       const journal = await openJournal(gm, id);
       const color = (element: Element) => getComputedStyle(element).color;
       const summaryColor = await journal.locator('details > summary').evaluate(color);
+      const background = (element: Element) => getComputedStyle(element).backgroundColor;
+      const headerBackground = await journal
+        .locator('.journal-page-content table th')
+        .evaluate(background);
       const noteBorder = await journal
         .locator('.cjs-note')
         .evaluate((element) => getComputedStyle(element).backgroundImage);
@@ -74,14 +78,18 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
       })();
       const inEditor = editorPage.locator(selector);
       await expect(inEditor).toHaveClass(new RegExp(`(^|\\s)${style}(\\s|$)`));
-      await expect(inEditor.locator('.editor-content table.cjs-table')).toHaveCount(1);
+      await expect
+        .poll(() => inEditor.locator('.editor-content table th').evaluate(background), {
+          message: 'en-tête du tableau dans l’éditeur',
+        })
+        .toBe(headerBackground);
       await inEditor.locator('.editor-menu [data-action="save"]').click();
       const stored = await gm.evaluate(
         (id) => game.journal.get(id).pages.contents[0].text.content as string,
         id,
       );
       console.log(`Enregistré : ${stored}`);
-      expect(stored).toContain('class="cjs-table"');
+      expect(stored).toContain('<th');
       expect(stored).toContain('<summary>Section</summary>');
       for (const page of gm.context().pages()) if (page !== gm) await page.close();
     } finally {

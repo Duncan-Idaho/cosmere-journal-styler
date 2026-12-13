@@ -24,7 +24,6 @@
   "cosmere-journal-styler.convert.done": "{pages} page(s) converted.",
   "cosmere-journal-styler.convert.nothing": "Nothing to convert in this journal.",
   "cosmere-journal-styler.convert.failed": "The conversion failed: see the console.",
-  "cosmere-journal-styler.inserts.menu": "Boxes",
   "cosmere-journal-styler.inserts.placeholder.title": "Title",
   "cosmere-journal-styler.inserts.placeholder.text": "Text to replace.",
   "cosmere-journal-styler.inserts.placeholder.column": "Column",
@@ -43,15 +42,14 @@
   "cosmere-journal-styler.inserts.cjs-character": "Character box",
   "cosmere-journal-styler.inserts.cjs-spotlight": "Player spotlight box",
   "cosmere-journal-styler.inserts.cjs-antagonist": "Antagonist box",
-  "cosmere-journal-styler.inserts.cjs-chapter": "Chapter header",
-  "cosmere-journal-styler.inserts.cjs-table": "Table",
-  "cosmere-journal-styler.inserts.cjs-list": "Diamond list",
-  "cosmere-journal-styler.inserts.cjs-epigraph": "Epigraph",
   "cosmere-journal-styler.inserts.cjs-details": "Collapsible section",
   "cosmere-journal-styler.inserts.cjs-pill-label": "Pill label",
   "cosmere-journal-styler.inserts.cjs-pill-value": "Pill value",
   "cosmere-journal-styler.inserts.cjs-pill-label-alt": "Pill label (alternate)",
   "cosmere-journal-styler.inserts.cjs-pill-value-alt": "Pill value (alternate)",
   "cosmere-journal-styler.inserts.cjs-era-1": "Era tag (first era)",
-  "cosmere-journal-styler.inserts.cjs-era-2": "Era tag (second era)"
+  "cosmere-journal-styler.inserts.cjs-era-2": "Era tag (second era)",
+  "cosmere-journal-styler.inserts.quote-source": "Quote author",
+  "cosmere-journal-styler.inserts.header-row": "Header row",
+  "cosmere-journal-styler.inserts.header-cell": "Header cell"
 }

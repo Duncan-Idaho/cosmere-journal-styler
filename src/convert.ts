@@ -452,8 +452,16 @@ function convertReadAloud(document: Document, root: HTMLElement): void {
   }
 }
 
+/**
+ * Citation en épigraphe : la citation native (`blockquote`, #37), un paragraphe par ligne. L'épigraphe de la forme
+ * sémantique d'avant (`div.cjs-epigraph`, #34) le devient aussi : seul rattrapage, l'élément change avec la classe.
+ */
 function convertQuotes(document: Document, root: HTMLElement): void {
-  for (const box of all(root, 'div.glyph-quote')) {
+  for (const box of all(root, 'div.glyph-quote, div.cjs-epigraph')) {
+    const quote = document.createElement('blockquote');
+    quote.className = box.className;
+    quote.classList.remove('cjs-epigraph');
+    if (quote.getAttribute('class') === '') quote.removeAttribute('class');
     const clone = box.cloneNode(true) as HTMLElement;
     for (const paragraph of all(clone, ':scope > p')) {
       // L'italique de la citation vient du CSS.
@@ -462,7 +470,8 @@ function convertQuotes(document: Document, root: HTMLElement): void {
       if (nodes.length === 1 && only && isElement(only) && only.tagName === 'EM')
         only.replaceWith(...only.childNodes);
     }
-    setContent(box, blockify(document, clone.childNodes).flatMap(linesToBlocks));
+    setContent(quote, blockify(document, clone.childNodes).flatMap(linesToBlocks));
+    if (quote.childNodes.length) box.replaceWith(quote);
   }
 }
 

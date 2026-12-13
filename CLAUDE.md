@@ -140,10 +140,12 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   la zone de l'écart grossie ×6 ; et une fiche par capture dans `test-results/pixel-fiches/`. Elle lit les
   `resultats.json` laissés par le banc dans `test-results/pixel/`. Chaque demande de validation à l'humain est
   précédée de la fiche de ce cas (décision de l'humain, #31).
-- Liste d'arbitrages au 2026-12-13 : 15 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
+- Liste d'arbitrages au 2026-12-13 : 16 pour `cjs-stormlight` (icône Foundry des Starter Rules et de Stonewalkers,
   filets et coins coupés des encarts de personnage, `limited` de Stonewalkers ; décalages de moins d'un pixel et marge
-  entre deux blocs, #15), 13 pour `cjs-mistborn` (#22, #15). Un arbitrage de tailles différentes accepte un écart de
-  taille (capture d'une rangée de plus).
+  entre deux blocs, #15 ; une liste sans classe décalée de moins d'un pixel, #37), 16 pour `cjs-mistborn` (#22, #15,
+  #37). Un arbitrage de tailles différentes accepte un écart de taille (capture d'une rangée de plus ou de moins).
+- Blocs natifs (#37) : tableaux et listes sont comparés sur **tous** les `table` à cases et `ul` des livres, avec ou
+  sans classe (la conversion garde chacun à sa place, `content.ts`) ; un tableau vide des livres n'est pas redessiné.
 - Cas témoin, vert : chaque source sous son style officiel contre elle-même (identique), et un sabotage d'un côté
   (`filter: brightness(0.99)`) vu sur chaque capture ; le témoin reste strict (un arrondi y est un échec).
 
@@ -152,10 +154,15 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - `src/blocks.ts` : la forme de chaque bloc des styles du module (`cjs-stormlight`, `cjs-mistborn`) : un élément qui
   porte la **classe commune** du bloc et un contenu libre fait de blocs ; ni paragraphe vide, ni tableau pour faire une
   boîte, ni `limited`. Choix détaillés dans l'issue #18.
+- **Sémantique native** (#37, demande de l'humain) : titre de chapitre, tableau, liste et épigraphe sont les éléments
+  natifs de l'éditeur, sans classe (`h1`, `table`, `ul`, `blockquote` avec l'auteur en `p.source`) ; chaque bloc a son
+  `selector` (classes, ou élément natif). Les thèmes dessinent tout `h1` du contenu (pas le titre de la page), tout
+  `table` qui a des cases (l'en-tête est tout `th`), tout `ul`, toute citation, et `h5` / `h6`. Un journal écrit avec
+  les seuls outils de Foundry prend le rendu du thème.
 - Les deux styles sont des **thèmes** (#34, décisions de l'humain) : les classes communes (`COMMON`), nommées d'après
-  le sens, sans préfixe de famille (`cjs-note`, `cjs-rules`, `cjs-read-aloud`, `cjs-character`, `cjs-chapter`,
-  `cjs-table`, `cjs-list`, `cjs-foundry`, `cjs-sidebar` ; blocs d'une seule famille : `cjs-spotlight`, `cjs-antagonist`,
-  `cjs-time-skip-forward`/`-backward`, `cjs-adversary-module`, `cjs-epigraph`, `cjs-era-1`/`-2`, `cjs-pill-label`/
+  le sens, sans préfixe de famille (`cjs-note`, `cjs-rules`, `cjs-read-aloud`, `cjs-character`, `cjs-foundry`,
+  `cjs-sidebar` ; blocs d'une seule famille : `cjs-spotlight`, `cjs-antagonist`, `cjs-time-skip-forward`/`-backward`,
+  `cjs-adversary-module`, `cjs-era-1`/`-2`, `cjs-pill-label`/
   `-value` et leurs variantes `-alt`). Chaque thème dessine **toutes** les classes communes (`tests/css.test.ts`) ; la
   classe du style sur la fiche décide de l'apparence. `img.centered` garde la classe de l'éditeur de Foundry.
 - Un bloc garde son identifiant officiel (`id` : `sl-blue`, `mb-tsc.forward`, celui des rapports et arbitrages du banc
@@ -176,12 +183,17 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Les feuilles `cjs-*` écrivent chaque règle de page
   `:is(.sheet.journal-entry.<style> .journal-entry-page, .sheet.cjs-editor.<style> .editor-content)` : même
   spécificité que la page lue (rien ne change à la lecture) ; `tests/css.test.ts` le vérifie.
-- Sections repliables : `details` / `summary` natifs, dessinés par les deux thèmes, sans classe ; gabarit dans le
-  menu « Encarts ». Dans l'éditeur, leur contenu reste visible (`journal-styler.css`).
-- Menu « Encarts » (`getProseMirrorMenuDropDowns`, `src/inserts.ts`) : un gabarit par classe commune (hors image
-  centrée, déjà dans l'éditeur), titre et texte à remplacer traduits ; une pastille s'insère dans le paragraphe, un bloc
-  entre les blocs ; le premier texte à remplacer est sélectionné. Le document édité est retrouvé par le
-  `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`.
+- Sections repliables : `details` / `summary` natifs, dessinés par les deux thèmes, sans classe ; gabarit dans
+  Format → Bloc. Dans l'éditeur, leur contenu reste visible (`journal-styler.css`).
+- Blocs du module dans les **menus natifs** (#37, plus de menu « Encarts » ; `getProseMirrorMenuDropDowns`,
+  `src/inserts.ts`, `addInserts`), sous un style du module seulement : Format → Bloc (après les blocs de Foundry :
+  Section repliable, Auteur de la citation qui pose `p.source` sur les paragraphes de la sélection ; puis les encadrés
+  sans image ; puis les encarts à portrait), Format → En ligne (pastilles), Tableau → Ligne d'en-tête / Cellule
+  d'en-tête (`ProseMirror.tables.toggleHeaderRow` / `toggleHeaderCell` ; en V14 la même liste est aussi
+  Format → Tableau). Un gabarit par classe commune (hors image centrée), titre et texte à remplacer traduits ; une
+  pastille s'insère dans le paragraphe, un bloc entre les blocs ; le premier texte à remplacer est sélectionné. Le
+  document édité est retrouvé par le `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`
+  (gestes réels ; en V14 la barre étroite cache Tableau et Listes, repris par Format).
 - Recette (#15) : la fenêtre d'édition garde le cadre de la fiche ; titre de la page dessiné comme le titre de page lu,
   réglages (niveau, affichage du titre) et barre de l'éditeur en panneau sombre à deux tons (`.sheet.cjs-editor.<style>`).
   Un paragraphe vide garde une ligne à la lecture (`p:empty { min-height: 1lh }`) : ProseMirror lui en donne une

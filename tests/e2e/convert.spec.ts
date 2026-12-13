@@ -84,7 +84,10 @@ function structure(page: Page, html: string[]) {
           while (next && next.nodeType === 3 && !next.textContent!.trim()) next = next.nextSibling;
           return next?.nodeName === 'BR';
         }).length,
-        dataTablesWithoutHeader: count(':is(table.sl-table, table.cjs-table) tr:first-child > td'),
+        // Un tableau converti est natif, sans classe (#37), son en-tête en `th`.
+        dataTablesWithoutHeader: count(
+          ':is(table.sl-table, table:not([class]):has(th)) tr:first-child > td',
+        ),
         // Classes officielles de blocs : la conversion les remplace toutes par les classes communes.
         officialBlocks: count(
           'div.sl-ra, div.sl-rp-wrapper, div.sl-blue, div.sl-red, div.sl-foundry',

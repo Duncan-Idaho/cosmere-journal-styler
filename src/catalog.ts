@@ -98,7 +98,7 @@ function tableOf(block: Block, variant: Variant): string {
   // Mistborn : une rangée de catégorie, sa première case inversée.
   if (inverted && variant !== 'one')
     rows.splice(1, 0, [{ inverted: 'Category' }, 'Its rows follow.']);
-  return table(block.classes, { header, rows });
+  return table({ header, rows });
 }
 
 const listItems = (variant: Variant) =>
@@ -125,7 +125,6 @@ export function example(block: Block, variant: Variant): string {
   switch (block.kind) {
     case 'chapter-header':
       return chapterHeader(
-        classes,
         { one: 'Chapter', several: 'A chapter title', long: 'A longer chapter title' }[variant],
       );
     case 'box':
@@ -148,7 +147,7 @@ export function example(block: Block, variant: Variant): string {
     case 'table':
       return tableOf(block, variant);
     case 'list':
-      return list(classes, listItems(variant));
+      return list(listItems(variant));
     case 'quote':
       return quote(classes, {
         lines: quoteLines(variant),
@@ -170,7 +169,8 @@ export function example(block: Block, variant: Variant): string {
 /** Les exemples d'un bloc, chacun sous un titre de rang 3 qui dit sa variante. */
 export function blockSection(block: Block): string {
   const variants: readonly Variant[] = block.kind === 'image' ? ['one'] : VARIANTS;
-  const code = `<code>${block.classes.join(' ')}</code>`;
+  // Un bloc natif (#37) n'a pas de classe : son élément.
+  const code = `<code>${block.classes.join(' ') || block.selector}</code>`;
   return [
     `<h2>${block.name}</h2>`,
     `<p>${code} — ${block.sense}</p>`,

@@ -83,7 +83,8 @@ export function semanticProblems(html: string, blockClasses: ReadonlySet<string>
       problems.push(`image dans ${describeElement(el.parentElement!)}`);
     }
     if (tagName === 'TABLE') {
-      if (!el.classList.contains('cjs-table')) {
+      // Le tableau est natif, sans classe (#37) : une classe en fait une boîte de la forme datée.
+      if (el.classList.length) {
         problems.push(`${describeElement(el)} : tableau qui fait une boîte`);
       }
       if (el.querySelector('thead, tfoot, caption, colgroup')) {

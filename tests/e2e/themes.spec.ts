@@ -26,7 +26,7 @@ function signatures(
 ): Promise<Record<string, Signature>> {
   const selectors = blocks.map((block) => ({
     id: block.id,
-    selector: block.classes.map((name) => `.${name}`).join(''),
+    selector: block.selector,
   }));
   return sheet.evaluate(
     (root, { page, style, selectors, without }) => {
@@ -58,7 +58,10 @@ function signatures(
       };
       if (without) root.classList.remove(style);
       try {
-        const shown = root.querySelector(`.journal-entry-page[data-page-id="${page}"]`)!;
+        // Le contenu de la page : son titre (`h1` de l'en-tête) n'est pas un titre de chapitre (#37).
+        const shown = root.querySelector(
+          `.journal-entry-page[data-page-id="${page}"] .journal-page-content`,
+        )!;
         return Object.fromEntries(
           selectors.map(({ id, selector }) => {
             const element = shown.querySelector(selector);
@@ -112,14 +115,16 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
       for (const [index, page] of catalogPages().entries()) {
         const pageId = created.pages[index]!;
         await sheet.locator(`.toc [data-page-id="${pageId}"] .page-heading`).click();
-        const shown = sheet.locator(`.journal-entry-page[data-page-id="${pageId}"]`);
+        const shown = sheet.locator(
+          `.journal-entry-page[data-page-id="${pageId}"] .journal-page-content`,
+        );
         await expect(shown).toBeVisible();
         // L'image centrée est l'image de l'éditeur de Foundry : pas un bloc à cadre du thème.
         const blocks = BLOCKS.filter(
           (block) => block.family === page.family && block.kind !== 'image',
         );
         for (const block of blocks) {
-          const selector = block.classes.map((name) => `.${name}`).join('');
+          const selector = block.selector;
           await expect(shown.locator(selector).first(), `${page.name} ${block.id}`).toBeVisible();
         }
         const options = { page: pageId, style, blocks };
@@ -139,12 +144,11 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
         (block) => block.family === 'stormlight' && block.kind !== 'image' && block.kind !== 'tag',
       ).flatMap((block) => {
         const twin = BLOCKS.find(
-          (other) =>
-            other.family === 'mistborn' && other.classes.join(' ') === block.classes.join(' '),
+          (other) => other.family === 'mistborn' && other.selector === block.selector,
         );
         if (!twin) return [];
         const diff = differences(themed.stormlight![block.id]!, themed.mistborn![twin.id]!);
-        return diff.length ? [`${block.classes.join('.')} : ${diff.join(', ')}`] : [];
+        return diff.length ? [`${block.selector} : ${diff.join(', ')}`] : [];
       });
       expect(mismatched, 'blocs communs rendus différemment d’une page à l’autre').toEqual([]);
     } finally {

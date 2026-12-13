@@ -23,8 +23,16 @@ export interface Arbitrage {
  * Décisions de l'humain, captures à l'appui : `cjs-stormlight` le 2026-12-11 (#31 ; `limited` de Stonewalkers dès
  * #21), `cjs-mistborn` le 2026-12-11 (#22). Mesures relevées par `npm run test:pixel` (deux passages identiques).
  * Paragraphes vides retirés et marge des blocs (#15) : cinq écarts acceptés le 2026-12-13 (arrondis et anticrénelage
- * d'un décalage de moins d'un pixel, marge voulue entre deux blocs).
+ * d'un décalage de moins d'un pixel, marge voulue entre deux blocs). Listes sans classe des livres (#37) : quatre
+ * écarts acceptés le 2026-12-13 (décalage de moins d'un pixel).
  */
+/**
+ * Listes sans classe des livres, comparées depuis #37 (le thème dessine tout `ul`) : quatre écarts acceptés par
+ * l'humain le 2026-12-13, fiches à l'appui.
+ */
+const LIST_SHIFT =
+  'liste décalée de moins d’un pixel, capture d’une rangée de moins, texte identique à l’œil (#37)';
+
 export const ARBITRAGES: readonly Arbitrage[] = [
   {
     source: 'cosmere-rpg-mistborn-legacy',
@@ -324,6 +332,46 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     strongPixels: 0,
     maxDelta: 0,
     sizes: ['600×432', '600×433'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-handbook',
+    block: 'mb-ul',
+    page: 2,
+    occurrence: 2,
+    reason: LIST_SHIFT,
+    strongPixels: 2079,
+    maxDelta: 242,
+    sizes: ['638×42', '638×41'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-handbook',
+    block: 'mb-ul',
+    page: 2,
+    occurrence: 3,
+    reason: LIST_SHIFT,
+    strongPixels: 2149,
+    maxDelta: 242,
+    sizes: ['638×42', '638×41'],
+  },
+  {
+    source: 'cosmere-rpg-mistborn-legacy',
+    block: 'mb-ul',
+    page: 2,
+    occurrence: 1,
+    reason: LIST_SHIFT,
+    strongPixels: 2734,
+    maxDelta: 242,
+    sizes: ['638×66', '638×65'],
+  },
+  {
+    source: 'cosmere-rpg-stormlight-bridge-nine',
+    block: 'sl-ul',
+    page: 1,
+    occurrence: 1,
+    reason: LIST_SHIFT,
+    strongPixels: 5497,
+    maxDelta: 229,
+    sizes: ['638×163', '638×162'],
   },
 ];
 

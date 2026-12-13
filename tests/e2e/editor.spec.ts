@@ -1,8 +1,17 @@
-// Édition d'une page (#15) : la fenêtre de l'éditeur a le style du journal (même rendu que la page lue), et le menu
-// « Encarts » insère le gabarit de chaque bloc, qui survit à l'enregistrement. Gestes réels : bouton d'édition de la
-// page, menu de l'éditeur, clavier.
+// Édition d'une page (#15, #37) : la fenêtre de l'éditeur a le style du journal (même rendu que la page lue) ; les
+// menus natifs de l'éditeur insèrent le gabarit de chaque bloc (Format → Bloc, Format → En ligne), qui survit à
+// l'enregistrement ; titres, tableaux, listes et citations natifs prennent le rendu des blocs du thème. Gestes réels :
+// bouton d'édition de la page, menus de l'éditeur, souris, clavier.
 import type { Locator, Page } from '@playwright/test';
-import { COLLAPSIBLE, INSERTS, insertAction } from '../../src/inserts';
+import { chapterHeader, list, quote, table } from '../../src/blocks';
+import {
+  ACTIONS,
+  BLOCK_INSERTS,
+  COLLAPSIBLE,
+  INLINE_INSERTS,
+  INSERTS,
+  insertAction,
+} from '../../src/inserts';
 import { MODULE_ID } from './content';
 import { expect, test } from './fixtures';
 import { createJournal, deleteJournal, openJournal } from './journal';
@@ -63,22 +72,78 @@ function signature(element: Locator): Promise<Record<string, string>> {
   }, PROPERTIES);
 }
 
-/** Insère un gabarit par le menu « Encarts » de l'éditeur. */
-async function insertFromMenu(page: Page, editor: Locator, action: string): Promise<void> {
-  await editor.locator('.editor-menu .pm-dropdown.cjs-inserts').click();
+/** Une entrée d'un sous-menu de Format (Titres : `headings`, Bloc : `block`, En ligne : `inline`), au geste réel. */
+async function chooseFormat(
+  page: Page,
+  editor: Locator,
+  submenu: string,
+  action: string,
+): Promise<void> {
+  await editor.locator('.editor-menu .pm-dropdown.format').click();
+  const parent = page.locator(`#prosemirror-dropdown li[data-action="${submenu}"]`);
+  await parent.hover();
+  await parent.locator(`li[data-action="${action}"]`).click();
+}
+
+/**
+ * Une entrée du menu Format, où qu'elle soit dans ses sous-menus : chaque sous-menu qui la contient est survolé. En V14,
+ * le menu Format reprend les menus que la barre de l'éditeur cache faute de place (Tableau, Listes).
+ */
+async function chooseInFormat(page: Page, editor: Locator, action: string): Promise<void> {
+  await editor.locator('.editor-menu .pm-dropdown.format').click();
+  const item = page.locator(`#prosemirror-dropdown li[data-action="${action}"]`).first();
+  const parents = item.locator('xpath=ancestor::li');
+  for (let i = 0; i < (await parents.count()); i++) await parents.nth(i).hover();
+  await item.click();
+}
+
+/** Le menu Tableau de la barre, s'il est affiché ; sinon (V14, barre étroite) le sous-menu Format → Tableau. */
+const tableMenu = (editor: Locator) => editor.locator('.editor-menu .pm-dropdown.tables');
+
+/** Une entrée du menu Tableau de l'éditeur. */
+async function chooseTable(page: Page, editor: Locator, action: string): Promise<void> {
+  if (!(await tableMenu(editor).isVisible())) return chooseInFormat(page, editor, action);
+  await tableMenu(editor).click();
   await page.locator(`#prosemirror-dropdown li[data-action="${action}"]`).click();
 }
+
+/** Les entrées d'un sous-menu de Format, menu ouvert puis refermé. */
+async function formatEntries(page: Page, editor: Locator, submenu: string): Promise<string[]> {
+  await editor.locator('.editor-menu .pm-dropdown.format').click();
+  const actions = await page
+    .locator(`#prosemirror-dropdown li[data-action="${submenu}"] li[data-action]`)
+    .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.action!));
+  await page.locator('#prosemirror-dropdown').evaluate((element) => element.remove());
+  return actions;
+}
+
+/** Les entrées du menu Tableau (ou de Format → Tableau), menu ouvert puis refermé. */
+async function tableEntries(page: Page, editor: Locator): Promise<string[]> {
+  if (!(await tableMenu(editor).isVisible())) return formatEntries(page, editor, 'tables');
+  await tableMenu(editor).click();
+  const actions = await page
+    .locator('#prosemirror-dropdown li[data-action]')
+    .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.action!));
+  await page.locator('#prosemirror-dropdown').evaluate((element) => element.remove());
+  return actions;
+}
+
+/** Le contenu enregistré de la première page d'un journal. */
+const storedContent = (page: Page, id: string) =>
+  page.evaluate((id) => game.journal.get(id).pages.contents[0].text.content as string, id);
 
 for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
   test(`${style} : l’éditeur a le style du journal, rendu comme la page lue`, async ({ gm }) => {
     const note = '<div class="cjs-note"><h4>Titre</h4><p>Texte.</p></div>';
-    const table =
-      '<table class="cjs-table"><tbody><tr><th><p>A</p></th></tr><tr><td><p>B</p></td></tr></tbody></table>';
-    const content = `<h2>Titre de section</h2><p>Un paragraphe.</p>${note}<div class="cjs-read-aloud"><p>À lire.</p></div>${table}`;
+    const native =
+      '<h1>Chapitre</h1><table><tbody><tr><th><p>A</p></th></tr><tr><td><p>B</p></td></tr></tbody></table>' +
+      '<ul><li><p>Point.</p></li></ul><blockquote><p>Citation.</p><p class="source">Auteur</p></blockquote>' +
+      '<h5>Rang 5</h5><h6>Rang 6</h6>';
+    const content = `<h2>Titre de section</h2><p>Un paragraphe.</p>${note}<div class="cjs-read-aloud"><p>À lire.</p></div>${native}`;
     const id = await styledJournal(gm, style, content);
     try {
       const journal = await openJournal(gm, id);
-      const view = journal.locator('.journal-entry-page').first();
+      const view = journal.locator('.journal-entry-page .journal-page-content').first();
       const editor = await editFirstPage(gm, journal, id);
       await expect(editor).toHaveClass(new RegExp(`(^|\\s)${style}(\\s|$)`));
       await expect(editor).toHaveClass(/(^|\s)cjs-editor(\s|$)/);
@@ -96,9 +161,15 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
         'p',
         '.cjs-note',
         '.cjs-read-aloud',
-        '.cjs-table tbody',
-        '.cjs-table td',
-        '.cjs-table th',
+        'h1',
+        'table tbody',
+        'table td',
+        'table th',
+        'ul',
+        'blockquote',
+        'blockquote .source',
+        'h5',
+        'h6',
       ]) {
         expect(await signature(content_.locator(selector).first()), selector).toEqual(
           await signature(view.locator(selector).first()),
@@ -118,7 +189,7 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
   });
 }
 
-test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et survit à l’enregistrement', async ({
+test('Format → Bloc et En ligne : chaque gabarit s’insère, se remplit au clavier et survit à l’enregistrement', async ({
   gm,
 }) => {
   const id = await styledJournal(gm, 'cjs-stormlight', '<p>Début.</p>');
@@ -126,14 +197,22 @@ test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et 
     const journal = await openJournal(gm, id);
     const editor = await editFirstPage(gm, journal, id);
     const content = editor.locator('.editor-content');
-    const entries = gm.locator('#prosemirror-dropdown li[data-action^="cjs-insert-"]');
-    await editor.locator('.editor-menu .pm-dropdown.cjs-inserts').click();
-    await expect(entries).toHaveCount(INSERTS.length);
-    await gm.keyboard.press('Escape');
-    await gm.locator('#prosemirror-dropdown').evaluate((element) => element.remove());
+    // Les entrées du module, à leur place : après celles de Foundry ; plus de menu « Encarts ».
+    const block = await formatEntries(gm, editor, 'block');
+    expect(block.slice(0, 4)).toEqual(['paragraph', 'blockquote', 'code-block', 'secret']);
+    expect(block.slice(4)).toEqual([
+      insertAction(BLOCK_INSERTS[0]!),
+      ACTIONS.quoteSource.action,
+      ...BLOCK_INSERTS.slice(1).map(insertAction),
+    ]);
+    const inline = await formatEntries(gm, editor, 'inline');
+    expect(inline.slice(-INLINE_INSERTS.length)).toEqual(INLINE_INSERTS.map(insertAction));
+    expect(inline[0]).toBe('bold');
+    expect(await tableEntries(gm, editor)).toEqual(
+      expect.arrayContaining([ACTIONS.headerRow.action, ACTIONS.headerCell.action]),
+    );
+    await expect(editor.locator('.editor-menu .pm-dropdown.cjs-inserts')).toHaveCount(0);
 
-    const stored = () =>
-      gm.evaluate((id) => game.journal.get(id).pages.contents[0].text.content as string, id);
     const view = journal.locator('.journal-entry-page').first();
     for (const [index, insert] of INSERTS.entries()) {
       // Un gabarit par tour, dans un document vidé (tout sélectionner, effacer) : il reste un paragraphe vide, où
@@ -143,7 +222,7 @@ test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et 
       await gm.keyboard.press('Delete');
       await expect(content).toHaveText('');
       if (insert.inline) await gm.keyboard.type('Avant ');
-      await insertFromMenu(gm, editor, insertAction(insert));
+      await chooseFormat(gm, editor, insert.inline ? 'inline' : 'block', insertAction(insert));
       // Le premier texte à remplacer est sélectionné : la frappe le remplace.
       await gm.keyboard.type(`Saisie ${index}`);
       const typed = `Saisie ${index}`;
@@ -156,8 +235,8 @@ test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et 
         await expect(content.locator('details p'), 'contenu dans l’éditeur').toBeVisible();
       // Enregistrer (bouton de l'éditeur) : la classe survit, et la page lue dessine le bloc.
       await editor.locator('.editor-menu [data-action="save"]').click();
-      await expect.poll(stored, insert.className).toContain(typed);
-      expect(await stored(), insert.className).toContain(
+      await expect.poll(() => storedContent(gm, id), insert.className).toContain(typed);
+      expect(await storedContent(gm, id), insert.className).toContain(
         collapsible ? '<summary>' : `class="${insert.className}"`,
       );
       const element = view.locator(selector).filter({ hasText: typed });
@@ -171,7 +250,163 @@ test('menu « Encarts » : chaque gabarit s’insère, se remplit au clavier et 
   }
 });
 
-test('sans style du module : ni style dans l’éditeur, ni menu « Encarts »', async ({ gm }) => {
+// Critère de l'humain (#37, 2026-12-13) : trois cases sélectionnées sur quatre → ces trois cases, et elles seules, en
+// `th` ; « Ligne d'en-tête » sur une case active → toute sa rangée.
+test('Tableau : « Cellule d’en-tête » sur les cases sélectionnées, « Ligne d’en-tête » sur la rangée de la case active', async ({
+  gm,
+}) => {
+  const row = (texts: string[]) =>
+    `<tr>${texts.map((text) => `<td><p>${text}</p></td>`).join('')}</tr>`;
+  const id = await styledJournal(
+    gm,
+    'cjs-stormlight',
+    `<p>Avant.</p><table><tbody>${row(['a1', 'a2', 'a3', 'a4'])}${row(['b1', 'b2', 'b3', 'b4'])}</tbody></table><p>Après.</p>`,
+  );
+  try {
+    const journal = await openJournal(gm, id);
+    const editor = await editFirstPage(gm, journal, id);
+    const content = editor.locator('.editor-content');
+    const cell = (text: string) => content.locator('td, th').filter({ hasText: text });
+    const tags = (index: number) =>
+      content
+        .locator('table tr')
+        .nth(index)
+        .locator(':scope > *')
+        .evaluateAll((cells) => cells.map((cell) => cell.tagName.toLowerCase()));
+
+    // Trois cases sur quatre, à la souris (sélection de cases de `prosemirror-tables`).
+    await cell('a1').hover();
+    await gm.mouse.down();
+    await cell('a2').hover();
+    await cell('a3').hover();
+    await gm.mouse.up();
+    await expect(content.locator('.selectedCell')).toHaveCount(3);
+    await chooseTable(gm, editor, ACTIONS.headerCell.action);
+    await expect.poll(() => tags(0)).toEqual(['th', 'th', 'th', 'td']);
+    expect(await tags(1)).toEqual(['td', 'td', 'td', 'td']);
+
+    // Une case active de la seconde rangée : toute la rangée.
+    await cell('b2').click();
+    await chooseTable(gm, editor, ACTIONS.headerRow.action);
+    await expect.poll(() => tags(1)).toEqual(['th', 'th', 'th', 'th']);
+    expect(await tags(0)).toEqual(['th', 'th', 'th', 'td']);
+
+    await editor.locator('.editor-menu [data-action="save"]').click();
+    // Le contenu d'avant a déjà « b4 » : on attend l'enregistrement de l'en-tête.
+    await expect.poll(() => storedContent(gm, id)).toContain('<th');
+    const stored = await storedContent(gm, id);
+    const rows = [...stored.matchAll(/<tr>(.*?)<\/tr>/g)].map((match) =>
+      [...match[1]!.matchAll(/<(td|th)[\s>]/g)].map((cell) => cell[1]),
+    );
+    expect(rows).toEqual([
+      ['th', 'th', 'th', 'td'],
+      ['th', 'th', 'th', 'th'],
+    ]);
+  } finally {
+    await deleteJournal(gm, id);
+  }
+});
+
+// Critère d'acceptation (#37) : un journal écrit avec les seuls outils de Foundry a, sous chaque thème, le rendu des
+// blocs correspondants (forme de src/blocks.ts).
+for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
+  test(`${style} : titre, tableau, liste et citation natifs, écrits dans l’éditeur, ont le rendu des blocs`, async ({
+    gm,
+  }) => {
+    const id = await styledJournal(
+      gm,
+      style,
+      '<p>Chapitre</p><p>Texte.</p><p>Point</p><p>Citation</p><p>Auteur</p>',
+    );
+    const reference = await styledJournal(
+      gm,
+      style,
+      chapterHeader('Chapitre') +
+        table({ header: ['A', 'B'], rows: [['c', 'd']] }) +
+        list(['Point']) +
+        quote([], { lines: ['Citation'], source: 'Auteur' }),
+    );
+    try {
+      const journal = await openJournal(gm, id);
+      const editor = await editFirstPage(gm, journal, id);
+      const content = editor.locator('.editor-content');
+      const paragraph = (text: string) => content.locator('p').filter({ hasText: text });
+      // Titre de rang 1.
+      await paragraph('Chapitre').click();
+      await chooseFormat(gm, editor, 'headings', 'h1');
+      // Liste à puces : le bouton de la barre.
+      await paragraph('Point').click();
+      const bullets = editor.locator('.editor-menu button[data-action="bullet-list"]');
+      if (await bullets.isVisible()) await bullets.click();
+      else await chooseInFormat(gm, editor, 'bullet-list');
+      // Citation, puis l'auteur de la citation.
+      await paragraph('Citation').click();
+      await paragraph('Auteur').click({ modifiers: ['Shift'] });
+      await chooseFormat(gm, editor, 'block', 'blockquote');
+      await paragraph('Auteur').click();
+      await chooseFormat(gm, editor, 'block', ACTIONS.quoteSource.action);
+      // Tableau de deux sur deux, après le texte, sa première rangée en en-tête.
+      await paragraph('Texte.').click();
+      await gm.keyboard.press('End');
+      await chooseTable(gm, editor, 'insert-table');
+      const dialog = gm.locator('.menu-dialog.prosemirror form');
+      await dialog.locator('[name="cols"]').fill('2');
+      await dialog.locator('[name="rows"]').fill('2');
+      await dialog.locator('[name="save"]').click();
+      await content.locator('table td').first().click();
+      await chooseTable(gm, editor, ACTIONS.headerRow.action);
+      await expect(content.locator('table tr').first().locator('th')).toHaveCount(2);
+
+      await editor.locator('.editor-menu [data-action="save"]').click();
+      await expect.poll(() => storedContent(gm, id)).toContain('class="source"');
+      const stored = await storedContent(gm, id);
+      expect(stored).toContain('<h1>Chapitre</h1>');
+      expect(stored).toMatch(/<ul><li><p>Point<\/p><\/li><\/ul>/);
+      expect(stored).toMatch(
+        /<blockquote><p>Citation<\/p><p class="source">Auteur<\/p><\/blockquote>/,
+      );
+      expect(stored).toMatch(/<table>.*<th/);
+      expect(stored).not.toMatch(/cjs-/);
+      await editor.locator('.window-header [data-action="close"]').click();
+
+      // Même rendu que les blocs du module, page lue.
+      const written = journal.locator('.journal-page-content').first();
+      const blocks = (await openJournal(gm, reference)).locator('.journal-page-content').first();
+      for (const selector of [
+        'h1',
+        'table',
+        'table th',
+        'table td',
+        'ul',
+        'ul li',
+        'blockquote',
+        'blockquote .source',
+      ])
+        expect(await signature(written.locator(selector).first()), selector).toEqual(
+          await signature(blocks.locator(selector).first()),
+        );
+      // Le thème dessine ces éléments : le titre a ses volutes, l'en-tête du tableau sa couleur.
+      expect(
+        await written
+          .locator('h1')
+          .evaluate((h1) => getComputedStyle(h1, '::before').backgroundImage),
+      ).toMatch(/header-left/);
+      expect(
+        await written
+          .locator('table th')
+          .first()
+          .evaluate((th) => getComputedStyle(th).backgroundColor),
+      ).not.toBe('rgba(0, 0, 0, 0)');
+    } finally {
+      await deleteJournal(gm, id);
+      await deleteJournal(gm, reference);
+    }
+  });
+}
+
+test('sans style du module : ni style dans l’éditeur, ni entrée du module dans les menus', async ({
+  gm,
+}) => {
   for (const style of [undefined, 'sljsr']) {
     const id = await styledJournal(gm, style, '<p>Texte.</p>');
     try {
@@ -179,7 +414,10 @@ test('sans style du module : ni style dans l’éditeur, ni menu « Encarts »',
       const editor = await editFirstPage(gm, journal, id);
       await expect(editor).not.toHaveClass(/(^|\s)cjs-/);
       await expect(editor.locator('.editor-menu .pm-dropdown').first()).toBeVisible();
-      await expect(editor.locator('.editor-menu .pm-dropdown.cjs-inserts')).toHaveCount(0);
+      const ours = (actions: string[]) => actions.filter((action) => action.startsWith('cjs-'));
+      expect(ours(await formatEntries(gm, editor, 'block'))).toEqual([]);
+      expect(ours(await formatEntries(gm, editor, 'inline'))).toEqual([]);
+      expect(ours(await tableEntries(gm, editor))).toEqual([]);
       await editor.locator('.window-header [data-action="close"]').click();
     } finally {
       await deleteJournal(gm, id);

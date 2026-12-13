@@ -5,9 +5,10 @@ import {
   EDITOR_CLASS,
   editorDocumentUuid,
   imageDoubleClickPlugin,
+  preservedClass,
   rememberMenu,
-  syncTableClasses,
-  tableClassPlugin,
+  toggleParagraphClass,
+  withClass,
 } from '../src/editor';
 
 /** Fenêtre d'édition d'une page de texte, telle que la rend Foundry V13 (`JournalEntryPageProseMirrorSheet`). */
@@ -73,72 +74,98 @@ describe('document édité', () => {
   });
 });
 
-describe('classes des tableaux dans l’éditeur', () => {
-  /** Un document d'un tableau, dessiné comme le fait `prosemirror-tables` (sans la classe). */
-  function view(preserve: Record<string, unknown>) {
-    document.body.innerHTML =
-      '<div class="tableWrapper"><table><tbody></tbody></table></div><p>t</p>';
-    const wrapper = document.querySelector('.tableWrapper')!;
+// Format → Bloc → Auteur de la citation (#37) : `p.source` sur le paragraphe courant, là où Foundry garde la classe.
+describe('classe d’un paragraphe dans l’éditeur', () => {
+  it('V13 : la classe est dans `_preserve.class`, les autres classes gardées', () => {
+    expect(withClass({ _preserve: {} }, 'source', true)).toEqual({
+      _preserve: { class: 'source' },
+    });
+    expect(withClass({ _preserve: { class: 'x', style: 's' } }, 'source', true)).toEqual({
+      _preserve: { class: 'x source', style: 's' },
+    });
+    expect(withClass({ _preserve: { class: 'source' } }, 'source', false)).toEqual({
+      _preserve: {},
+    });
+  });
+
+  it('V14 : la classe est dans `classes`', () => {
+    expect(withClass({ classes: '', _preserve: {} }, 'source', true)).toEqual({
+      classes: 'source',
+      _preserve: {},
+    });
+    expect(withClass({ classes: 'source x', _preserve: {} }, 'source', false)).toEqual({
+      classes: 'x',
+      _preserve: {},
+    });
+    expect(preservedClass({ classes: 'a', _preserve: { class: 'b' } })).toBe('a');
+    expect(preservedClass({ _preserve: { class: 'b' } })).toBe('b');
+    expect(preservedClass({})).toBe('');
+  });
+
+  /** Un état : des paragraphes (et un titre) aux positions 0, 10, 20 ; la sélection de `from` à `to`. */
+  function state(classes: string[], from: number, to: number) {
     const nodes = [
-      { type: { name: 'table' }, attrs: { _preserve: preserve } },
-      { type: { name: 'paragraph' }, attrs: {} },
+      ...classes.map((name, i) => ({
+        type: { name: 'paragraph' },
+        attrs: { _preserve: name ? { class: name } : {} },
+        pos: i * 10,
+      })),
+      { type: { name: 'heading' }, attrs: { _preserve: {} }, pos: classes.length * 10 },
     ];
+    const marked: [number, Record<string, unknown>][] = [];
+    const tr = {
+      setNodeMarkup: (pos: number, _type: undefined, attrs: Record<string, unknown>) =>
+        void marked.push([pos, attrs]),
+    };
     return {
+      marked,
       state: {
+        selection: { from, to },
         doc: {
-          descendants: (fn: (node: (typeof nodes)[number], pos: number) => void) =>
-            nodes.forEach((n, i) => fn(n, i)),
+          nodesBetween: (
+            a: number,
+            b: number,
+            fn: (node: (typeof nodes)[number], pos: number) => void,
+          ) => nodes.filter((n) => n.pos + 9 >= a && n.pos <= b).forEach((n) => fn(n, n.pos)),
         },
+        tr,
       },
-      nodeDOM: (pos: number) => (pos === 0 ? wrapper : document.querySelector('p')),
     };
   }
 
-  it('pose sur le tableau la classe gardée par son nœud', () => {
-    syncTableClasses(view({ class: 'cjs-table' }));
-    expect(document.querySelector('table')!.className).toBe('cjs-table');
+  it('pose la classe sur le paragraphe du curseur', () => {
+    const { state: s, marked } = state(['', ''], 12, 12);
+    const dispatched: unknown[] = [];
+    expect(toggleParagraphClass('source')(s, (tr) => dispatched.push(tr))).toBe(true);
+    expect(marked).toEqual([[10, { _preserve: { class: 'source' } }]]);
+    expect(dispatched).toHaveLength(1);
   });
 
-  it('dans une fenêtre détachée (V14) : la classe est posée sur un tableau d’un autre « realm »', () => {
-    // Des nœuds qui ne sont pas des instances des classes de la fenêtre principale : happy-dom partage les siennes
-    // d'une fenêtre à l'autre, on les imite par des objets simples.
-    const table = { nodeName: 'TABLE', className: '' };
-    const wrapper = { nodeName: 'DIV', querySelector: () => table };
-    const node = { type: { name: 'table' }, attrs: { _preserve: { class: 'cjs-table' } } };
-    syncTableClasses({
-      state: { doc: { descendants: (fn) => void fn(node, 0) } },
-      nodeDOM: () => wrapper as unknown as Node,
-    });
-    expect(table.className).toBe('cjs-table');
+  it('la retire si tous les paragraphes de la sélection l’ont ; la pose si l’un ne l’a pas', () => {
+    const removed = state(['source', 'source'], 0, 15);
+    toggleParagraphClass('source')(removed.state, () => undefined);
+    expect(removed.marked.map(([, attrs]) => attrs)).toEqual([
+      { _preserve: {} },
+      { _preserve: {} },
+    ]);
+    const added = state(['source', ''], 0, 15);
+    toggleParagraphClass('source')(added.state, () => undefined);
+    expect(added.marked.map(([, attrs]) => attrs)).toEqual([
+      { _preserve: { class: 'source' } },
+      { _preserve: { class: 'source' } },
+    ]);
   });
 
-  it('en V14, la classe est dans `classes`, `_preserve` vide', () => {
-    const node = { type: { name: 'table' }, attrs: { _preserve: {}, classes: 'cjs-table' } };
-    document.body.innerHTML = '<table></table>';
-    const table = document.querySelector('table')!;
-    syncTableClasses({
-      state: { doc: { descendants: (fn) => void fn(node, 0) } },
-      nodeDOM: () => table,
-    });
-    expect(table.className).toBe('cjs-table');
+  it('hors d’un paragraphe : ne s’applique pas', () => {
+    const { state: s, marked } = state([], 0, 0);
+    expect(toggleParagraphClass('source')(s, () => undefined)).toBe(false);
+    expect(marked).toEqual([]);
   });
 
-  it('un tableau sans classe reste sans classe', () => {
-    syncTableClasses(view({}));
-    expect(document.querySelector('table')!.className).toBe('');
-  });
-
-  it('le greffon la pose à la création de la vue et à chaque mise à jour', () => {
-    const v = view({ class: 'cjs-table' });
-    class Plugin {
-      constructor(readonly spec: { view: (view: typeof v) => { update: () => void } }) {}
-    }
-    const plugin = tableClassPlugin(Plugin as never) as unknown as Plugin;
-    const handle = plugin.spec.view(v);
-    expect(document.querySelector('table')!.className).toBe('cjs-table');
-    document.querySelector('table')!.className = '';
-    handle.update();
-    expect(document.querySelector('table')!.className).toBe('cjs-table');
+  it('sans `dispatch` : dit seulement si elle s’applique', () => {
+    const { state: s, marked } = state([''], 0, 0);
+    expect(toggleParagraphClass('source')(s)).toBe(true);
+    expect(marked).toEqual([]);
   });
 });
 
