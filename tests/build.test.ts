@@ -49,5 +49,36 @@ describe('module construit', () => {
     vi.stubGlobal('game', {});
     hooks.get('ready')!();
     expect(hooks.has('renderJournalEntrySheet')).toBe(true);
+
+    // Fenêtre détachée (V14, #41) : l'écouteur `plugins` est reposé sur son document, et le greffon des tableaux y est
+    // ajouté alors que l'élément n'est pas une instance des classes de la fenêtre principale.
+    let listener: ((event: unknown) => void) | undefined;
+    const openDetachedWindow = hooks.get('openDetachedWindow') as unknown as (
+      id: string,
+      win: unknown,
+    ) => void;
+    openDetachedWindow('w', {
+      document: {
+        addEventListener: (type: string, fn: (event: unknown) => void) => {
+          if (type === 'plugins') listener = fn;
+        },
+      },
+    });
+    expect(listener).toBeDefined();
+    vi.stubGlobal('fromUuidSync', () => ({
+      documentName: 'JournalEntryPage',
+      parent: { getFlag: () => 'cjs-stormlight' },
+    }));
+    vi.stubGlobal('ProseMirror', {
+      Plugin: class {},
+      state: { NodeSelection: { create: () => ({}) } },
+    });
+    const proseMirrorElement = {
+      dataset: { documentUuid: 'JournalEntry.a.JournalEntryPage.b' },
+    };
+    const plugins: Record<string, unknown> = {};
+    listener!({ target: { closest: () => proseMirrorElement }, detail: plugins });
+    expect(plugins.cjsTableClasses).toBeDefined();
+    expect(plugins.cjsImageDoubleClick).toBeDefined();
   }, 60_000);
 });

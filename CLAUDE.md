@@ -153,6 +153,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 - Double clic sur une image de l'éditeur d'une page de journal (tout style) : greffon `imageDoubleClickPlugin`, qui
   sélectionne l'image et ouvre la fenêtre « Image » du menu (`_insertImagePrompt`, retenu par
   `getProseMirrorMenuDropDowns`). Portrait par défaut des gabarits : `icons/svg/mystery-man-black.svg`.
+- Fenêtres détachées (V14, #41) : un éditeur y émet `plugins` sur le `document` de sa fenêtre ; l'écouteur y est
+  reposé par le hook `openDetachedWindow` (jamais émis en V13). Sur ce chemin, pas d'`instanceof` sur un nœud du DOM.
+  Lu dans le code V14, pas essayé en jeu.
 
 ### Conversion de la forme datée
 
