@@ -146,6 +146,10 @@ describe.each(FAMILIES)(
         expect(css, name).toMatch(new RegExp(`\\.${name}(?![\\w-])`));
     });
 
+    it('dessine la section repliable native', () => {
+      expect(css).toMatch(/details \{[\s\S]*?> summary \{/);
+    });
+
     // Seul le bandeau de l'en-tête de la fiche, posé par le module (src/render.ts), garde la classe du système.
     it('n’emploie aucune classe de bloc d’une famille, hors du bandeau de la fiche', () => {
       const classes = new Set(

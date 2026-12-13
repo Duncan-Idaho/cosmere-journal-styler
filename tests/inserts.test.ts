@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BLOCKS, COMMON, COMMON_CLASSES } from '../src/blocks';
 import {
+  COLLAPSIBLE,
   INSERTS,
   INSERTS_MENU,
   insertAction,
@@ -23,10 +24,19 @@ describe('gabarits du menu « Encarts »', () => {
   it('un gabarit par classe commune, hors image centrée (déjà dans l’éditeur de Foundry)', () => {
     const classes = INSERTS.map((insert) => insert.className);
     expect(new Set(classes).size).toBe(classes.length);
-    expect([...classes].sort()).toEqual([...COMMON_CLASSES].filter((c) => c !== 'centered').sort());
+    expect(classes.filter((c) => c !== COLLAPSIBLE).sort()).toEqual(
+      [...COMMON_CLASSES].filter((c) => c !== 'centered').sort(),
+    );
   });
 
-  it.each(INSERTS.filter((insert) => !insert.inline))(
+  it('une section repliable : `details` natif, titre en `summary`, fermée à la lecture', () => {
+    const details = INSERTS.find((insert) => insert.className === COLLAPSIBLE)!;
+    const root = parse(html(details));
+    expect(root.querySelector('details:not([open]) > summary + p')).not.toBeNull();
+    expect(semanticProblems(html(details), blockClasses)).toEqual([]);
+  });
+
+  it.each(INSERTS.filter((insert) => !insert.inline && insert.className !== COLLAPSIBLE))(
     '$className : un bloc de la forme sémantique, sa classe en tête',
     (insert) => {
       const root = parse(html(insert));

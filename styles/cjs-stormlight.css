@@ -191,6 +191,24 @@
     font-size: 14pt;
   }
 
+  /* Section repliable : l'élément natif `details` (V13 et V14), titre comme un intertitre. */
+  details {
+    margin: 8px 0;
+
+    > summary {
+      cursor: pointer;
+      color: var(--cosmere-color-opportunity);
+      font-family: var(--cosmere-font-header-sc);
+      font-size: 14pt;
+      font-weight: bold;
+      border-bottom: 1px solid var(--cosmere-color-opportunity);
+    }
+
+    &[open] > summary {
+      margin-bottom: 8px;
+    }
+  }
+
   a.content-link {
     position: relative;
     padding: 0;

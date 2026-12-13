@@ -47,6 +47,7 @@
   "cosmere-journal-styler.inserts.cjs-table": "Table",
   "cosmere-journal-styler.inserts.cjs-list": "Diamond list",
   "cosmere-journal-styler.inserts.cjs-epigraph": "Epigraph",
+  "cosmere-journal-styler.inserts.cjs-details": "Collapsible section",
   "cosmere-journal-styler.inserts.cjs-pill-label": "Pill label",
   "cosmere-journal-styler.inserts.cjs-pill-value": "Pill value",
   "cosmere-journal-styler.inserts.cjs-pill-label-alt": "Pill label (alternate)",

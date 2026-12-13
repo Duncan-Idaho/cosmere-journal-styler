@@ -17,6 +17,7 @@ const BLOCK_TAGS = new Set([
   'DIV',
   'BLOCKQUOTE',
   'HR',
+  'DETAILS',
 ]);
 
 /** Classes que la forme sémantique peut porter, hors de la classe d'un bloc. */
@@ -63,6 +64,17 @@ export function semanticProblems(html: string, blockClasses: ReadonlySet<string>
     }
     if (tagName === 'P' && el.childNodes.length === 0) problems.push('paragraphe vide');
     if (tagName === 'DIV') blockChildren(el, problems);
+    // Section repliable : un titre (`summary`) puis des blocs.
+    if (tagName === 'DETAILS') {
+      if (el.firstElementChild?.tagName !== 'SUMMARY') {
+        problems.push(`${describeElement(el)} sans summary en tête`);
+      }
+      for (const child of Array.from(el.children).slice(1)) {
+        if (!BLOCK_TAGS.has(child.tagName)) {
+          problems.push(`${describeElement(el)} : ${describeElement(child)} n'est pas un bloc`);
+        }
+      }
+    }
     if (tagName === 'TD' || tagName === 'TH') blockChildren(el, problems);
     if (tagName === 'LI' && el.firstElementChild?.tagName !== 'P') {
       problems.push(`${describeElement(el)} sans paragraphe en tête`);
