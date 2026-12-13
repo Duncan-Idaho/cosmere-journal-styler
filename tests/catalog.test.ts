@@ -28,9 +28,7 @@ describe('règles de la forme sémantique (garde du banc)', () => {
     expect(problems('<div class="cjs-character"><p><img src="a"></p></div>')).toEqual([
       'image dans <p>',
     ]);
-    expect(problems('<ul class="cjs-list"><li>t</li></ul>')).toEqual([
-      '<li> sans paragraphe en tête',
-    ]);
+    expect(problems('<ul><li>t</li></ul>')).toEqual(['<li> sans paragraphe en tête']);
     expect(problems('<div class="cjs-note"><p>t</p></div>')).toEqual([]);
   });
 
@@ -47,8 +45,8 @@ describe('exemples du catalogue', () => {
       it(`${block.family} ${block.id} (${variant}) suit la forme sémantique`, () => {
         const html = example(block, variant);
         expect(semanticProblems(html, blockClasses)).toEqual([]);
-        const found = parse(html).querySelector(block.classes.map((name) => `.${name}`).join(''));
-        expect(found, 'le bloc porte ses classes').not.toBeNull();
+        const found = parse(html).querySelector(block.selector);
+        expect(found, 'le bloc porte ses classes, ou est l’élément natif').not.toBeNull();
       });
     }
   }
@@ -102,7 +100,7 @@ describe('pages du catalogue', () => {
       expect(semanticProblems(page.html, blockClasses)).toEqual([]);
       const root = parse(page.html);
       for (const block of BLOCKS.filter((candidate) => candidate.family === page.family)) {
-        const selector = block.classes.map((name) => `.${name}`).join('');
+        const selector = block.selector;
         const expected = block.kind === 'tag' ? 3 : block.kind === 'image' ? 1 : 3;
         expect(
           root.querySelectorAll(selector).length,
@@ -117,7 +115,7 @@ describe('pages du catalogue', () => {
   it('les blocs communs aux deux familles portent les mêmes classes d’une page à l’autre', () => {
     const [stormlight, mistborn] = pages.map((page) => parse(page.html));
     for (const block of STORMLIGHT_BLOCKS.filter((candidate) => candidate.kind !== 'tag')) {
-      const selector = block.classes.map((name) => `.${name}`).join('');
+      const selector = block.selector;
       expect(stormlight!.querySelector(selector), block.id).not.toBeNull();
       expect(mistborn!.querySelector(selector), block.id).not.toBeNull();
     }

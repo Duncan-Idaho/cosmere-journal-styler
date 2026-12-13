@@ -50,8 +50,8 @@ describe('module construit', () => {
     hooks.get('ready')!();
     expect(hooks.has('renderJournalEntrySheet')).toBe(true);
 
-    // Fenêtre détachée (V14, #41) : l'écouteur `plugins` est reposé sur son document, et le greffon des tableaux y est
-    // ajouté alors que l'élément n'est pas une instance des classes de la fenêtre principale.
+    // Fenêtre détachée (V14, #41) : l'écouteur `plugins` est reposé sur son document, et le greffon du double clic y
+    // est ajouté alors que l'élément n'est pas une instance des classes de la fenêtre principale.
     let listener: ((event: unknown) => void) | undefined;
     const openDetachedWindow = hooks.get('openDetachedWindow') as unknown as (
       id: string,
@@ -78,7 +78,8 @@ describe('module construit', () => {
     };
     const plugins: Record<string, unknown> = {};
     listener!({ target: { closest: () => proseMirrorElement }, detail: plugins });
-    expect(plugins.cjsTableClasses).toBeDefined();
+    // Plus de greffon des classes de tableau : le thème dessine tout tableau (#37).
+    expect(plugins.cjsTableClasses).toBeUndefined();
     expect(plugins.cjsImageDoubleClick).toBeDefined();
   }, 60_000);
 });

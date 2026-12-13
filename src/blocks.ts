@@ -39,8 +39,13 @@ export interface Block {
   id: string;
   family: Family;
   kind: Kind;
-  /** Classes de l'élément du bloc, dans l'ordre où elles sont écrites : les classes communes (`cjs-note`). */
+  /**
+   * Classes de l'élément du bloc, dans l'ordre où elles sont écrites : les classes communes (`cjs-note`) ; aucune pour
+   * un bloc natif de l'éditeur (titre de chapitre `h1`, `table`, `ul`, `blockquote`, #37).
+   */
   classes: readonly string[];
+  /** Le sélecteur de l'élément du bloc, sous sa forme sémantique : ses classes (`.cjs-note`), ou l'élément natif. */
+  selector: string;
   /** Classes officielles du bloc dans les livres de sa famille (`sl-blue`), que la conversion remplace. */
   official: readonly string[];
   /** Nom du bloc dans le catalogue (texte du module, en anglais). */
@@ -52,7 +57,9 @@ export interface Block {
 /** Image de portrait par défaut : le personnage anonyme de Foundry, en noir (visible sur fond clair, #15), référencé. */
 export const DEFAULT_PORTRAIT = 'icons/svg/mystery-man-black.svg';
 
-const classAttr = (classes: readonly string[]) => `class="${classes.join(' ')}"`;
+/** L'attribut `class` d'un élément, précédé d'une espace ; rien sans classe (bloc natif : `h1`, `table`, `ul`…). */
+const classAttr = (classes: readonly string[]) =>
+  classes.length ? ` class="${classes.join(' ')}"` : '';
 
 /** Échappe un texte pour un attribut HTML. */
 export function escapeAttribute(value: string): string {
@@ -68,7 +75,7 @@ export function flow(content: readonly Flow[]): string {
   return content
     .map((item) => {
       if (typeof item === 'string') return `<p>${item}</p>`;
-      if ('list' in item) return list([], item.list);
+      if ('list' in item) return list(item.list);
       return `<h5>${item.subheading}</h5>`;
     })
     .join('');
@@ -80,11 +87,11 @@ function requireContent(content: readonly unknown[], what: string): void {
 }
 
 /**
- * En-tête de chapitre : un titre de rang 1 qui porte la classe ; volutes et trait dessinés par le CSS.
- * `<h1 class="cjs-chapter">Titre</h1>`
+ * En-tête de chapitre : un titre de rang 1, natif, sans classe (#37) ; volutes et trait dessinés par le CSS.
+ * `<h1>Titre</h1>`
  */
-export function chapterHeader(classes: readonly string[], text: string): string {
-  return `<h1 ${classAttr(classes)}>${text}</h1>`;
+export function chapterHeader(text: string): string {
+  return `<h1>${text}</h1>`;
 }
 
 /**
@@ -104,7 +111,7 @@ export function box(
       return `${title === undefined ? '' : `<h4>${title}</h4>`}${flow(content)}`;
     })
     .join('');
-  return `<div ${classAttr(classes)}>${body}</div>`;
+  return `<div${classAttr(classes)}>${body}</div>`;
 }
 
 /**
@@ -114,7 +121,7 @@ export function box(
  */
 export function readAloud(classes: readonly string[], content: readonly Flow[]): string {
   requireContent(content, classes.join('.'));
-  return `<div ${classAttr(classes)}>${flow(content)}</div>`;
+  return `<div${classAttr(classes)}>${flow(content)}</div>`;
 }
 
 /**
@@ -137,7 +144,7 @@ export function portrait(
     image === undefined
       ? ''
       : `<img src="${escapeAttribute(image)}"${alt ? ` alt="${escapeAttribute(alt)}"` : ''}>`;
-  return `<div ${classAttr(classes)}><h4>${title}</h4>${img}${flow(content)}</div>`;
+  return `<div${classAttr(classes)}><h4>${title}</h4>${img}${flow(content)}</div>`;
 }
 
 const cell = (tag: 'th' | 'td', value: Cell) =>
@@ -146,43 +153,47 @@ const cell = (tag: 'th' | 'td', value: Cell) =>
     : `<${tag} class="inverted"><p>${value.inverted}</p></${tag}>`;
 
 /**
- * Tableau : la classe sur le `table`, une rangée d'en-tête en `th`, des cases à paragraphes. Pas de `thead` : Foundry
+ * Tableau natif, sans classe (#37) : une rangée d'en-tête en `th`, des cases à paragraphes. Pas de `thead` : Foundry
  * ne rend éditable qu'un tableau sans `thead` (`schema/tables.mjs`). Case de catégorie : `td.inverted`.
- * `<table class="cjs-table"><tbody><tr><th><p>…</p></th></tr><tr><td><p>…</p></td></tr></tbody></table>`
+ * `<table><tbody><tr><th><p>…</p></th></tr><tr><td><p>…</p></td></tr></tbody></table>`
  */
-export function table(
-  classes: readonly string[],
-  { header, rows }: { header: readonly Cell[]; rows: readonly (readonly Cell[])[] },
-): string {
+export function table({
+  header,
+  rows,
+}: {
+  header: readonly Cell[];
+  rows: readonly (readonly Cell[])[];
+}): string {
   const tr = (cells: string[]) => `<tr>${cells.join('')}</tr>`;
   const body = [
     tr(header.map((value) => cell('th', value))),
     ...rows.map((row) => tr(row.map((value) => cell('td', value)))),
   ];
-  return `<table ${classAttr(classes)}><tbody>${body.join('')}</tbody></table>`;
+  return `<table><tbody>${body.join('')}</tbody></table>`;
 }
 
 /**
- * Liste à losanges : un `ul` qui porte la classe, chaque élément un paragraphe.
- * `<ul class="cjs-list"><li><p>…</p></li></ul>`
+ * Liste à losanges : un `ul` natif, sans classe (#37), chaque élément un paragraphe.
+ * `<ul><li><p>…</p></li></ul>`
  */
-export function list(classes: readonly string[], items: readonly string[]): string {
+export function list(items: readonly string[]): string {
   requireContent(items, 'liste');
-  const open = classes.length ? `<ul ${classAttr(classes)}>` : '<ul>';
-  return `${open}${items.map((item) => `<li><p>${item}</p></li>`).join('')}</ul>`;
+  return `<ul>${items.map((item) => `<li><p>${item}</p></li>`).join('')}</ul>`;
 }
 
 /**
- * Citation en épigraphe : un paragraphe par ligne (l'italique vient du CSS), l'auteur dans un `p.source`.
- * `<div class="cjs-epigraph"><p>…</p><p class="source">…</p></div>`
+ * Citation en épigraphe : la citation native de l'éditeur (`blockquote`, Format → Bloc → Citation, #37), un
+ * paragraphe par ligne (l'italique vient du CSS), l'auteur dans un `p.source` (Format → Bloc → Auteur de la
+ * citation). À droite : `blockquote.right`.
+ * `<blockquote><p>…</p><p class="source">…</p></blockquote>`
  */
 export function quote(
   classes: readonly string[],
   { lines, source }: { lines: readonly string[]; source?: string },
 ): string {
-  requireContent(lines, classes.join('.'));
+  requireContent(lines, 'citation');
   const author = source === undefined ? '' : `<p class="source">${source}</p>`;
-  return `<div ${classAttr(classes)}>${flow(lines)}${author}</div>`;
+  return `<blockquote${classAttr(classes)}>${flow(lines)}${author}</blockquote>`;
 }
 
 /**
@@ -190,7 +201,7 @@ export function quote(
  * `<span class="cjs-era-1">Era 1</span>`
  */
 export function tag(classes: readonly string[], text: string): string {
-  return `<span ${classAttr(classes)}>${text}</span>`;
+  return `<span${classAttr(classes)}>${text}</span>`;
 }
 
 /**
@@ -208,20 +219,38 @@ const block = (
   classes: readonly string[],
   name: string,
   sense: string,
-): Block => ({ id: official.join('.'), family, kind, classes, official, name, sense });
+): Block => ({
+  id: official.join('.'),
+  family,
+  kind,
+  classes,
+  selector: classes.length ? classes.map((name) => `.${name}`).join('') : NATIVE[kind]!,
+  official,
+  name,
+  sense,
+});
+
+/**
+ * L'élément natif de l'éditeur d'un bloc sans classe (#37) : les thèmes dessinent tout titre de rang 1 en titre de
+ * chapitre, tout tableau, toute liste à puces et toute citation en épigraphe.
+ */
+const NATIVE: Partial<Record<Kind, string>> = {
+  'chapter-header': 'h1',
+  table: 'table',
+  list: 'ul',
+  quote: 'blockquote',
+};
 
 /**
  * Les classes communes (#34), nommées d'après le sens : une par bloc, sans préfixe de famille, dessinée par chacun des
- * deux styles du module. `img.centered` garde la classe de l'éditeur de Foundry.
+ * deux styles du module. `img.centered` garde la classe de l'éditeur de Foundry ; titre de chapitre, tableau, liste et
+ * épigraphe sont les éléments natifs, sans classe (#37).
  */
 export const COMMON = {
-  chapter: 'cjs-chapter',
   note: 'cjs-note',
   rules: 'cjs-rules',
   foundry: 'cjs-foundry',
   sidebar: 'cjs-sidebar',
-  table: 'cjs-table',
-  list: 'cjs-list',
   readAloud: 'cjs-read-aloud',
   character: 'cjs-character',
   legacy: 'cjs-legacy',
@@ -229,7 +258,6 @@ export const COMMON = {
   timeSkipForward: 'cjs-time-skip-forward',
   timeSkipBackward: 'cjs-time-skip-backward',
   adversaryModule: 'cjs-adversary-module',
-  epigraph: 'cjs-epigraph',
   era1: 'cjs-era-1',
   era2: 'cjs-era-2',
   pillLabel: 'cjs-pill-label',
@@ -259,10 +287,10 @@ const SENSE = {
 /** Les blocs communs aux deux familles, de la classe officielle `<préfixe>-<nom>` à la classe commune. */
 const common = (family: Family): Block[] => {
   const prefix = family === 'stormlight' ? 'sl' : 'mb';
-  const of = (kind: Kind, name: string, common: string, label: string, sense: string) =>
-    block(family, kind, [`${prefix}-${name}`], [common], label, sense);
+  const of = (kind: Kind, name: string, common: string | undefined, label: string, sense: string) =>
+    block(family, kind, [`${prefix}-${name}`], common ? [common] : [], label, sense);
   return [
-    of('chapter-header', 'chapter-header', COMMON.chapter, 'Chapter header', SENSE.chapter),
+    of('chapter-header', 'chapter-header', undefined, 'Chapter header', SENSE.chapter),
     of('box', 'blue', COMMON.note, 'Note', SENSE.blue),
     of('box', 'red', COMMON.rules, 'Rules', SENSE.red),
     of('box', 'foundry', COMMON.foundry, 'Foundry box', SENSE.foundry),
@@ -270,13 +298,13 @@ const common = (family: Family): Block[] => {
     of(
       'table',
       'table',
-      COMMON.table,
+      undefined,
       'Table',
       family === 'mistborn'
         ? `${SENSE.table} A category cell is inverted (td.inverted).`
         : SENSE.table,
     ),
-    of('list', 'ul', COMMON.list, 'List', SENSE.list),
+    of('list', 'ul', undefined, 'List', SENSE.list),
     of('read-aloud', 'ra', COMMON.readAloud, 'Read-aloud box', SENSE.readAloud),
     of('portrait', 'rp-wrapper', COMMON.character, 'Character box', SENSE.character),
   ];
@@ -356,7 +384,7 @@ export const MISTBORN_BLOCKS: readonly Block[] = [
     'mistborn',
     'quote',
     ['glyph-quote', 'center'],
-    [COMMON.epigraph],
+    [],
     'Epigraph',
     'Quotation from a novel, centered, with its author in a source line.',
   ),
@@ -389,13 +417,14 @@ export const COMMON_CLASSES: readonly string[] = [
 /**
  * Remplace les classes officielles d'un élément par les classes communes de son bloc : le bloc dont toutes les classes
  * officielles sont sur l'élément, le plus précis d'abord (`mb-tsc forward` avant tout autre) ; les autres classes
- * restent. Une citation sans `center` (`glyph-quote right`) devient une épigraphe qui garde son alignement. Rend
+ * restent (un bloc natif n'en garde aucune). Une citation sans `center` (`glyph-quote right`) devient une épigraphe
+ * qui garde son alignement. Rend
  * `false` si aucun bloc ne correspond.
  */
 export function toCommonClasses(element: Element): boolean {
   const candidates = [
     ...BLOCKS.filter((candidate) => candidate.official.join() !== 'centered'),
-    { official: ['glyph-quote'], classes: [COMMON.epigraph] },
+    { official: ['glyph-quote'], classes: [] },
   ].sort((a, b) => b.official.length - a.official.length);
   const found = candidates.find((candidate) =>
     candidate.official.every((name) => element.classList.contains(name)),
@@ -403,5 +432,7 @@ export function toCommonClasses(element: Element): boolean {
   if (!found) return false;
   element.classList.remove(...found.official);
   element.classList.add(...found.classes);
+  // Un bloc natif (#37) n'a plus de classe : pas d'attribut vide.
+  if (element.getAttribute('class') === '') element.removeAttribute('class');
   return true;
 }

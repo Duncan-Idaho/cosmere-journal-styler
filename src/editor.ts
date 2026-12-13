@@ -1,5 +1,5 @@
-// Édition d'une page (#15) : la fenêtre de l'éditeur prend le style du journal, et le menu « Encarts » insère les
-// gabarits des blocs. Foundry V13 et V14 ouvrent l'éditeur d'une page de texte dans une fenêtre à part
+// Édition d'une page (#15) : la fenêtre de l'éditeur prend le style du journal, et les menus natifs de l'éditeur
+// insèrent les gabarits des blocs (Format → Bloc, Format → En ligne, #37). Foundry V13 et V14 ouvrent l'éditeur d'une page de texte dans une fenêtre à part
 // (`JournalEntryPageProseMirrorSheet`, `<prose-mirror>`), sans la classe du journal : les feuilles des styles du module
 // visent aussi `.sheet.cjs-editor.<style> .editor-content` (le contenu édité), à la même spécificité que la page lue.
 import { isModuleStyle } from './conversion';
@@ -104,60 +104,66 @@ export function insertCommand(
   };
 }
 
-/** Ce que le module emploie d'une vue ProseMirror. */
-export interface PMView {
-  readonly state: {
-    readonly doc: {
-      descendants(
-        fn: (
-          node: { type: { name: string }; attrs: Record<string, unknown> },
-          pos: number,
-        ) => boolean | void,
-      ): void;
-    };
-  };
-  nodeDOM(pos: number): Node | null;
-}
+/** Les attributs d'un nœud de l'éditeur, dont la classe gardée de son HTML. */
+type NodeAttrs = Record<string, unknown>;
 
 /**
  * La classe qu'un nœud a gardée de son HTML, capturée par le schéma de Foundry : dans `_preserve.class` en V13, dans
  * `classes` en V14 (lu sur les nœuds des deux, sans brancher sur la génération).
  */
-const preservedClass = (attrs: Record<string, unknown>) => {
+export const preservedClass = (attrs: NodeAttrs): string => {
+  if (typeof attrs.classes === 'string') return attrs.classes;
   const preserve = attrs._preserve as { class?: unknown } | undefined;
-  const value = preserve?.class ?? attrs.classes;
-  return typeof value === 'string' ? value : '';
+  return typeof preserve?.class === 'string' ? preserve.class : '';
 };
 
-/**
- * Un tableau est dessiné dans l'éditeur par la vue de `prosemirror-tables` (`div.tableWrapper > table`), qui ne pose
- * pas sa classe : elle est gardée dans le document et à l'enregistrement, mais le thème ne la voit pas. Pose sur chaque
- * `table` de l'éditeur la classe que son nœud a gardée.
- */
-export function syncTableClasses(view: PMView): void {
-  view.state.doc.descendants((node, pos) => {
-    if (node.type.name !== 'table') return;
-    const dom = view.nodeDOM(pos);
-    // Par `nodeName`, sans `instanceof` : dans une fenêtre détachée (V14), le nœud peut venir d'un autre « realm ».
-    const table =
-      dom?.nodeName === 'TABLE'
-        ? (dom as HTMLTableElement)
-        : (dom as Partial<Element> | null)?.querySelector?.(':scope > table');
-    const className = preservedClass(node.attrs);
-    if (table && table.className !== className) table.className = className;
-  });
+/** Les attributs d'un nœud, la classe `name` ajoutée (`on`) ou retirée, là où sa génération de Foundry la garde. */
+export function withClass(attrs: NodeAttrs, name: string, on: boolean): NodeAttrs {
+  const names = preservedClass(attrs)
+    .split(/\s+/)
+    .filter((value) => value && value !== name);
+  if (on) names.push(name);
+  const value = names.join(' ');
+  if (typeof attrs.classes === 'string') return { ...attrs, classes: value };
+  const preserve = { ...((attrs._preserve as Record<string, unknown> | undefined) ?? {}) };
+  if (value) preserve.class = value;
+  else delete preserve.class;
+  return { ...attrs, _preserve: preserve };
 }
 
-/** Le greffon qui garde les classes des tableaux dans l'éditeur (`ProseMirror.Plugin`, V13 et V14). */
-export function tableClassPlugin<Plugin>(
-  PluginClass: new (spec: { view: (view: PMView) => { update: () => void } }) => Plugin,
-): Plugin {
-  return new PluginClass({
-    view: (view) => {
-      syncTableClasses(view);
-      return { update: () => syncTableClasses(view) };
-    },
-  });
+/** Ce que le module emploie d'un état de l'éditeur pour changer la classe d'un paragraphe. */
+export interface ClassState {
+  readonly selection: { readonly from: number; readonly to: number };
+  readonly doc: {
+    nodesBetween(
+      from: number,
+      to: number,
+      fn: (node: { type: { name: string }; attrs: NodeAttrs }, pos: number) => boolean | void,
+    ): void;
+  };
+  readonly tr: { setNodeMarkup(pos: number, type: undefined, attrs: NodeAttrs): unknown };
+}
+
+/**
+ * Pose ou retire une classe sur les paragraphes de la sélection (Format → Bloc → Auteur de la citation : `p.source`,
+ * #37) : posée si l'un d'eux ne l'a pas, retirée sinon. Aucun paragraphe : la commande ne s'applique pas.
+ */
+export function toggleParagraphClass(name: string) {
+  return (state: ClassState, dispatch?: (tr: never) => void): boolean => {
+    const { from, to } = state.selection;
+    const paragraphs: { attrs: NodeAttrs; pos: number }[] = [];
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.type.name === 'paragraph') paragraphs.push({ attrs: node.attrs, pos });
+    });
+    if (!paragraphs.length) return false;
+    if (!dispatch) return true;
+    const on = paragraphs.some(({ attrs }) => !preservedClass(attrs).split(/\s+/).includes(name));
+    const tr = state.tr;
+    for (const { attrs, pos } of paragraphs)
+      tr.setNodeMarkup(pos, undefined, withClass(attrs, name, on));
+    dispatch(tr as never);
+    return true;
+  };
 }
 
 /** Ce que le module emploie du menu de l'éditeur (`ProseMirrorMenu`, V13 et V14) : sa vue, sa fenêtre « Image ». */

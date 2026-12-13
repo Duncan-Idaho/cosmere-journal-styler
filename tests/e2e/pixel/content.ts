@@ -81,10 +81,33 @@ const PORTRAIT_TABLE: Record<string, string> = {
 /** Le sélecteur d'un élément qui porte toutes ces classes. */
 const classSelector = (classes: readonly string[]) => classes.map((name) => `.${name}`).join('');
 
+/**
+ * Tableaux et listes natifs (#37) : le thème dessine tout `table` qui a des cases et tout `ul`, ceux que les livres ont
+ * sans classe compris. Ils sont capturés aussi, des deux côtés : la conversion garde chacun à sa place. Un tableau vide
+ * des livres (sans case) n'est pas redessiné ; un tableau à classe d'une famille (bloc non converti) n'est pas compté.
+ */
+const NATIVE: Partial<
+  Record<Block['kind'], { dated: (official: string) => string; semantic: string }>
+> = {
+  table: {
+    dated: (official) => `table${official}, table:not([class]):has(td, th)`,
+    semantic: 'table:has(td, th):not([class*="sl-"], [class*="mb-"])',
+  },
+  list: { dated: () => 'ul', semantic: 'ul' },
+};
+
 export function blockSpec(block: Block): BlockSpec {
-  // Avant conversion, les classes officielles du bloc ; après, ses classes communes (#34).
+  // Avant conversion, les classes officielles du bloc ; après, ses classes communes (#34), ou l'élément natif (#37).
   const official = classSelector(block.official);
-  const selector = classSelector(block.classes);
+  const selector = block.selector;
+  const native = NATIVE[block.kind];
+  if (native) {
+    return {
+      id: block.id,
+      dated: { selector: native.dated(official) },
+      semantic: { selector: native.semantic },
+    };
+  }
   if (block.kind !== 'portrait') {
     return { id: block.id, dated: { selector: official }, semantic: { selector } };
   }

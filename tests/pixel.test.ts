@@ -58,6 +58,31 @@ describe('sources', () => {
       '.mb-tsc.forward',
     );
   });
+
+  // #37 : titre de chapitre, tableau, liste, épigraphe natifs après conversion.
+  it('blocs natifs : l’élément après conversion ; tableaux et listes sans classe des livres aussi', () => {
+    const spec = (id: string) => blockSpec(BLOCKS.find((b) => b.id === id)!);
+    expect(spec('sl-chapter-header')).toMatchObject({
+      dated: { selector: '.sl-chapter-header' },
+      semantic: { selector: 'h1' },
+    });
+    expect(spec('glyph-quote.center')).toMatchObject({
+      dated: { selector: '.glyph-quote.center' },
+      semantic: { selector: 'blockquote' },
+    });
+    expect(spec('sl-ul')).toMatchObject({
+      dated: { selector: 'ul' },
+      semantic: { selector: 'ul' },
+    });
+    const table = spec('mb-table');
+    const html =
+      '<table class="mb-table"><tbody><tr><td><p>a</p></td></tr></tbody></table>' +
+      '<table><tbody><tr><td><p>b</p></td></tr></tbody></table>' +
+      '<table><tbody><tr></tr></tbody></table>' +
+      box('mb-blue', 'T', '<p>c</p>');
+    expect(findRegions(fragment(html), table.dated)).toHaveLength(2);
+    expect(findRegions(fragment(convertHtml(html)), table.semantic)).toHaveLength(2);
+  });
 });
 
 describe('régions d’un bloc, avant et après conversion', () => {

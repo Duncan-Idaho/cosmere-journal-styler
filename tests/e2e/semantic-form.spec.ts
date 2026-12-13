@@ -129,7 +129,7 @@ test('createCatalog crÃ©e le journal catalogue, une page par famille, HTML gardÃ
       await journalSheet.locator(`.toc [data-page-id="${pageId}"] .page-heading`).click();
       const shown = journalSheet.locator(`.journal-entry-page[data-page-id="${pageId}"]`);
       for (const block of BLOCKS.filter((candidate) => candidate.family === page.family)) {
-        const selector = block.classes.map((name) => `.${name}`).join('');
+        const selector = block.selector;
         await expect(shown.locator(selector).first(), block.id).toBeVisible();
       }
     }

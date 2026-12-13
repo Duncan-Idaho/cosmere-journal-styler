@@ -70,7 +70,6 @@ const BOXES = [
   'cjs-time-skip-forward',
   'cjs-time-skip-backward',
   'cjs-adversary-module',
-  'cjs-epigraph',
 ];
 
 const FAMILIES = [
@@ -237,7 +236,7 @@ describe.each(FAMILIES)('espacement des blocs — $name ($style)', ({ style }) =
     'cjs-time-skip-forward',
     'cjs-time-skip-backward',
     'cjs-adversary-module',
-    'cjs-epigraph',
+    'blockquote',
   ];
 
   // L'encart à lire, bloc en ligne, n'en a pas : sa ligne donne déjà l'écart des livres.

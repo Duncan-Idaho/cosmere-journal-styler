@@ -100,7 +100,7 @@ describe('encadrés en tableau', () => {
     check(
       '<table class="sl-blue"><tbody><tr><td class="sl-blue-header" data-colwidth="300"><p>T</p></td></tr>' +
         '<tr><td class="sl-blue-text" data-colwidth="300"><p>a</p><ul class="sl-ul"><li><p>x</p></li></ul></td></tr></tbody></table>',
-      '<div class="cjs-note"><h4>T</h4><p>a</p><ul class="cjs-list"><li><p>x</p></li></ul></div>',
+      '<div class="cjs-note"><h4>T</h4><p>a</p><ul><li><p>x</p></li></ul></div>',
     );
   });
 
@@ -268,14 +268,14 @@ describe('tableaux, citations, en-tête de chapitre, image centrée', () => {
   it.each(['sl-table', 'mb-table'])('%s : la première rangée passe en th', (cls) => {
     check(
       `<table class="${cls}"><tbody><tr><td><p>H1</p></td><td><p>H2</p></td></tr><tr><td class="inverted"><p>a</p></td><td><p>b</p></td></tr></tbody></table>`,
-      table(c(cls), { header: ['H1', 'H2'], rows: [[{ inverted: 'a' }, 'b']] }),
+      table({ header: ['H1', 'H2'], rows: [[{ inverted: 'a' }, 'b']] }),
     );
   });
 
   it('les attributs de la case d’en-tête sont gardés', () => {
     check(
       '<table class="sl-table"><tbody><tr><td data-colwidth="9" style="text-align:center"><p>H</p></td></tr></tbody></table>',
-      '<table class="cjs-table"><tbody><tr><th data-colwidth="9" style="text-align:center"><p>H</p></th></tr></tbody></table>',
+      '<table><tbody><tr><th data-colwidth="9" style="text-align:center"><p>H</p></th></tr></tbody></table>',
     );
   });
 
@@ -289,7 +289,7 @@ describe('tableaux, citations, en-tête de chapitre, image centrée', () => {
   it('en-tête de chapitre', () => {
     check(
       '<div class="sl-chapter-header"><div><p></p><p>CHAPTER</p><p></p></div><div><p></p></div></div>',
-      chapterHeader(c('sl-chapter-header'), 'CHAPTER'),
+      chapterHeader('CHAPTER'),
     );
   });
 
@@ -299,11 +299,12 @@ describe('tableaux, citations, en-tête de chapitre, image centrée', () => {
 });
 
 describe('classes communes (#34)', () => {
-  it.each(['sl-ul', 'mb-ul'])('%s : la liste prend sa classe commune', (cls) => {
-    check(
-      `<ul class="${cls}"><li><p>x</p></li></ul>`,
-      '<ul class="cjs-list"><li><p>x</p></li></ul>',
-    );
+  it.each(['sl-ul', 'mb-ul'])('%s : la liste devient la liste native, sans classe (#37)', (cls) => {
+    check(`<ul class="${cls}"><li><p>x</p></li></ul>`, '<ul><li><p>x</p></li></ul>');
+  });
+
+  it('une liste garde ses autres classes', () => {
+    check('<ul class="sl-ul x"><li><p>x</p></li></ul>', '<ul class="x"><li><p>x</p></li></ul>');
   });
 
   it.each([
@@ -330,8 +331,24 @@ describe('classes communes (#34)', () => {
   it('une citation alignée à droite devient une épigraphe qui garde son alignement', () => {
     check(
       '<div class="glyph-quote right"><p>l</p></div>',
-      '<div class="right cjs-epigraph"><p>l</p></div>',
+      '<blockquote class="right"><p>l</p></blockquote>',
     );
+  });
+
+  // #37 : l'épigraphe de la forme sémantique de #34 devient la citation native ; seul rattrapage.
+  it('une épigraphe div.cjs-epigraph devient la citation native, alignement gardé', () => {
+    check(
+      '<div class="cjs-epigraph right"><p>l</p><p class="source">S</p></div>',
+      '<blockquote class="right"><p>l</p><p class="source">S</p></blockquote>',
+    );
+    check('<div class="cjs-epigraph"><p>l</p></div>', '<blockquote><p>l</p></blockquote>');
+  });
+
+  it('une forme native (h1, table, ul, blockquote) reste telle quelle', () => {
+    const html =
+      '<h1>T</h1><table><tbody><tr><th><p>H</p></th></tr></tbody></table>' +
+      '<ul><li><p>x</p></li></ul><blockquote><p>l</p><p class="source">S</p></blockquote>';
+    expect(convertHtml(html)).toBe(html);
   });
 
   it('chaque bloc converti n’a plus de classe officielle', () => {

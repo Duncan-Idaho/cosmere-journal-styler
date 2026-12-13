@@ -13,12 +13,12 @@ import {
   imageDoubleClickPlugin,
   insertCommand,
   rememberMenu,
-  tableClassPlugin,
+  toggleParagraphClass,
   type EditorMenu,
   type ProseMirrorApi,
 } from './editor';
 import { resolveStyle, type FlagDocument } from './flag';
-import { insertsMenu, type DropDownConfig } from './inserts';
+import { addInserts, type DropDownConfig } from './inserts';
 import { convertLegacyStyles, registerLegacySetting, type LegacySettings } from './legacy';
 import { applyGlyph, applyImage, applyStyle, convertEmbeds } from './render';
 import { availableStyles, knownStyleIds, stormlightGlyph, timeSkipArt } from './styles';
@@ -181,6 +181,8 @@ const proseMirror = () =>
       ProseMirror: ProseMirrorApi & {
         Plugin: new (spec: never) => unknown;
         state: { NodeSelection: { create(doc: unknown, pos: number): unknown } };
+        /** `prosemirror-tables` en V13, `@massifrg/prosemirror-tables-sections` en V14 : mêmes commandes. */
+        tables: { toggleHeaderRow: unknown; toggleHeaderCell: unknown };
       };
     }
   ).ProseMirror;
@@ -200,38 +202,39 @@ function editedPageStyle(element: Element): string | undefined {
   return entry === undefined ? undefined : styleOf(entry);
 }
 
-// Menu « Encarts » : dans l'éditeur d'une page d'un journal sous un style du module (#15). Le menu de chaque éditeur
-// est retenu, pour le double clic sur une image.
+// Les blocs du module dans les menus natifs (Format → Bloc, Format → En ligne) et l'en-tête des tableaux (menu
+// Tableau) : dans l'éditeur d'une page d'un journal sous un style du module (#37). Le menu de chaque éditeur est
+// retenu, pour le double clic sur une image.
 (
   Hooks as unknown as {
     on(
       hook: 'getProseMirrorMenuDropDowns',
       fn: (
         menu: EditorMenu & { view: { dom: Element } },
-        config: Record<string, DropDownConfig<unknown>>,
+        config: Record<string, DropDownConfig<unknown> | undefined>,
       ) => void,
     ): number;
   }
 ).on('getProseMirrorMenuDropDowns', (menu, config) => {
   rememberMenu(menu);
-  const menuConfig = insertsMenu(editedPageStyle(menu.view.dom), (insert) =>
-    insertCommand(insert, { pm: proseMirror(), localize }),
-  );
-  if (menuConfig) config.cjsInserts = menuConfig;
+  const pm = proseMirror();
+  addInserts(config, editedPageStyle(menu.view.dom), {
+    insert: (insert) => insertCommand(insert, { pm, localize }),
+    quoteSource: toggleParagraphClass('source'),
+    headerRow: pm.tables.toggleHeaderRow,
+    headerCell: pm.tables.toggleHeaderCell,
+  });
 });
 
 // Greffons de l'éditeur (`plugins`, émis par `<prose-mirror>` à son ouverture, remonte jusqu'au document) : dans une
-// page de journal, le double clic sur une image ; sous un style du module, la classe des tableaux, que la vue de
-// `prosemirror-tables` ne dessine pas. Pas d'`instanceof` : dans une fenêtre détachée (V14, #41), l'élément peut ne
-// pas être une instance des classes de la fenêtre principale.
+// page de journal, le double clic sur une image. Pas d'`instanceof` : dans une fenêtre détachée (V14, #41), l'élément
+// peut ne pas être une instance des classes de la fenêtre principale.
 function addEditorPlugins(event: Event): void {
   const plugins = (event as CustomEvent<Record<string, unknown>>).detail;
   const target = event.target as Element | null;
   if (typeof target?.closest !== 'function') return;
   if (typeof plugins !== 'object' || plugins === null) return;
-  const entry = editedEntry(target);
-  if (entry === undefined) return;
+  if (editedEntry(target) === undefined) return;
   const pm = proseMirror();
   plugins.cjsImageDoubleClick = imageDoubleClickPlugin(pm.Plugin as never, pm.state.NodeSelection);
-  if (isModuleStyle(styleOf(entry))) plugins.cjsTableClasses = tableClassPlugin(pm.Plugin as never);
 }

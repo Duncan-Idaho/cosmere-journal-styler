@@ -241,6 +241,26 @@
     font-size: 14pt;
   }
 
+  /*
+   * Titres de rang 5 et 6 (#37), sous le rang 4 : petites capitales à la couleur des titres pour le rang 5 (sous-titre
+   * d'un encadré), italique gras pour le rang 6.
+   */
+  h5 {
+    color: var(--cosmere-color-opportunity);
+    font-family: var(--cosmere-font-normal);
+    font-weight: bold;
+    font-variant: small-caps;
+    font-size: 12pt;
+  }
+
+  h6 {
+    color: var(--stormlight-journal-color-text);
+    font-family: var(--cosmere-font-normal);
+    font-weight: bold;
+    font-style: italic;
+    font-size: 11pt;
+  }
+
   /* Section repliable : l'élément natif `details` (V13 et V14), titre comme un intertitre. */
   details {
     margin: 8px 0;
@@ -281,7 +301,7 @@
     }
   }
 
-  :is(h1, h2, h3, h4, h5, h6, .cjs-table) a.content-link {
+  :is(h1, h2, h3, h4, h5, h6, table) a.content-link {
     text-decoration: none;
   }
 
@@ -292,8 +312,7 @@
   }
 
   /* Listes à losanges, comme dans les livres. */
-  ul,
-  .cjs-list {
+  ul {
     list-style: none;
     padding-left: 0;
     margin-left: 0;
@@ -524,14 +543,15 @@
 }
 
 /*
- * Tableau (cjs-table) : la classe sur le `table`, une rangée d'en-tête en `th` (sans `thead`), des cases à
+ * Tableau : tout `table` qui a des cases (#37 ; un tableau vide des livres reste tel quel), l'en-tête en `th`
+ * (sans `thead`, cases choisies par le menu Tableau de l'éditeur), des cases à
  * paragraphes. Rendu du tableau des livres, dont la première rangée est l'en-tête.
  */
 :is(
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  .cjs-table {
+  table:has(td, th) {
   border-top: 0;
   table-layout: auto;
   border-right: 1px solid;
@@ -539,8 +559,8 @@
   border-bottom: 1px solid;
   border-color: var(--cosmere-color-opportunity);
 
-  tbody tr:first-child {
-    > :is(td, th) {
+  tbody tr {
+    > th {
       color: var(--cosmere-color-white);
       font-family: var(--cosmere-font-normal);
       font-weight: bold;
@@ -595,14 +615,14 @@
 }
 
 /*
- * En-tête de chapitre dans une page (cjs-chapter) : un `h1` qui porte la classe ; les volutes de part et
+ * En-tête de chapitre dans une page : tout titre de rang 1 (#37), hors du titre de la page ; les volutes de part et
  * d'autre du titre et le trait dessous viennent du CSS (images du système), comme le bandeau des Starter Rules.
  */
 :is(
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  h1.cjs-chapter {
+  h1:not(.journal-page-header > h1) {
   display: flex;
   align-items: flex-start;
   margin: 0 0 12px;
@@ -991,14 +1011,16 @@
 }
 
 /*
- * Épigraphe (cjs-epigraph) : centrée, à la largeur de sa plus longue ligne (à droite : classe `right`), italique, sur
+ * Épigraphe (`blockquote`, #37) : centrée, à la largeur de sa plus longue ligne (à droite : classe `right`), italique, sur
  * un fond translucide et flou, filet doré à gauche ; l'auteur dans un `p.source`.
  */
 :is(
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  .cjs-epigraph {
+  blockquote {
+  /* La citation de Foundry a sa police : celle de la page, comme le reste du texte. */
+  font-family: inherit;
   width: fit-content;
   min-height: 3rem;
   margin: 0 auto;
@@ -1068,7 +1090,7 @@
     .cjs-time-skip-forward,
     .cjs-time-skip-backward,
     .cjs-adversary-module,
-    .cjs-epigraph
+    blockquote
   ):has(> :not(img)) {
   margin-top: 8px;
   margin-bottom: 8px;

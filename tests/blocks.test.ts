@@ -4,6 +4,7 @@ import {
   box,
   centeredImage,
   chapterHeader,
+  COMMON_CLASSES,
   list,
   MISTBORN_BLOCKS,
   portrait,
@@ -15,10 +16,8 @@ import {
 } from '../src/blocks';
 
 describe('forme sémantique de chaque bloc (HTML de référence)', () => {
-  it('en-tête de chapitre : un titre de rang 1 qui porte la classe', () => {
-    expect(chapterHeader(['sl-chapter-header'], 'Chapter')).toBe(
-      '<h1 class="sl-chapter-header">Chapter</h1>',
-    );
+  it('en-tête de chapitre : un titre de rang 1 natif, sans classe (#37)', () => {
+    expect(chapterHeader('Chapter')).toBe('<h1>Chapter</h1>');
   });
 
   it('encadré : un div, son titre de rang 4 en premier, puis un contenu libre', () => {
@@ -80,25 +79,26 @@ describe('forme sémantique de chaque bloc (HTML de référence)', () => {
 
   it('tableau : rangée d’en-tête en th, cases à paragraphes, case de catégorie inversée', () => {
     expect(
-      table(['mb-table'], {
+      table({
         header: ['H1', 'H2'],
         rows: [[{ inverted: 'Cat' }, 'v']],
       }),
     ).toBe(
-      '<table class="mb-table"><tbody><tr><th><p>H1</p></th><th><p>H2</p></th></tr>' +
+      '<table><tbody><tr><th><p>H1</p></th><th><p>H2</p></th></tr>' +
         '<tr><td class="inverted"><p>Cat</p></td><td><p>v</p></td></tr></tbody></table>',
     );
   });
 
-  it('liste : un ul qui porte la classe, un paragraphe par élément', () => {
-    expect(list(['sl-ul'], ['a', 'b'])).toBe(
-      '<ul class="sl-ul"><li><p>a</p></li><li><p>b</p></li></ul>',
-    );
+  it('liste : un ul natif, sans classe (#37), un paragraphe par élément', () => {
+    expect(list(['a', 'b'])).toBe('<ul><li><p>a</p></li><li><p>b</p></li></ul>');
   });
 
-  it('citation : une ligne par paragraphe, l’auteur dans p.source', () => {
-    expect(quote(['glyph-quote', 'center'], { lines: ['l1', 'l2'], source: 'S' })).toBe(
-      '<div class="glyph-quote center"><p>l1</p><p>l2</p><p class="source">S</p></div>',
+  it('citation : la citation native, une ligne par paragraphe, l’auteur dans p.source', () => {
+    expect(quote([], { lines: ['l1', 'l2'], source: 'S' })).toBe(
+      '<blockquote><p>l1</p><p>l2</p><p class="source">S</p></blockquote>',
+    );
+    expect(quote(['right'], { lines: ['l'] })).toBe(
+      '<blockquote class="right"><p>l</p></blockquote>',
     );
   });
 
@@ -166,6 +166,28 @@ describe('registre des blocs', () => {
       expect(block.name, block.id).not.toBe('');
       expect(block.sense, block.id).toMatch(/\.$/);
     }
+  });
+
+  // #37 : le thème dessine l'élément natif de l'éditeur ; les autres blocs gardent leur classe commune.
+  it('titre de chapitre, tableau, liste et épigraphe sont natifs, sans classe', () => {
+    const natives = BLOCKS.filter((block) => block.classes.length === 0).map((block) => [
+      block.id,
+      block.selector,
+    ]);
+    expect(natives).toEqual([
+      ['sl-chapter-header', 'h1'],
+      ['sl-table', 'table'],
+      ['sl-ul', 'ul'],
+      ['mb-chapter-header', 'h1'],
+      ['mb-table', 'table'],
+      ['mb-ul', 'ul'],
+      ['glyph-quote.center', 'blockquote'],
+    ]);
+    for (const block of BLOCKS.filter((candidate) => candidate.classes.length))
+      expect(block.selector).toBe(block.classes.map((name) => `.${name}`).join(''));
+    expect(COMMON_CLASSES).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^cjs-(chapter|table|list|epigraph)$/)]),
+    );
   });
 
   it('exclut limited', () => {
