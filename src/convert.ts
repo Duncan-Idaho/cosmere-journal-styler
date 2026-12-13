@@ -5,7 +5,7 @@
 // Chaque bloc reconnu prend sa classe commune (`cjs-note`…, #34) à la place de sa classe officielle : sa sortie n'a
 // plus de classe officielle, et chaque règle ne reconnaît que des classes officielles (idempotente).
 
-import { COMMON, toCommonClasses } from './blocks';
+import { BLOCKS, COMMON, toCommonClasses } from './blocks';
 
 const FAMILIES = ['sl', 'mb'] as const;
 const both = (name: string) => FAMILIES.map((family) => `${family}-${name}`);
@@ -504,13 +504,16 @@ function convertCenteredImages(root: HTMLElement): void {
   }
 }
 
-/** Listes à losanges et pastilles : la forme datée est déjà la forme sémantique, seule la classe change. */
+/**
+ * Listes à losanges et pastilles : la forme datée est déjà la forme sémantique, seule la classe change, quel que soit
+ * l'élément qui la porte (une pastille n'est pas toujours un `span` dans les livres).
+ */
+const RENAMED = BLOCKS.filter((block) => block.kind === 'list' || block.kind === 'tag').map(
+  (block) => selector(block.official),
+);
+
 function convertClasses(root: HTMLElement): void {
-  const names = [...both('ul').map((name) => `ul.${name}`), 'span[class]'];
-  for (const element of all(root, names.join(', '))) {
-    if (element.tagName === 'SPAN' && !/\b(sl-pr-|mb-tag-)/.test(element.className)) continue;
-    toCommonClasses(element);
-  }
+  for (const element of all(root, RENAMED.join(', '))) toCommonClasses(element);
 }
 
 /** La page en forme sémantique ; `html` lui-même s'il n'y a rien à convertir. */

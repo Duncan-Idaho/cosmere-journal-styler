@@ -319,6 +319,13 @@ describe('classes communes (#34)', () => {
     );
   });
 
+  it('une pastille portée par un autre élément qu’un span prend aussi sa classe commune', () => {
+    check(
+      '<p><strong class="mb-tag-yellow">Era 2</strong></p><h3 class="sl-pr-b1">A</h3>',
+      '<p><strong class="cjs-era-2">Era 2</strong></p><h3 class="cjs-pill-label">A</h3>',
+    );
+  });
+
   it('une citation alignée à droite devient une épigraphe qui garde son alignement', () => {
     check(
       '<div class="glyph-quote right"><p>l</p></div>',
