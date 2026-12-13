@@ -173,8 +173,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   `:not(td, th, li) > p:empty`). Un journal sans forme datée n'est ni proposé à la conversion ni réécrit.
 - Espacement des blocs (#15, idée de l'humain) : 8 px au-dessus et au-dessous de chaque bloc (la marge des
   paragraphes vides des livres, qui fusionne avec celle d'un paragraphe voisin) ; aucune en tête ni en fin de page, ni
-  du côté d'un tableau ou d'une image. Entre deux blocs, la marge reste (encarts Mistborn séparés par un paragraphe
-  vide dans les livres).
+  du côté d'un tableau. L'encart à lire est un bloc en ligne (ses marges s'ajoutent) : pas de marge, sauf du côté
+  d'une image. Mesuré sur les 744 blocs des journaux officiels (écart à son voisin visible, conversion d'avant contre
+  celle-ci) : 734 identiques ; 10 prennent 8 px (blocs collés entre eux ou à une image dans les livres).
 
 ### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
 

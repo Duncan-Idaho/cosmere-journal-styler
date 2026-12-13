@@ -227,7 +227,6 @@ describe.each(FAMILIES)('espacement des blocs — $name ($style)', ({ style }) =
     'cjs-rules',
     'cjs-foundry',
     'cjs-sidebar',
-    'cjs-read-aloud',
     'cjs-character',
     'cjs-legacy',
     'cjs-gilded',
@@ -237,13 +236,23 @@ describe.each(FAMILIES)('espacement des blocs — $name ($style)', ({ style }) =
     'cjs-epigraph',
   ];
 
-  it('chaque bloc a 8 px au-dessus et au-dessous, sauf en bord de page et contre un tableau ou une image', () => {
+  // L'encart à lire, bloc en ligne, n'en a pas : sa ligne donne déjà l'écart des livres.
+  it('chaque bloc a 8 px au-dessus et au-dessous, sauf en bord de page et contre un tableau', () => {
     const rule =
-      /:is\(([^)]*)\):has\(> :not\(img\)\) \{ margin-top: 8px; margin-bottom: 8px; &:first-child \{ margin-top: 0; \} &:last-child \{ margin-bottom: 0; \} &:has\(\+ :is\(table, img\)\) \{ margin-bottom: 0; \} :is\(table, img\) \+ & \{ margin-top: 0; \} \}/.exec(
+      /:is\(([^)]*)\):has\(> :not\(img\)\) \{ margin-top: 8px; margin-bottom: 8px; &:first-child \{ margin-top: 0; \} &:last-child \{ margin-bottom: 0; \} &:has\(\+ table\) \{ margin-bottom: 0; \} table \+ & \{ margin-top: 0; \} \}/.exec(
         css,
       );
     expect(rule, style).not.toBeNull();
     const classes = rule![1]!.split(',').map((name) => name.trim().replace(/^\./, ''));
     expect(classes.sort()).toEqual([...BLOCKS_WITH_MARGIN].sort());
+  });
+});
+
+describe.each(FAMILIES)('encart à lire contre une image — $name ($style)', ({ style }) => {
+  it('garde l’écart du paragraphe vide des livres', () => {
+    const css = withoutComments(read(`${style}.css`)).replace(/\s+/g, ' ');
+    expect(css).toMatch(
+      /\.cjs-read-aloud \{ &:has\(\+ img\) \{ margin-bottom: 8px; \} img \+ & \{ margin-top: 8px; \} \}/,
+    );
   });
 });
