@@ -160,7 +160,7 @@ describe.each(FAMILIES)(
     it('n’est écrit que pour la forme sémantique', () => {
       expect(css).not.toMatch(/\.limited\b/);
       // Seule exception : un paragraphe vide garde une ligne, comme dans l'éditeur (#15) ; aucun autre élément vide.
-      expect(css.replace(/(^|[\s,(])p:empty\b/g, '$1p')).not.toMatch(/:empty\b/);
+      expect(css.replace(/(^|[\s,(>])p:empty\b/g, '$1p')).not.toMatch(/:empty\b/);
       expect(css).not.toMatch(/\.(hex|circle)-img-container\b/);
       for (const table of datedTables) expect(css).not.toMatch(new RegExp(`\\.${table}\\b`));
       for (const box of BOXES)
@@ -196,6 +196,8 @@ describe.each(FAMILIES)('édition et lecture identiques — $name ($style)', ({ 
   // L'éditeur donne une ligne à un paragraphe vide (`<br>` de ProseMirror) ; la page lue aussi (#15).
   it('un paragraphe vide garde une ligne', () => {
     expect(css).toMatch(/p:empty\s*\{[^}]*min-height:\s*1lh/);
+    // Sauf seul dans une case de tableau ou un élément de liste : la case garde la hauteur des livres.
+    expect(css).toMatch(/:not\(td, th, li\) > p:empty\s*\{/);
   });
 
   // Fenêtre d'édition (#15) : titre au style du titre de page lu, réglages et barre de l'éditeur en panneau sombre.

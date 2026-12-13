@@ -516,24 +516,21 @@ function convertClasses(root: HTMLElement): void {
   for (const element of all(root, RENAMED.join(', '))) toCommonClasses(element);
 }
 
-/** Convertit sur place le contenu d'un élément (forme datée → forme sémantique). */
 /**
  * Les paragraphes vides (« <p></p> », sans rien, pas même un saut de ligne) : sans hauteur dans les livres, mais d'une
- * ligne sous les styles du module, comme dans l'éditeur (#15). Une case de tableau ou un élément de liste garde le
- * sien (le schéma de l'éditeur y veut un bloc).
+ * ligne sous les styles du module, comme dans l'éditeur (#15). Seul dans une case de tableau ou un élément de liste,
+ * il reste (le schéma de l'éditeur y veut un bloc), sans hauteur comme dans les livres.
  */
 export function removeEmptyParagraphs(root: HTMLElement): void {
   for (const paragraph of root.querySelectorAll('p')) {
-    if (
-      paragraph.closest('td, th, li') ||
-      paragraph.textContent?.trim() ||
-      paragraph.children.length
-    )
-      continue;
+    if (paragraph.textContent?.trim() || paragraph.children.length) continue;
+    const parent = paragraph.parentElement;
+    if (parent?.matches('td, th, li') && parent.children.length === 1) continue;
     paragraph.remove();
   }
 }
 
+/** Convertit sur place le contenu d'un élément (forme datée → forme sémantique). */
 export function convertElement(root: HTMLElement): void {
   const document = root.ownerDocument;
   const before = root.innerHTML;

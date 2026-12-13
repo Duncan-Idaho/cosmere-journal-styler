@@ -211,9 +211,10 @@
   /*
    * Un paragraphe vide garde une ligne, comme dans l'éditeur, où ProseMirror y pose un saut de ligne (#15) ; sans
    * cela il n'a aucune hauteur à la lecture (fenêtres ApplicationV2 : la règle `p:empty` de Foundry ne vise que
-   * les anciennes fenêtres `.app`).
+   * les anciennes fenêtres `.app`). Seul dans une case de tableau ou un élément de liste, il garde la hauteur nulle
+   * des livres.
    */
-  p:empty {
+  :not(td, th, li) > p:empty {
     min-height: 1lh;
   }
 

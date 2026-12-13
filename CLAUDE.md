@@ -168,8 +168,9 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   de personnage sans tableau : portrait hexagonal seul → `div.cjs-character > img` ; sans portrait → retiré. Ce qui
   entoure le tableau dans un conteneur de personnage reste autour du bloc, à sa place (#22).
 - Paragraphes vides (`<p></p>`) : sans hauteur dans les livres, d'une ligne sous les styles du module (comme dans
-  l'éditeur, #15) ; une page convertie les perd donc tous, hors cases de tableau et éléments de liste. Une page sans
-  rien à convertir garde les siens.
+  l'éditeur, #15, option A de l'humain) : la conversion d'un journal les retire de toutes ses pages, et le contenu
+  embarqué les perd à l'affichage ; seul dans une case ou un élément de liste, il reste, sans hauteur (règle
+  `:not(td, th, li) > p:empty`). Un journal sans forme datée n'est ni proposé à la conversion ni réécrit.
 
 ### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
 

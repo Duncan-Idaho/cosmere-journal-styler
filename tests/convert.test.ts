@@ -403,6 +403,16 @@ describe('paragraphes vides d’une page convertie (#15)', () => {
     );
   });
 
+  it('dans une case ou un élément de liste : retiré s’il y a autre chose, gardé s’il est seul', () => {
+    expect(
+      convertHtml(
+        `${dated}<ul><li><p></p><p>a</p></li></ul><table><tbody><tr><td><p>b</p><p></p></td></tr></tbody></table>`,
+      ),
+    ).toBe(
+      `${converted}<ul><li><p>a</p></li></ul><table><tbody><tr><td><p>b</p></td></tr></tbody></table>`,
+    );
+  });
+
   it('un saut de ligne seul reste : il a une hauteur dans les livres', () => {
     expect(convertHtml(`${dated}<p><br></p>`)).toBe(`${converted}<p><br></p>`);
   });
