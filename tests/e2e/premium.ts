@@ -48,9 +48,19 @@ export async function installModules(
     page.setDefaultTimeout(TIMEOUT);
     for (const id of ids) {
       const version = await page.evaluate(async (id) => {
-        const listed = (await game.getPackages({ type: 'module' })).get(id);
+        // La liste de la source en ligne revient parfois incomplète au premier appel : on la redemande.
+        let listed: any;
+        let size = 0;
+        for (let attempt = 0; attempt < 5 && !listed; attempt++) {
+          if (attempt) await new Promise((resolve) => setTimeout(resolve, 5_000));
+          const packages = await game.getPackages({ type: 'module', cache: attempt === 0 });
+          size = packages.size;
+          listed = packages.get(id);
+        }
         if (!listed)
-          throw new Error(`${id} : absent de la liste des paquets de Foundry (réseau ?)`);
+          throw new Error(
+            `${id} : absent de la liste des paquets de Foundry (${size} paquets listés ; réseau ?)`,
+          );
         if (listed.protected && !listed.owned) {
           throw new Error(`${id} : la licence de l'instance ne donne pas ce contenu`);
         }

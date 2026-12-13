@@ -85,9 +85,25 @@ async function chooseFormat(
   await parent.locator(`li[data-action="${action}"]`).click();
 }
 
+/**
+ * Une entrée du menu Format, où qu'elle soit dans ses sous-menus : chaque sous-menu qui la contient est survolé. En V14,
+ * le menu Format reprend les menus que la barre de l'éditeur cache faute de place (Tableau, Listes).
+ */
+async function chooseInFormat(page: Page, editor: Locator, action: string): Promise<void> {
+  await editor.locator('.editor-menu .pm-dropdown.format').click();
+  const item = page.locator(`#prosemirror-dropdown li[data-action="${action}"]`).first();
+  const parents = item.locator('xpath=ancestor::li');
+  for (let i = 0; i < (await parents.count()); i++) await parents.nth(i).hover();
+  await item.click();
+}
+
+/** Le menu Tableau de la barre, s'il est affiché ; sinon (V14, barre étroite) le sous-menu Format → Tableau. */
+const tableMenu = (editor: Locator) => editor.locator('.editor-menu .pm-dropdown.tables');
+
 /** Une entrée du menu Tableau de l'éditeur. */
 async function chooseTable(page: Page, editor: Locator, action: string): Promise<void> {
-  await editor.locator('.editor-menu .pm-dropdown.tables').click();
+  if (!(await tableMenu(editor).isVisible())) return chooseInFormat(page, editor, action);
+  await tableMenu(editor).click();
   await page.locator(`#prosemirror-dropdown li[data-action="${action}"]`).click();
 }
 
@@ -101,9 +117,10 @@ async function formatEntries(page: Page, editor: Locator, submenu: string): Prom
   return actions;
 }
 
-/** Les entrées du menu Tableau, menu ouvert puis refermé. */
+/** Les entrées du menu Tableau (ou de Format → Tableau), menu ouvert puis refermé. */
 async function tableEntries(page: Page, editor: Locator): Promise<string[]> {
-  await editor.locator('.editor-menu .pm-dropdown.tables').click();
+  if (!(await tableMenu(editor).isVisible())) return formatEntries(page, editor, 'tables');
+  await tableMenu(editor).click();
   const actions = await page
     .locator('#prosemirror-dropdown li[data-action]')
     .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.action!));
@@ -319,7 +336,9 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
       await chooseFormat(gm, editor, 'headings', 'h1');
       // Liste à puces : le bouton de la barre.
       await paragraph('Point').click();
-      await editor.locator('.editor-menu [data-action="bullet-list"]').click();
+      const bullets = editor.locator('.editor-menu button[data-action="bullet-list"]');
+      if (await bullets.isVisible()) await bullets.click();
+      else await chooseInFormat(gm, editor, 'bullet-list');
       // Citation, puis l'auteur de la citation.
       await paragraph('Citation').click();
       await paragraph('Auteur').click({ modifiers: ['Shift'] });
