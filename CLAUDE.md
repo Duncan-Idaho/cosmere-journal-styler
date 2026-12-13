@@ -166,8 +166,10 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
 - Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur
   de personnage sans tableau : portrait hexagonal seul → `div.cjs-character > img` ; sans portrait → retiré. Ce qui
-  entoure le tableau dans un conteneur de personnage, paragraphes vides compris (une ligne blanche), reste autour du
-  bloc, à sa place (#22).
+  entoure le tableau dans un conteneur de personnage reste autour du bloc, à sa place (#22).
+- Paragraphes vides (`<p></p>`) : sans hauteur dans les livres, d'une ligne sous les styles du module (comme dans
+  l'éditeur, #15) ; une page convertie les perd donc tous, hors cases de tableau et éléments de liste. Une page sans
+  rien à convertir garde les siens.
 
 ### Style « Cosmere Journal Styler — Stormlight » (`cjs-stormlight`)
 

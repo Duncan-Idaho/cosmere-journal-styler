@@ -221,7 +221,8 @@ describe('encart de personnage', () => {
   it('le contenu du conteneur autour du tableau reste autour du bloc, à sa place', () => {
     check(
       `<div class="sl-rp-wrapper"><p></p>${hex('hex')}${rp('sl-rp-img', 'N', '<p>t</p>')}<p></p><h2>Next</h2><p>u</p></div>`,
-      `<p></p>${portrait(c('sl-rp-wrapper'), { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<p></p><h2>Next</h2><p>u</p>`,
+      // Les paragraphes vides, sans hauteur dans les livres, ne restent pas (#15).
+      `${portrait(c('sl-rp-wrapper'), { title: 'N', image: 'a.webp', alt: 'A', content: ['t'] })}<h2>Next</h2><p>u</p>`,
     );
     check(
       `<div class="mb-rp-wrapper">${hex('circle')}${rp('mb-legacy-img', 'N', '<p>t</p>')}<p><br></p></div>`,
@@ -380,5 +381,39 @@ describe('ce qui n’est pas reconnu', () => {
     ].join('');
     const classes = new Set(BLOCKS.flatMap((block) => block.classes));
     expect(semanticProblems(convertHtml(dated), classes)).toEqual([]);
+  });
+});
+
+// Un paragraphe vide des livres n'a aucune hauteur ; sous les styles du module, il en a une (comme dans l'éditeur,
+// #15) : une page convertie perd ses paragraphes vides, invisibles dans les livres.
+describe('paragraphes vides d’une page convertie (#15)', () => {
+  const dated = '<p><span class="sl-pr-b1">L</span></p>';
+  const converted = convertHtml(dated);
+
+  it('une page convertie perd ses paragraphes vides, hors cases de tableau et éléments de liste', () => {
+    expect(convertHtml(`<p>a</p><p></p>${dated}<p> </p><p>b</p>`)).toBe(
+      `<p>a</p>${converted}<p>b</p>`,
+    );
+    expect(
+      convertHtml(
+        `${dated}<table><tbody><tr><td><p></p></td></tr></tbody></table><ul><li><p></p></li></ul>`,
+      ),
+    ).toBe(
+      `${converted}<table><tbody><tr><td><p></p></td></tr></tbody></table><ul><li><p></p></li></ul>`,
+    );
+  });
+
+  it('un saut de ligne seul reste : il a une hauteur dans les livres', () => {
+    expect(convertHtml(`${dated}<p><br></p>`)).toBe(`${converted}<p><br></p>`);
+  });
+
+  it('une page sans rien à convertir garde ses paragraphes vides', () => {
+    const html = '<p>a</p><p></p><p>b</p>';
+    expect(convertHtml(html)).toBe(html);
+  });
+
+  it('la conversion reste idempotente', () => {
+    const once = convertHtml(`<p></p>${dated}<p></p>`);
+    expect(convertHtml(once)).toBe(once);
   });
 });
