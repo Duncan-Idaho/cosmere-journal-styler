@@ -710,7 +710,7 @@
 }
 
 /*
- * Encarts de personnage (cjs-character ; cjs-legacy et cjs-gilded, blocs des livres Mistborn) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
+ * Encarts de personnage (cjs-character ; cjs-spotlight et cjs-antagonist, blocs des livres Mistborn, #38) : titre `h4`, portrait (image enfant direct, facultative), texte. Rendu de
  * l'encart des aventures : bandeau doré, corps translucide et flou à coin coupé de 40 px, filet doré de 3 px ;
  * portrait hexagonal en haut à droite, débordant du bloc de 20 px, le texte passant à côté.
  *
@@ -724,7 +724,7 @@
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  :is(.cjs-character, .cjs-legacy, .cjs-gilded) {
+  :is(.cjs-character, .cjs-spotlight, .cjs-antagonist) {
   --cjs-sl-rp-header: var(--stormlight-journal-ra-header);
   --cjs-sl-rp-body: var(--stormlight-journal-ra-background);
   --cjs-sl-rp-title: var(--stormlight-journal-color-text);
@@ -839,7 +839,7 @@
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  :is(.cjs-character, .cjs-legacy, .cjs-gilded):not(:has(> :not(img))) {
+  :is(.cjs-character, .cjs-spotlight, .cjs-antagonist):not(:has(> :not(img))) {
   z-index: 1;
   display: block;
   padding: 0;
@@ -858,23 +858,32 @@
  * les blocs communs ; aucune image Mistborn du système.
  */
 
-/* Moment de legacy : encart de personnage à portrait rond (masque du système, mb-journal.scss). */
+/*
+ * Mise en avant d'un PJ (moment de legacy des livres Mistborn, #38) : portrait rond (masque du système,
+ * mb-journal.scss) ; bandeau, filet et cadre bleus, titre blanc, corps gris-bleu (couleurs du système).
+ */
 :is(
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  .cjs-legacy {
+  .cjs-spotlight {
+  --cjs-sl-rp-header: var(--stormlight-journal-pr-blue);
+  --cjs-sl-rp-body: var(--stormlight-journal-table-background-1);
+  --cjs-sl-rp-title: var(--cosmere-color-white);
   --cjs-sl-portrait-mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='45'/></svg>");
 }
 
-/* Gilded Few : bandeau, filet et cadre du portrait ocre, titre blanc, corps jaune pâle. */
+/*
+ * Antagoniste (Gilded Few des livres Mistborn, #38) : bandeau, filet et cadre du portrait bordeaux, titre blanc, corps
+ * rosé (couleurs de l'encadré de mécanique du système).
+ */
 :is(
     .sheet.journal-entry.cjs-stormlight .journal-entry-page,
     .sheet.cjs-editor.cjs-stormlight .editor-content
   )
-  .cjs-gilded {
-  --cjs-sl-rp-header: var(--stormlight-journal-pr-yellow);
-  --cjs-sl-rp-body: var(--stormlight-journal-yellow-2);
+  .cjs-antagonist {
+  --cjs-sl-rp-header: var(--stormlight-journal-me-header);
+  --cjs-sl-rp-body: var(--stormlight-journal-me-background);
   --cjs-sl-rp-title: var(--cosmere-color-white);
 }
 
@@ -1063,8 +1072,8 @@
     .cjs-foundry,
     .cjs-sidebar,
     .cjs-character,
-    .cjs-legacy,
-    .cjs-gilded,
+    .cjs-spotlight,
+    .cjs-antagonist,
     .cjs-time-skip-forward,
     .cjs-time-skip-backward,
     .cjs-adversary-module,

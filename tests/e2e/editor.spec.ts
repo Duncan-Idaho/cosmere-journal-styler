@@ -245,14 +245,14 @@ test('cjs-mistborn : un encart à portrait commence sous le portrait du précéd
   const id = await styledJournal(
     gm,
     'cjs-mistborn',
-    `${box('cjs-legacy')}<p></p>${box('cjs-gilded')}`,
+    `${box('cjs-spotlight')}<p></p>${box('cjs-antagonist')}`,
   );
   try {
     const journal = await openJournal(gm, id);
     const view = journal.locator('.journal-entry-page').first();
     const [firstImageBottom, secondTop] = await view.evaluate((root) => [
-      root.querySelector('.cjs-legacy > img')!.getBoundingClientRect().bottom,
-      root.querySelector('.cjs-gilded')!.getBoundingClientRect().top,
+      root.querySelector('.cjs-spotlight > img')!.getBoundingClientRect().bottom,
+      root.querySelector('.cjs-antagonist')!.getBoundingClientRect().top,
     ]);
     expect(secondTop).toBeGreaterThanOrEqual(firstImageBottom - 4);
   } finally {

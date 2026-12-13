@@ -213,7 +213,18 @@ describe('encart de personnage', () => {
         'N',
         '<ul><li><p class="limited">x</p></li></ul>',
       ).replace('<td><ul>', '<td class="limited"><ul>')}</div>`,
-      '<div class="cjs-legacy"><h4>N</h4><ul><li><p>x</p></li></ul></div>',
+      '<div class="cjs-spotlight"><h4>N</h4><ul><li><p>x</p></li></ul></div>',
+    );
+  });
+
+  // Classes des v0.3.0-beta, renommées d'après le sens (#38) : le journal est encore proposé à la conversion.
+  it.each([
+    ['cjs-legacy', 'cjs-spotlight'],
+    ['cjs-gilded', 'cjs-antagonist'],
+  ])('%s, classe des v0.3.0-beta, devient %s', (old, now) => {
+    check(
+      `<div class="${old}"><h4>N</h4><img src="a.webp"><p>t</p></div><p>u</p>`,
+      `<div class="${now}"><h4>N</h4><img src="a.webp"><p>t</p></div><p>u</p>`,
     );
   });
 

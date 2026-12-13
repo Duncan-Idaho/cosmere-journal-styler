@@ -78,8 +78,8 @@ export const INSERTS: readonly Insert[] = [
   insert(COMMON.timeSkipBackward, 1, titledBox(COMMON.timeSkipBackward)),
   insert(COMMON.adversaryModule, 1, titledBox(COMMON.adversaryModule)),
   insert(COMMON.character, 2, character(COMMON.character)),
-  insert(COMMON.legacy, 2, character(COMMON.legacy)),
-  insert(COMMON.gilded, 2, character(COMMON.gilded)),
+  insert(COMMON.spotlight, 2, character(COMMON.spotlight)),
+  insert(COMMON.antagonist, 2, character(COMMON.antagonist)),
   insert(COMMON.chapter, 3, (text) => chapterHeader([COMMON.chapter], text('title'))),
   insert(COMMON.table, 3, (text) =>
     table([COMMON.table], {
