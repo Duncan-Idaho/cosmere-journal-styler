@@ -2,27 +2,47 @@
 
 Module Foundry VTT `cosmere-journal-styler` : donne aux journaux le style des livres officiels du système Cosmere RPG,
 choisi depuis le journal lui-même. Réécriture de zéro du module du même identifiant (ancien dépôt :
-`Duncan-Idaho/cosmere-journal-styler-v1`, archivé). Cadrage : Duncan-Idaho/foundry-atelier#48. Le suivi du travail est
-dans les issues GitHub.
+`Duncan-Idaho/cosmere-journal-styler-v1`, archivé). Le suivi du travail est dans les issues
+GitHub.
 
 @.claude/contract.md
 
-## Atelier Foundry
+## Versions visées
 
-Avant de travailler, lire le `CLAUDE.md` de l'atelier commun, puis ce qu'il indique (manifeste `references.json`,
-notes `notes/*.md`). Le clone de l'atelier n'a aucun fichier extrait : on le lit dans `origin/main`, par Git, sans
-rien y écrire (ni `checkout`, ni `pull`, ni `worktree`).
+| Dépendance | Version | Source |
+| --- | --- | --- |
+| Foundry VTT | 13.351 (travail) ; 14.371 surveillée | code non public : pas de lien |
+| Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
+
+Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
+versions sont tenues à jour par des issues de ce dépôt.
+
+## Connaissances nouvelles
+
+Ce qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section « Pour le pilote » de l'état de l'issue en
+cours, ou d'une issue sans label.
+
+## Instance de test (`tests/e2e/lanceur/`)
+
+Les bancs et les essais à la main se font dans une instance Foundry jetable, lancée par le lanceur de ce dépôt. Il
+installe les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et
+n'écrit jamais dans les données Foundry de la machine.
 
 ```
-git -C C:\Users\edoua\gw\projects\foundry-atelier\repo fetch origin
-git -C C:\Users\edoua\gw\projects\foundry-atelier\repo show origin/main:CLAUDE.md
+pwsh -File tests/e2e/lanceur/instance.ps1 lancer -Nom <nom> -Module <worktree>\dist
+pwsh -File tests/e2e/lanceur/instance.ps1 arreter -Nom <nom>     # par pid ; supprimer pour effacer
 ```
 
-Les autres fichiers se lisent de même (`show origin/main:references.json`, `show origin/main:notes/argon.md`).
-Si `fetch` échoue, lire quand même `origin/main` et le signaler : il peut être en retard.
+Prérequis du poste (Windows, PowerShell 7), fournis hors de ce dépôt et réglés une fois pour l'utilisateur Windows :
 
-Une connaissance nouvelle sur Foundry, Argon ou le système Cosmere : la signaler par une issue dans
-`Duncan-Idaho/foundry-atelier`.
+- `FOUNDRY_TEST_ROOT` : racine des instances (défaut `%LOCALAPPDATA%\foundry-test`), avec la copie de Foundry
+  (`foundry/v<génération>/resources/app`) et la licence signée. À la première activation seulement,
+  `FOUNDRY_LICENSE_KEY` dans un fichier env ignoré par Git, donné par `-Secrets` (bancs : `FOUNDRY_SECRETS_FILE`) ; une
+  session ne lit jamais ce fichier.
+- `FOUNDRY_TEST_PROTECTED` : dossiers de la machine où rien ne doit être écrit, séparés par « ; ».
+
+Les fichiers du lanceur sont une copie : on ne les modifie pas ici (une nouvelle copie arrive par une issue de ce
+dépôt) ; un défaut se signale dans « Pour le pilote ».
 
 ## Développement
 
@@ -39,9 +59,11 @@ npm test
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés.
 - Classes CSS propres au module : préfixe `cjs-`.
 - Foundry V13 est la version de travail ; le manifeste accepte la V14 (sans `maximum`, `verified` reste en V13 tant
-  que le système Cosmere n'y tourne pas, #42). Rien qui casse en V14 (note `notes/foundry.md` de l'atelier).
+  que le système Cosmere n'y tourne pas, #42). Rien qui casse en V14 : pas d'AppV1 nouvelle, pas de jQuery
+  dans les hooks de rendu, éléments DOM natifs.
 - Système `cosmere-rpg` 3.0.0 minimum : le 2.1.0 installé chez l'humain n'est **pas** une cible (il migre son monde
-  en v3, décision du 2026-12-10) ; vérifier dans les clones de l'atelier que ce qu'on utilise existe en 3.1.2.
+  en v3, décision du 2026-12-10) ; vérifier dans le code du système au tag `release-3.1.2`
+  que ce qu'on utilise existe.
 
 ### Banc e2e (Playwright, sur le poste seulement)
 
@@ -52,8 +74,8 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 
 - Licence de Foundry et modules payants : les e2e ne tournent **pas en CI**. Les rejouer sur `main` à jour avant chaque
   pré-release, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
-- `tests/e2e/global-setup.ts` : instance de l'atelier neuve nommée `cjs-e2e-<empreinte du worktree>` (scripts extraits
-  d'`origin/main`), `dist/` lié, modules officiels du registre (Stormlight et Mistborn) **téléchargés depuis la source**
+- `tests/e2e/global-setup.ts` : instance de test neuve nommée `cjs-e2e-<empreinte du worktree>`,
+  `dist/` lié, modules officiels du registre (Stormlight et Mistborn) **téléchargés depuis la source**
   (`premium.ts`), tous actifs sauf Advanced Adversaries (essai de la liste), utilisateurs `Gamemaster` et `Joueur e2e`
   sans mot de passe. Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>` rejoue sur
   lui sans refaire l'instance (mise au point seulement : le banc de référence part d'une instance neuve).
@@ -63,7 +85,7 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   (les images de l'essai `sl-ra` restent dans `test-results/`, ignoré).
 - `npm run demo` : instance de feuilletage `cjs-feuilletage` laissée en marche pour l'humain (module lié, **tous** les
   modules officiels Cosmere que la licence donne, Stormlight et Mistborn, actifs, aventures importées, journal
-  catalogue créé) ; adresse affichée à la fin ; arrêt par `instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
+  catalogue créé) ; adresse affichée à la fin ; arrêt par `tests/e2e/lanceur/instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
   `DEMO_INSTANCE=<nom>` en choisit un autre.
 - `test:release` : instance `…-release` sans module lié, installation par l'URL du manifeste dans `/setup`, version
   vérifiée, puis un style posé dans le monde.
@@ -71,7 +93,7 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
 
 ### Banc V14 (`npm run test:v14`, sur le poste seulement)
 
-- Le système Cosmere n'a pas de version V14 : `tests/e2e/v14/global-setup.ts` pose dans l'instance V14 de l'atelier
+- Le système Cosmere n'a pas de version V14 : `tests/e2e/v14/global-setup.ts` pose dans l'instance de test V14
   une **doublure** de système (identifiant `cosmere-rpg`, aucun contenu) et son monde. On n'essaie que ce qui tient à
   Foundry : ni modules officiels, ni images du système (soleil, chevrons, rendu « comme les livres » non vérifiés).
   La doublure déclare seulement les variables du système que lisent nos feuilles (`--cosmere-color-*`,
@@ -245,7 +267,6 @@ on peut le reprendre en gardant la mention de copyright de The Metalworks. Les i
 
 ### Essai dans Foundry
 
-Après `npm run build`, extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
-`instance.ps1 lancer -Nom <nom> -Module <worktree>\dist`, et `arreter` ou `supprimer` à la fin. Jamais les données
-Foundry de l'humain ni `link-foundry.ps1`. Les modules officiels payants s'installent dans l'instance depuis la source
+Après `npm run build`, `tests/e2e/lanceur/instance.ps1 lancer -Nom <nom> -Module <worktree>\dist` (voir « Instance de
+test »), puis `arreter` ou `supprimer` à la fin. Jamais les données Foundry de la machine ni `link-foundry.ps1`. Les modules officiels payants s'installent dans l'instance depuis la source
 en ligne (procédure `installModules` de `Duncan-Idaho/cosmere-encounter-hud`, `tests/e2e/premium.ts`).

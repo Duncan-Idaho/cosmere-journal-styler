@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Banc e2e sur une instance de l'atelier, sur le poste seulement (licence) : voir CLAUDE.md.
+// Banc e2e sur une instance de test, sur le poste seulement (licence) : voir CLAUDE.md.
 export default defineConfig({
   testDir: 'tests/e2e',
   // A sa configuration : l'essai d'une release publiée.

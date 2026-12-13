@@ -19,7 +19,7 @@ Une session livre jusqu'à la préproduction : PR vers `main`, fusion, et au bes
 ## Validation
 
 `npm run build`, `npm run typecheck`, `npm run lint` et `npm test` verts en local, puis la CI verte. Un changement
-visible en jeu est essayé dans une instance de l'atelier ; ce qui n'a pas pu l'être est dit dans l'issue.
+visible en jeu est essayé dans une instance de test ; ce qui n'a pas pu l'être est dit dans l'issue.
 
 ## Fusion
 
