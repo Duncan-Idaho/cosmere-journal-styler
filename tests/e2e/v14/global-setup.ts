@@ -20,7 +20,23 @@ function writeStubSystem(folder: string): void {
       title: 'Doublure du banc V14',
       version: '3.1.2',
       compatibility: { minimum: '14', verified: '14' },
+      styles: ['doublure.css'],
     }),
+  );
+  // Les variables du système que les feuilles du module lisent (valeurs de cosmere-rpg 3.1.2, MIT ; noms de police
+  // seulement, sans fichier). Sans elles, une règle qui les lit est invalide et la couleur est héritée du parent : le
+  // titre lu et le titre de l'éditeur, de parents différents, n'auraient plus la même couleur (#15).
+  writeFileSync(
+    path.join(system, 'doublure.css'),
+    [
+      ':root {',
+      '  --cosmere-color-opportunity: #1e3c60;',
+      '  --cosmere-color-white: #fff;',
+      '  --cosmere-font-header-sc: "Penumbra Serif Std SC", serif;',
+      '  --cosmere-font-normal: "Laski Sans", sans-serif;',
+      '}',
+      '',
+    ].join('\n'),
   );
   // Le monde aussi : la création par l'écran de configuration refuse la doublure.
   const world = path.join(folder, 'donnees', 'Data', 'worlds', WORLD);
