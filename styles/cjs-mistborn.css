@@ -149,6 +149,46 @@
   }
 }
 
+/*
+ * Fenêtre d'édition d'une page (src/editor.ts, #15) : le cadre et le fond de la fiche ; le titre de la page dessiné
+ * comme le titre de page lu ; les réglages de la page (niveau, affichage du titre) et la barre de l'éditeur en un
+ * panneau sombre à deux tons, entre le titre et le contenu.
+ */
+.sheet.cjs-editor.cjs-mistborn {
+  .journal-header {
+    margin-bottom: 0;
+
+    input.title {
+      height: auto;
+      margin: 0 0 8px;
+      padding: 0 0 3px;
+      border: none;
+      border-bottom: 3px solid var(--mistborn-journal-accent);
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--mistborn-journal-accent);
+      font-family: var(--cosmere-font-header-sc);
+      font-size: 28px;
+      font-weight: bold;
+      line-height: 28px;
+      text-align: start;
+    }
+
+    .page-metadata {
+      padding: 4px 8px;
+      border-radius: 6px 6px 0 0;
+      background-color: rgb(72, 62, 74);
+      color: rgb(239, 230, 216);
+    }
+  }
+
+  .editor-menu {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+
 /* Page : texte, titres, liens, listes, images, pastilles d'ère (mb-journal.scss). */
 :is(
   .sheet.journal-entry.cjs-mistborn .journal-entry-page,
@@ -166,6 +206,15 @@
     padding-bottom: 3px;
     font-weight: bold;
     font-family: var(--cosmere-font-header-sc);
+  }
+
+  /*
+   * Un paragraphe vide garde une ligne, comme dans l'éditeur, où ProseMirror y pose un saut de ligne (#15) ; sans
+   * cela il n'a aucune hauteur à la lecture (fenêtres ApplicationV2 : la règle `p:empty` de Foundry ne vise que
+   * les anciennes fenêtres `.app`).
+   */
+  p:empty {
+    min-height: 1lh;
   }
 
   strong {
@@ -706,6 +755,18 @@
     mask-repeat: no-repeat;
     mask-position: center;
   }
+}
+
+/*
+ * Le portrait d'un encart déborde du bas de la boîte, comme dans les livres : un encart à portrait qui suit commence
+ * sous lui, sinon son cadre (flottant) est repoussé sous celui du précédent, loin de son image (#15).
+ */
+:is(
+    .sheet.journal-entry.cjs-mistborn .journal-entry-page,
+    .sheet.cjs-editor.cjs-mistborn .editor-content
+  )
+  :is(.cjs-character, .cjs-legacy, .cjs-gilded):has(> img):has(> :not(img)) {
+  clear: right;
 }
 
 /*

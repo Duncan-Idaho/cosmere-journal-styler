@@ -4,6 +4,8 @@ import {
   applyEditorStyle,
   EDITOR_CLASS,
   editorDocumentUuid,
+  imageDoubleClickPlugin,
+  rememberMenu,
   syncTableClasses,
   tableClassPlugin,
 } from '../src/editor';
@@ -113,5 +115,52 @@ describe('classes des tableaux dans l’éditeur', () => {
     document.querySelector('table')!.className = '';
     handle.update();
     expect(document.querySelector('table')!.className).toBe('cjs-table');
+  });
+});
+
+describe('double clic sur une image de l’éditeur', () => {
+  /** Une vue d'un document, son menu (fenêtre « Image » de Foundry) retenu ou non. */
+  function setup(remember = true) {
+    const dispatched: unknown[] = [];
+    const prompts: unknown[] = [];
+    const view = {
+      state: { doc: { id: 'doc' }, tr: { setSelection: (s: unknown) => ({ selection: s }) } },
+      dispatch: (tr: unknown) => dispatched.push(tr),
+    };
+    const menu = { view, _insertImagePrompt: () => prompts.push(view.state.doc) };
+    if (remember) rememberMenu(menu);
+    class Plugin {
+      constructor(
+        readonly spec: { props: { handleDoubleClickOn: (...args: never[]) => boolean } },
+      ) {}
+    }
+    const NodeSelection = { create: (doc: unknown, pos: number) => ({ doc, pos }) };
+    const plugin = imageDoubleClickPlugin(Plugin as never, NodeSelection) as unknown as Plugin;
+    const dblclick = (type: string, direct = true) =>
+      (plugin.spec.props.handleDoubleClickOn as (...args: unknown[]) => boolean)(
+        view,
+        12,
+        { type: { name: type } },
+        10,
+        new Event('dblclick'),
+        direct,
+      );
+    return { dispatched, prompts, dblclick };
+  }
+
+  it('sélectionne l’image et ouvre la fenêtre « Image »', () => {
+    const { dispatched, prompts, dblclick } = setup();
+    expect(dblclick('image')).toBe(true);
+    expect(dispatched).toEqual([{ selection: { doc: { id: 'doc' }, pos: 10 } }]);
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('ailleurs qu’une image, ou sans menu connu : rien', () => {
+    const { prompts, dblclick } = setup();
+    expect(dblclick('paragraph')).toBe(false);
+    expect(dblclick('image', false)).toBe(false);
+    expect(prompts).toHaveLength(0);
+    const other = setup(false);
+    expect(other.dblclick('image')).toBe(false);
   });
 });

@@ -107,7 +107,8 @@ describe.each(FAMILIES)(
     // La fiche du journal, ou la fenêtre d'édition d'une de ses pages (#15) : `.sheet.cjs-editor.<style>`, posée par
     // src/editor.ts. Une règle de page vise aussi le contenu édité, à la même spécificité que la page lue.
     it('ne s’applique qu’aux fiches qui portent le style, et à leur éditeur', () => {
-      const sheet = `\\.sheet:is\\(\\.journal-entry, \\.cjs-editor\\)\\.${style}(?![\\w-])`;
+      // La fiche et la fenêtre d'édition (cadre, fond, couleurs), ou la fenêtre d'édition seule (en-tête, #15).
+      const sheet = `\\.sheet(:is\\(\\.journal-entry, \\.cjs-editor\\)|\\.cjs-editor)\\.${style}(?![\\w-])`;
       const page = (extra: string) =>
         `:is(.sheet.journal-entry.${style}${extra} .journal-entry-page, .sheet.cjs-editor.${style}${extra} .editor-content)`;
       let pages = 0;
@@ -158,7 +159,8 @@ describe.each(FAMILIES)(
     // Aucune tolérance de la forme datée (#14) : ni encadré en tableau, ni paragraphe vide, ni `limited`.
     it('n’est écrit que pour la forme sémantique', () => {
       expect(css).not.toMatch(/\.limited\b/);
-      expect(css).not.toMatch(/:empty\b/);
+      // Seule exception : un paragraphe vide garde une ligne, comme dans l'éditeur (#15) ; aucun autre élément vide.
+      expect(css.replace(/(^|[\s,(])p:empty\b/g, '$1p')).not.toMatch(/:empty\b/);
       expect(css).not.toMatch(/\.(hex|circle)-img-container\b/);
       for (const table of datedTables) expect(css).not.toMatch(new RegExp(`\\.${table}\\b`));
       for (const box of BOXES)
@@ -185,5 +187,31 @@ describe('pastilles de First Step', () => {
     const css = withoutComments(read('cjs-stormlight.css'));
     expect(css).toContain('--stormlight-journal-pr-blue: #135baa');
     expect(css).toContain('--stormlight-journal-pr-yellow: #a5752b');
+  });
+});
+
+describe.each(FAMILIES)('édition et lecture identiques — $name ($style)', ({ style }) => {
+  const css = withoutComments(read(`${style}.css`));
+
+  // L'éditeur donne une ligne à un paragraphe vide (`<br>` de ProseMirror) ; la page lue aussi (#15).
+  it('un paragraphe vide garde une ligne', () => {
+    expect(css).toMatch(/p:empty\s*\{[^}]*min-height:\s*1lh/);
+  });
+
+  // Fenêtre d'édition (#15) : titre au style du titre de page lu, réglages et barre de l'éditeur en panneau sombre.
+  it('dessine l’en-tête de la fenêtre d’édition', () => {
+    expect(css).toMatch(new RegExp(`\\.sheet\\.cjs-editor\\.${style}\\s*\\{`));
+    expect(css).toMatch(/input\.title\s*\{/);
+    expect(css).toMatch(/\.page-metadata\s*\{/);
+  });
+});
+
+describe('encarts à portrait sous Mistborn', () => {
+  // Le portrait déborde du bas de l'encart, comme dans les livres : l'encart suivant commence sous lui (#15).
+  it('un encart à portrait commence sous le portrait qui déborde du précédent', () => {
+    const css = withoutComments(read('cjs-mistborn.css'));
+    expect(css).toMatch(
+      /:is\(\.cjs-character, \.cjs-legacy, \.cjs-gilded\):has\(> img\)[^{]*\{[^}]*clear:\s*right/,
+    );
   });
 });

@@ -143,6 +143,14 @@ $env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:re
   centrée, déjà dans l'éditeur), titre et texte à remplacer traduits ; une pastille s'insère dans le paragraphe, un bloc
   entre les blocs ; le premier texte à remplacer est sélectionné. Le document édité est retrouvé par le
   `data-document-uuid` de `<prose-mirror>`. Essai : `tests/e2e/editor.spec.ts`.
+- Recette (#15) : la fenêtre d'édition garde le cadre de la fiche ; titre de la page dessiné comme le titre de page lu,
+  réglages (niveau, affichage du titre) et barre de l'éditeur en panneau sombre à deux tons (`.sheet.cjs-editor.<style>`).
+  Un paragraphe vide garde une ligne à la lecture (`p:empty { min-height: 1lh }`) : ProseMirror lui en donne une
+  dans l'éditeur, et la règle `p:empty` de Foundry ne vise que les fenêtres `.app` (pas les ApplicationV2).
+  Sous Mistborn, un encart à portrait commence sous le portrait débordant du précédent (`clear: right`).
+- Double clic sur une image de l'éditeur d'une page de journal (tout style) : greffon `imageDoubleClickPlugin`, qui
+  sélectionne l'image et ouvre la fenêtre « Image » du menu (`_insertImagePrompt`, retenu par
+  `getProseMirrorMenuDropDowns`). Portrait par défaut des gabarits : `icons/svg/mystery-man-black.svg`.
 
 ### Conversion de la forme datée
 
