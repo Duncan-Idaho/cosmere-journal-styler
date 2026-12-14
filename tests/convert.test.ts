@@ -406,6 +406,7 @@ describe('ce qui n’est pas reconnu', () => {
       '<div class="mb-rp-wrapper"><div class="circle-img-container"><img src="a.webp"></div>' +
         boxRows('mb-legacy-img', 'N', '<p class="limited">t</p>') +
         '</div>',
+      '<ul><li>a <em>b</em></li></ul>',
     ].join('');
     const classes = new Set(BLOCKS.flatMap((block) => block.classes));
     expect(semanticProblems(convertHtml(dated), classes)).toEqual([]);
@@ -453,5 +454,27 @@ describe('paragraphes vides d’une page convertie (#15)', () => {
   it('la conversion reste idempotente', () => {
     const once = convertHtml(`<p></p>${dated}<p></p>`);
     expect(convertHtml(once)).toBe(once);
+  });
+});
+
+// Élément de liste écrit hors de l'éditeur, sans paragraphe : le texte irait sous le losange des thèmes.
+describe('éléments de liste sans paragraphe', () => {
+  it('le contenu en ligne d’un élément va dans un paragraphe', () => {
+    check(
+      '<ul><li><strong>Titre.</strong> Texte.</li><li>Autre.</li></ul>',
+      '<ul><li><p><strong>Titre.</strong> Texte.</p></li><li><p>Autre.</p></li></ul>',
+    );
+  });
+
+  it('une liste imbriquée reste un bloc à part, après le paragraphe', () => {
+    check(
+      '<ol><li>Un<ul><li>deux</li></ul></li></ol>',
+      '<ol><li><p>Un</p><ul><li><p>deux</p></li></ul></li></ol>',
+    );
+  });
+
+  it('un élément en paragraphes, ou vide, reste tel quel', () => {
+    for (const html of ['<ul><li><p>a</p></li></ul>', '<ul><li><p></p></li><li> </li></ul>'])
+      expect(convertHtml(html)).toBe(html);
   });
 });

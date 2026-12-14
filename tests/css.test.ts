@@ -275,3 +275,13 @@ describe.each(FAMILIES)('encart à lire contre une image — $name ($style)', ({
     );
   });
 });
+
+describe.each(FAMILIES)('listes à losanges — $name ($style)', ({ style }) => {
+  // Un élément sans paragraphe (HTML écrit hors de l'éditeur) : le texte commence à droite du losange, comme celui
+  // d'un paragraphe (2 px du `li` + 16 px du `p`) ; la forme en paragraphes des livres garde son rendu.
+  it('décale le texte d’un élément sans paragraphe', () => {
+    const css = withoutComments(read(`${style}.css`)).replace(/\s+/g, ' ');
+    expect(css).toMatch(/li:not\([^)]*\):not\(:has\(> p\)\) \{ padding-left: 18px; \}/);
+    expect(css).toMatch(/p \{ margin-left: 16px; \}/);
+  });
+});

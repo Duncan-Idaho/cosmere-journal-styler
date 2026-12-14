@@ -219,6 +219,10 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
   d'une fraction de pixel (World Guide, Starter Rules Mistborn).
 - `src/conversion.ts` : pages d'un journal concernées, fenêtre Oui / Non, une mise à jour par page ; entrée
   « Convertir » du menu ⋮, et proposition au choix d'un style `cjs-*`.
+- Élément de liste sans paragraphe (HTML écrit hors de l'éditeur, `<li>texte</li>`) : son contenu en ligne va dans un
+  `p`, comme l'éditeur le ferait ; une page qui en a est donc proposée à la conversion. Les thèmes décalent aussi le
+  texte d'un tel élément à droite du losange (`li:not(:has(> p))`, 18 px : le retrait d'un `li > p`) ; aucun `li` des
+  livres n'en a (`tests/e2e/lists.spec.ts`).
 - Encart jaune : une ligne vide (`<br><br>`) sépare deux paragraphes, un `<br>` seul reste dans le sien. Conteneur
   de personnage sans tableau : portrait hexagonal seul → `div.cjs-character > img` ; sans portrait → retiré. Ce qui
   entoure le tableau dans un conteneur de personnage reste autour du bloc, à sa place (#22).
