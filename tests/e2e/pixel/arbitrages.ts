@@ -158,9 +158,9 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 5,
     occurrence: 1,
     reason:
-      'filet d’un pixel entre deux pixels, rangée sous le titre et coin coupé, un peu plus pâle (#31)',
+      'rangée sous le titre de la couleur du bandeau, plus nette que dans le livre (filet de #37, décision du 2026-12-14), et coin coupé un peu plus pâle (#31)',
     strongPixels: 678,
-    maxDelta: 41,
+    maxDelta: 70,
     sizes: ['638×203', '638×203'],
   },
   {
@@ -212,9 +212,9 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 6,
     occurrence: 1,
     reason:
-      'filet d’un pixel entre deux pixels, rangée sous le titre et coin coupé, un peu plus pâle (#31)',
+      'rangée sous le titre de la couleur du bandeau, plus nette que dans le livre (filet de #37, décision du 2026-12-14), et coin coupé un peu plus pâle (#31)',
     strongPixels: 560,
-    maxDelta: 40,
+    maxDelta: 66,
     sizes: ['638×202', '638×202'],
   },
   {
