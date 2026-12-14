@@ -333,6 +333,12 @@
       margin-bottom: 1px;
     }
 
+    /* Un élément sans paragraphe (HTML écrit hors de l'éditeur) : le texte commence où celui d'un paragraphe
+       commencerait (2 + 16 px), à droite du losange ; un élément en paragraphes garde le rendu des livres. */
+    li:not(.mistborn-success, .mistborn-failure):not(:has(> p)) {
+      padding-left: 18px;
+    }
+
     li:not(.mistborn-success, .mistborn-failure)::before {
       content: '';
       position: absolute;

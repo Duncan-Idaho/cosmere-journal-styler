@@ -517,6 +517,21 @@ function convertCenteredImages(root: HTMLElement): void {
  * Listes à losanges et pastilles : la forme datée est déjà la forme sémantique, seule la classe change, quel que soit
  * l'élément qui la porte (une pastille n'est pas toujours un `span` dans les livres).
  */
+/**
+ * Élément de liste sans paragraphe (HTML écrit hors de l'éditeur, dont le schéma veut un bloc dans chaque `li`) : ses
+ * suites en ligne vont dans un `p`, comme ProseMirror les mettrait, et le texte prend le retrait de la forme des
+ * livres. Un `li` qui n'a que des blocs reste tel quel.
+ */
+function convertListItems(document: Document, root: HTMLElement): void {
+  for (const item of all(root, 'li')) {
+    const nodes = [...item.childNodes];
+    const inline = (node: Node) =>
+      !isBlank(node) && !(isElement(node) && BLOCK_TAGS.has(node.tagName));
+    if (!nodes.some(inline)) continue;
+    item.replaceChildren(...blockify(document, nodes));
+  }
+}
+
 const RENAMED = BLOCKS.filter((block) => block.kind === 'list' || block.kind === 'tag').map(
   (block) => selector(block.official),
 );
@@ -554,6 +569,7 @@ export function convertElement(root: HTMLElement): void {
   convertChapterHeaders(document, root);
   convertCenteredImages(root);
   convertClasses(root);
+  convertListItems(document, root);
   // Seulement dans une page de la forme datée : une page sans rien à convertir reste telle quelle.
   if (root.innerHTML !== before) removeEmptyParagraphs(root);
 }
