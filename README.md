@@ -10,19 +10,20 @@ books (Starter Rules, Stormlight modules), chosen from the journal itself.
 
 A personal module, shared publicly in case it helps someone else. It is written with AI assistance and developed separately: it is not affiliated with The Metalworks or with any community module, and it does not aim to replace any of them. No contributions or requests are sent to those projects.
 
-Work in progress. Planned for the first version:
+It offers:
 
-- a **Style** button in the journal sheet header (for anyone who can edit the journal) that applies the look of the Starter Rules or of an
-  installed official module;
+- a **Style** entry in the journal sheet header (for anyone who can edit the journal) that applies the look of the
+  Starter Rules, of an installed official module, or of one of the module's own two themes (Stormlight and Mistborn);
 - a **Convert** entry in the same menu, also offered when you pick a `Cosmere Journal Styler` style: it rewrites the
-  old book layout (boxes made of tables, empty paragraphs…) into the simple markup those styles expect (the styles
-  themselves are not written yet);
+  old book layout (boxes made of tables, empty paragraphs…) into the simple markup those styles expect;
 - journals styled with the previous version of this module keep their style.
 
 ## Installation
 
-Not published yet. Once released, install it in Foundry from the manifest URL:
+In Foundry, **Add-on Modules** → **Install Module**, with this manifest URL:
 `https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json`.
+
+Requires Foundry VTT 13 and the `cosmere-rpg` system 3.0.0 or later.
 
 ## Development
 

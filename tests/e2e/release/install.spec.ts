@@ -1,5 +1,5 @@
 // Essai 7 : installe le module publié comme un utilisateur, par l'URL du manifeste dans l'écran de configuration.
-//   MANIFEST_URL=https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/download/<tag>/module.json npm run test:release
+//   MANIFEST_URL=https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json npm run test:release
 import { expect, test } from '@playwright/test';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';

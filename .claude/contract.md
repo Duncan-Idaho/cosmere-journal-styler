@@ -13,8 +13,10 @@ Ce fichier est importé par le `CLAUDE.md` du dépôt (ligne `@.claude/contract.
 
 ## Livraison
 
-Une session livre jusqu'à la préproduction : PR vers `main`, fusion, et au besoin une **pré-release** GitHub (publiée, l'Action
-`release.yml` y attache `module.json` et `module.zip`). Une release stable n'est publiée que sur demande de l'humain.
+Une session livre jusqu'à `main` : PR vers `main`, puis fusion. Une publication est une release GitHub **stable**
+(`gh release create <tag> --target main --title <tag> --generate-notes`), publiée seulement sur demande de l'humain : elle
+devient « latest », et Foundry la propose en mise à jour. Publiée, l'Action `release.yml` y attache `module.json` et
+`module.zip`. Pas de pré-release.
 
 ## Validation
 
@@ -32,7 +34,7 @@ La session ferme l'issue quand sa PR est fusionnée et la CI verte. Les issues `
 
 ## Quand solliciter l'humain
 
-- Décision irréversible ou structurante (format des données, identifiants publics), release stable, exigence ambiguë.
+- Décision irréversible ou structurante (format des données, identifiants publics), publication d'une release, exigence ambiguë.
 - Recette en jeu sur ses journaux (fin de jalon).
 - Tout ce qui toucherait au contenu sous licence (CSS des modules payants, images, textes des livres).
 - Sinon, décider seul et écrire la décision dans l'issue.

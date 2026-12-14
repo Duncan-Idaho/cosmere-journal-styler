@@ -69,11 +69,11 @@ npm test
 
 ```
 npm run test:e2e                                   # construit, puis joue tests/e2e/ sur une instance neuve
-$env:MANIFEST_URL = '<url du module.json d’une pré-release>'; npm run test:release
+$env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json'; npm run test:release
 ```
 
 - Licence de Foundry et modules payants : les e2e ne tournent **pas en CI**. Les rejouer sur `main` à jour avant chaque
-  pré-release, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
+  publication, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
 - `tests/e2e/global-setup.ts` : instance de test neuve nommée `cjs-e2e-<empreinte du worktree>`,
   `dist/` lié, modules officiels du registre (Stormlight et Mistborn) **téléchargés depuis la source**
   (`premium.ts`), tous actifs sauf Advanced Adversaries (essai de la liste), utilisateurs `Gamemaster` et `Joueur e2e`
