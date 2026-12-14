@@ -14,7 +14,7 @@ describe('manifeste de release', () => {
       ...source,
       version: '0.0.1',
       manifest: `${REPO}/releases/latest/download/module.json`,
-      // Le zip de ce tag : une pré-release n'est jamais « latest ».
+      // Le zip de ce tag : un module.json installé désigne l'archive de sa version.
       download: `${REPO}/releases/download/v0.0.1/module.zip`,
     });
   });
