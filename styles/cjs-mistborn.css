@@ -746,6 +746,11 @@
     }
 
     &::after {
+      /*
+       * Le filet commence 1 px sous le haut du bandeau, de sa couleur : bandeau et filet ne se touchent plus à une
+       * fraction de pixel, où leurs deux bords lissés laissaient voir une fine ligne claire (recette de #37).
+       */
+      top: calc(anchor(--cjs-mb-rp-title bottom) - 1px);
       background: var(--cjs-mb-rp-header);
       clip-path: polygon(
         0 0,
@@ -754,12 +759,12 @@
         calc(100% - 40px) 100%,
         0 100%,
         0 0,
-        3px 3px,
+        3px 4px,
         3px calc(100% - 3px),
         calc(100% - 40px - 1.24px) calc(100% - 3px),
         calc(100% - 3px) calc(100% - 40px - 1.24px),
-        calc(100% - 3px) 3px,
-        3px 3px
+        calc(100% - 3px) 4px,
+        3px 4px
       );
     }
   }
