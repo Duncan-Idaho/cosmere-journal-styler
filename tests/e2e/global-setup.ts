@@ -26,6 +26,7 @@ async function checkModules(page: Page): Promise<void> {
   if (active[MODULE_ID] !== built.version) {
     throw new Error(`${MODULE_ID} ${active[MODULE_ID]} actif, ${built.version} construit`);
   }
+  console.log(`[banc] système ${await page.evaluate(() => game.system.version as string)}`);
   for (const id of ACTIVE_MODULES) {
     console.log(`[banc] ${id} ${active[id] ?? 'INACTIF : ' + (await whyInactive(page, id))}`);
   }

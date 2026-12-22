@@ -16,7 +16,8 @@ test('l’ancien réglage devient des drapeaux au chargement du MJ, pas du joueu
       scope: MODULE_ID,
       key: LEGACY,
     });
-  const id = await createJournal(mj.page, { name: 'Essai conversion' });
+  // Le joueur en est propriétaire (niveau OWNER) : rien d'autre que le module ne l'empêche de poser le drapeau.
+  const id = await createJournal(mj.page, { name: 'Essai conversion', defaultOwnership: 3 });
   try {
     const legacy = JSON.stringify([{ journalId: `JournalEntry.${id}`, cssClass: 'sljwg' }]);
     await reglages.poser(`${MODULE_ID}.${LEGACY}`, legacy);
