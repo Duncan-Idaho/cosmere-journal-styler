@@ -24,9 +24,11 @@ cours, ou d'une issue sans label.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
-Les bancs et les essais à la main se font dans une instance Foundry jetable, lancée par le lanceur de ce dépôt. Il
-installe les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et
-n'écrit jamais dans les données Foundry de la machine.
+Pour ce qui garde sa propre instance : le banc pixel (`test:pixel`, #56), `demo` (monde laissé ouvert à l'humain),
+`test:release` (installation depuis l'écran de configuration), `test:v14` (Foundry 14) et les essais à la main. Le banc
+principal n'en a pas besoin (voir « Bancs »). Le lanceur de ce dépôt lance une instance Foundry jetable : il installe
+les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et n'écrit jamais
+dans les données Foundry de la machine.
 
 ```
 pwsh -File tests/e2e/lanceur/instance.ps1 lancer -Nom <nom> -Module <worktree>\dist
@@ -65,31 +67,60 @@ npm test
   en v3, décision du 2026-12-10) ; vérifier dans le code du système au tag `release-3.1.2`
   que ce qu'on utilise existe.
 
-### Banc e2e (Playwright, sur le poste seulement)
+### Bancs : le banc principal (`npm run test:e2e`, sur le poste seulement)
 
-```
-npm run test:e2e                                   # construit, puis joue tests/e2e/ sur une instance neuve
-$env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json'; npm run test:release
-```
+Kit de banc copié tel quel dans `tests/e2e/kit/` (version dans `VERSION`, guide complet dans `BANCS.md`) ; on ne le modifie
+pas ici : un écart se signale dans « Pour le pilote », et une nouvelle copie arrive par une issue de ce dépôt.
+
+`npm run test:e2e` construit le module et joue `tests/e2e/*.spec.ts` par le **service de bancs** du poste : il tient la file
+d'attente, lance une instance Foundry prête (modules officiels compris), la suit et la nettoie. Ce banc ne lance jamais
+Foundry et ne télécharge rien. Sans service ou sans jeton : « banc en jeu non disponible », et rien d'autre (pas de
+repli). Environnement (jamais dans le dépôt) : `FOUNDRY_BANCS_JETON`, seul requis ; adresse `127.0.0.1:47300`, sauf
+`FOUNDRY_BANCS_URL` ou `FOUNDRY_BANCS_PORT`.
 
 - Licence de Foundry et modules payants : les e2e ne tournent **pas en CI**. Les rejouer sur `main` à jour avant chaque
   publication, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
-- `tests/e2e/global-setup.ts` : instance de test neuve nommée `cjs-e2e-<empreinte du worktree>`,
-  `dist/` lié, modules officiels du registre (Stormlight et Mistborn) **téléchargés depuis la source**
-  (`premium.ts`), tous actifs sauf Advanced Adversaries (essai de la liste), utilisateurs `Gamemaster` et `Joueur e2e`
-  sans mot de passe. Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>` rejoue sur
-  lui sans refaire l'instance (mise au point seulement : le banc de référence part d'une instance neuve).
-- Sessions MJ et joueur séparées (`fixtures.ts`), 1600 × 900, erreurs de console du module comptées à chaque essai.
+- Un essai e2e est justifié seulement pour le **geste réel** et ce que seul un vrai client Foundry montre (rendu, sockets
+  entre MJ et joueur). La logique pure va dans **Vitest**.
+- `global-setup.ts` : `miseEnPlace` du kit, `dist/` et le module d'essai liés, `ACTIVE_MODULES` (`content.ts`) actifs :
+  les modules officiels du registre, Stormlight et Mistborn, sauf Advanced Adversaries (essai de la liste). La mise en
+  place échoue si un autre module est actif ou si le module n'est pas celui qu'on a construit. Elle affiche la version de
+  chaque module officiel (celles de l'instance du service) ; un module que Foundry refuse d'activer est annoncé
+  « INACTIF », et l'essai de son contenu échoue.
+- `fixtures.ts` : une connexion MJ et une joueur **par worker** (1600 × 900) ; `gm` et `player` sont leurs pages. Après
+  chaque essai, aucune erreur de console ne doit venir du module, dans aucune session ouverte. Un essai propre à ce banc
+  prend `benchTest` (`mj`, `joueur`, `reglages`) ; `test` sert aussi au banc V14, qui y trouve les fixtures de
+  `fixtures-local.ts` (`E2E_LOCAL_INSTANCE`, posé par sa configuration).
+- `essais/` : module d'essai (`cjs-essais`), attente du repos (`repos.mjs`, copie du kit vérifiée par
+  `tests/kit.test.ts`) et remise à zéro : après chaque essai, tout document absent du relevé de départ est supprimé,
+  imports d'aventure compris. Un essai travaille sur ses propres copies ; un essai qui modifierait un document gardé
+  doit d'abord le faire restaurer là.
+- Les pages ne sont pas rechargées entre deux essais : ce qu'un essai remplace dans la page, il le remet dans un
+  `finally`. Un réglage se change par `reglages.poser('module.cle', valeur)`. Un essai « sans le MJ » envoie sa page sur
+  `about:blank` puis la ramène (`legacy.spec.ts`) ; il ne ferme jamais une session.
+- **Jamais d'attente fixe** (`waitForTimeout`, `setTimeout`) : une assertion qui réessaie ou, pour vérifier que « rien ne se
+  passe », `attendreRepos(page)` du kit après avoir vu l'effet du geste.
 - Gestes réels : barre latérale → journal → menu ⋮ → « Style » → dialogue (`journal.ts`). Le contenu officiel est
   retrouvé par critères (paquet, type, premier identifiant) : aucun nom ni texte sous licence dans le dépôt, ni capture
   (les images de l'essai `sl-ra` restent dans `test-results/`, ignoré).
+- Pendant le travail : `npm run build`, puis `npx playwright test --grep "<motif>"`. Avant la PR : le banc complet, en
+  arrière-plan (environ 2 min, plus l'attente d'une place).
+- Suivi, avec l'en-tête `Authorization: Bearer <jeton>` : `GET /suivi/encours`, `/suivi/<nom>`, `/suivi/termines`, `/etat`.
+  Échec : `npx playwright show-trace test-results/<essai>/trace.zip`.
+- Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
+
+### Feuilletage et essai d'une release (sur le poste seulement, instance du lanceur)
+
+```
+$env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json'; npm run test:release
+```
+
 - `npm run demo` : instance de feuilletage `cjs-feuilletage` laissée en marche pour l'humain (module lié, **tous** les
   modules officiels Cosmere que la licence donne, Stormlight et Mistborn, actifs, aventures importées, journal
   catalogue créé) ; adresse affichée à la fin ; arrêt par `tests/e2e/lanceur/instance.ps1 arreter -Nom cjs-feuilletage` (par pid).
   `DEMO_INSTANCE=<nom>` en choisit un autre.
 - `test:release` : instance `…-release` sans module lié, installation par l'URL du manifeste dans `/setup`, version
   vérifiée, puis un style posé dans le monde.
-- Fonctions pures du banc (styles attendus, gardes) : `tests/e2e/content.ts`, vérifiées sous Vitest.
 
 ### Banc V14 (`npm run test:v14`, sur le poste seulement)
 
@@ -109,7 +140,8 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
   `cjs-*` ne rendent pas le contenu officiel comme les styles officiels** (#21, #22), et ne doit pas bloquer
   `test:e2e`. À rejouer avant de fusionner une PR qui touche au CSS des styles du module.
 - Instance `cjs-e2e-<empreinte>-pixel` : les 12 modules officiels (8 Stormlight, 4 Mistborn) installés depuis la source
-  et actifs ; `E2E_KEEP` et `E2E_URL` comme pour `test:e2e`. Fenêtre 1600 × 2400, fiche 1000 × 2340.
+  et actifs (`local-instance.ts`). Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>`
+  rejoue sur lui sans refaire l'instance (mise au point seulement). Fenêtre 1600 × 2400, fiche 1000 × 2340.
 - Sources (`content.ts`) : Starter Rules du système (Stormlight et Mistborn), puis chaque module. Pour chaque bloc de
   `src/blocks.ts` de la famille, le premier journal qui le porte (compendiums triés, documents par identifiant) ; deux
   copies importées telles quelles (source de compendium gardée : le module officiel y reconnaît ses journaux). L'une
@@ -271,7 +303,7 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
 - Module d'adversaire (`cjs-adversary-module`) : le titre de section est la case du milieu d'une rangée à trois cases dans
   les livres (largeur de la répartition automatique du tableau) ; le `h4` est un petit tableau (cases de côté en
   pseudo-éléments, retrait de 32 px pour le rembourrage de la case du milieu), voir le commentaire de la feuille.
-- Mesure en instance : `E2E_KEEP=1` garde l'instance du banc ; une instance gardée se relance sans réinstallation par
+- Mesure en instance : `E2E_KEEP=1` garde l'instance du banc pixel ; une instance gardée se relance sans réinstallation par
   `instance.ps1 arreter` puis `lancer -Nom <nom> -Module <worktree>\dist` (après `npm run build` : le manifeste n'est
   lu qu'au démarrage).
 

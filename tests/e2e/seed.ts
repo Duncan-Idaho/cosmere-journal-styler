@@ -16,6 +16,18 @@ export async function enableModules(page: Page, ids: string[]): Promise<void> {
   await waitForReady(page);
 }
 
+/** La version d'un module que Foundry n'active pas, et ce qu'il exige du système. */
+export function whyInactive(page: Page, id: string): Promise<string> {
+  return page.evaluate((id) => {
+    const module = game.modules.get(id);
+    const system = [...module.relationships.systems].find((s: any) => s.id === game.system.id);
+    return (
+      `${id} ${module.version}, ${game.system.id} ${game.system.version} dans l'instance` +
+      ` (exigé : ${system?.compatibility?.minimum ?? 'aucun minimum'})`
+    );
+  }, id);
+}
+
 /** L'utilisateur joueur, sans mot de passe. */
 export async function seedWorld(page: Page): Promise<void> {
   await page.evaluate(async (name) => {
