@@ -24,7 +24,8 @@ export interface Arbitrage {
  * #21), `cjs-mistborn` le 2026-12-11 (#22). Mesures relevées par `npm run test:pixel` (deux passages identiques).
  * Paragraphes vides retirés et marge des blocs (#15) : cinq écarts acceptés le 2026-12-13 (arrondis et anticrénelage
  * d'un décalage de moins d'un pixel, marge voulue entre deux blocs). Listes sans classe des livres (#37) : quatre
- * écarts acceptés le 2026-12-13 (décalage de moins d'un pixel).
+ * écarts acceptés le 2026-12-13 (décalage de moins d'un pixel). Mesures refaites le 2026-12-22 (#56) : dix par le rendu
+ * sur la carte graphique, trois encarts de personnage de Stonewalkers, sans doute par sa version 3.1.0.
  */
 /**
  * Listes sans classe des livres, comparées depuis #37 (le thème dessine tout `ul`) : quatre écarts acceptés par
@@ -106,7 +107,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     reason:
       'coin coupé de l’encart de personnage : filet découpé deux fois dans le livre, une fois chez nous (#22)',
     strongPixels: 638,
-    maxDelta: 23,
+    maxDelta: 25,
     sizes: ['638×228', '638×228'],
   },
   {
@@ -126,7 +127,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 6,
     occurrence: 1,
     reason: 'bloc identique, décalé d’une fraction de pixel par le `limited` qui le précède (#22)',
-    strongPixels: 9877,
+    strongPixels: 9853,
     maxDelta: 247,
     sizes: ['638×122', '638×123'],
   },
@@ -149,7 +150,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     reason:
       'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
     strongPixels: 677,
-    maxDelta: 42,
+    maxDelta: 43,
     sizes: ['638×203', '638×203'],
   },
   {
@@ -203,7 +204,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     occurrence: 2,
     reason: 'coin coupé : un pixel par rangée sur la diagonale, un peu plus pâle (#31)',
     strongPixels: 40,
-    maxDelta: 41,
+    maxDelta: 42,
     sizes: ['638×155', '638×155'],
   },
   {
@@ -244,9 +245,10 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     block: 'sl-rp-wrapper',
     page: 6,
     occurrence: 1,
-    reason: 'coin coupé : un pixel par rangée sur la diagonale, un peu plus pâle (#31)',
-    strongPixels: 39,
-    maxDelta: 34,
+    reason:
+      'rangée sous le titre de la couleur du bandeau, plus nette que dans le livre (#37), et coin coupé un peu plus pâle (#31)',
+    strongPixels: 598,
+    maxDelta: 70,
     sizes: ['638×236', '638×236'],
   },
   {
@@ -255,9 +257,9 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 6,
     occurrence: 2,
     reason: 'paragraphe `limited` du livre : retour à la ligne autour du portrait (#21)',
-    strongPixels: 2855,
+    strongPixels: 2766,
     maxDelta: 238,
-    sizes: ['638×316', '638×316'],
+    sizes: ['638×317', '638×317'],
   },
   {
     source: 'cosmere-rpg-stormlight-stonewalkers',
@@ -266,8 +268,8 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     occurrence: 3,
     reason:
       'filet d’un pixel entre deux pixels, rangée du bas et coin coupé, un peu plus pâle (#31)',
-    strongPixels: 677,
-    maxDelta: 42,
+    strongPixels: 638,
+    maxDelta: 34,
     sizes: ['638×219', '638×219'],
   },
   {
@@ -276,7 +278,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 4,
     occurrence: 2,
     reason: 'rangée du bas de l’encadré entre deux pixels (#22)',
-    strongPixels: 19,
+    strongPixels: 22,
     maxDelta: 15,
     sizes: ['638×180', '638×180'],
   },
@@ -298,7 +300,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     occurrence: 1,
     reason:
       'bloc décalé d’un quart de pixel (paragraphes vides retirés, marge des blocs) : hauteur arrondie à 94 px, texte un pixel plus bas (#15)',
-    strongPixels: 7292,
+    strongPixels: 6183,
     maxDelta: 245,
     sizes: ['638×93', '638×94'],
   },
@@ -310,7 +312,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     reason:
       'bloc suivant collé dans le livre, 8 px plus bas chez nous (marge voulue entre deux blocs), anticrénelage du texte (#15)',
     strongPixels: 638,
-    maxDelta: 233,
+    maxDelta: 231,
     sizes: ['638×107', '638×107'],
   },
   {
@@ -339,7 +341,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 2,
     occurrence: 2,
     reason: LIST_SHIFT,
-    strongPixels: 2079,
+    strongPixels: 2072,
     maxDelta: 242,
     sizes: ['638×42', '638×41'],
   },
@@ -349,7 +351,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 2,
     occurrence: 3,
     reason: LIST_SHIFT,
-    strongPixels: 2149,
+    strongPixels: 2142,
     maxDelta: 242,
     sizes: ['638×42', '638×41'],
   },
@@ -369,7 +371,7 @@ export const ARBITRAGES: readonly Arbitrage[] = [
     page: 1,
     occurrence: 1,
     reason: LIST_SHIFT,
-    strongPixels: 5497,
+    strongPixels: 5488,
     maxDelta: 229,
     sizes: ['638×163', '638×162'],
   },

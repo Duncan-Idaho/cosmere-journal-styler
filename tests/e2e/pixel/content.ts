@@ -2,7 +2,6 @@
 // (tests/pixel.test.ts). Aucun nom ni texte sous licence : les contenus sont retrouvés par critères (paquet, classe,
 // premier identifiant).
 import { BLOCKS, type Block, type Family } from '../../../src/blocks';
-import { INSTANCE_NAME } from '../instance';
 import { OFFICIAL_MODULES } from '../content';
 
 /** Les modules officiels Mistborn (ils posent `mbjhb`) : aussi dans le registre, nommés ici pour le banc. */
@@ -13,11 +12,8 @@ export const MISTBORN_MODULES = [
   'cosmere-rpg-mistborn-worldguide',
 ] as const;
 
-/** Tous les modules officiels, Stormlight et Mistborn : installés et actifs pour ce banc. */
+/** Tous les modules officiels, Stormlight et Mistborn : actifs pour ce banc. */
 export const PIXEL_MODULES = [...new Set([...OFFICIAL_MODULES, ...MISTBORN_MODULES])].sort();
-
-/** Instance propre au banc : elle a plus de modules que celle de `test:e2e`. */
-export const PIXEL_INSTANCE = process.env.E2E_INSTANCE ?? `${INSTANCE_NAME}-pixel`;
 
 /** Une source de contenu officiel : les compendiums de journaux et d'aventures d'un paquet. */
 export interface Source {
