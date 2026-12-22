@@ -2,9 +2,9 @@
 // Mistborn), chaque bloc relevé est capturé sous le style officiel, puis dans le même journal converti sous le style
 // du module de sa famille ; les images doivent être identiques au pixel. Rouge tant que les styles du module manquent.
 // Le cas témoin (style officiel contre lui-même) passe ; son sabotage échoue sur chaque capture.
-import { test as base, expect, type Page } from '@playwright/test';
-import { GM, MODULE_ID, moduleErrors } from '../content';
-import { join, leave } from '../foundry';
+import { expect, type Page } from '@playwright/test';
+import { ESSAIS_ID, GM, MODULE_ID, moduleErrors } from '../content';
+import { creerFixtures } from '../kit/fixtures.mjs';
 import {
   benchJournal,
   installRegions,
@@ -18,18 +18,17 @@ import { blockSpecs, SOURCES, styleOfFamily, type Source } from './content';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { RESULTS_FILE } from './page';
+import { takeTimings, timed } from './timings';
 import { describeResult, failed, formatReport, type Result } from './report';
 
-const test = base.extend<{ gm: Page }>({
-  gm: async ({ browser, baseURL }, use) => {
-    const session = await join(browser, baseURL!, GM, PIXEL_VIEWPORT);
-    try {
-      await installRegions(session.page);
-      await use(session.page);
-      expect(moduleErrors(session.errors, MODULE_ID), 'erreurs du module').toEqual([]);
-    } finally {
-      await leave(session);
-    }
+/** La session MJ du kit, gardée pour tout le banc, à la taille de fenêtre du banc pixel. */
+const test = creerFixtures({ mj: GM, moduleEssai: ESSAIS_ID }).extend<{ gm: Page }>({
+  gm: async ({ mj }, use) => {
+    await mj.page.setViewportSize(PIXEL_VIEWPORT);
+    await installRegions(mj.page);
+    const seen = mj.erreurs.length;
+    await use(mj.page);
+    expect(moduleErrors(mj.erreurs.slice(seen), MODULE_ID), 'erreurs du module').toEqual([]);
   },
 });
 
@@ -44,7 +43,9 @@ async function benchSource(
   testInfo: Parameters<Parameters<typeof test>[2]>[1],
 ): Promise<{ results: Result[]; stale: string[] }> {
   const specs = blockSpecs(source.family);
-  const { picked, missing } = await pickJournals(gm, source, specs);
+  const { picked, missing } = await timed('choix des journaux', () =>
+    pickJournals(gm, source, specs),
+  );
   expect(picked, `${source.label} : aucun bloc trouvé`).not.toEqual([]);
   let results: Result[] = [];
   for (const journal of picked) {
@@ -62,7 +63,8 @@ async function benchSource(
       JSON.stringify({ source: source.label, results, stale }, null, 2),
     );
   }
-  const report = formatReport(source.label, results, missing, stale);
+  const report =
+    formatReport(source.label, results, missing, stale) + `\nDurées : ${takeTimings()}\n`;
   await testInfo.attach('rapport.md', { body: report, contentType: 'text/markdown' });
   console.log(report);
   return { results, stale };

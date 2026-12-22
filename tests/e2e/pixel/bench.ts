@@ -9,6 +9,7 @@ import { comparePng, withinThreshold } from './compare';
 import { CAPTURE_LIMIT, type BlockSpec, type RegionSpec, type Source } from './content';
 import { findRegions } from './regions';
 import type { Result } from './report';
+import { timed, timedSync } from './timings';
 
 /** Fenêtre du navigateur et de la fiche : assez hautes pour qu'un bloc entier tienne dans la page du journal. */
 export const PIXEL_VIEWPORT = { width: 1600, height: 2400 };
@@ -249,16 +250,20 @@ async function stableShot(
   clip: { x: number; y: number; width: number; height: number },
 ) {
   // Après un défilement, Chromium peint les images réduites en basse qualité, puis les repeint : attendre.
-  await page.waitForTimeout(300);
-  let previous = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  await timed('attente fixe', () => page.waitForTimeout(300));
+  const shoot = () =>
+    timed('capture', () => page.screenshot({ clip, animations: 'disabled', caret: 'hide' }));
+  let previous = await shoot();
   for (let attempt = 0; attempt < 10; attempt++) {
-    await page.waitForTimeout(250);
-    const next = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+    await timed('attente fixe', () => page.waitForTimeout(250));
+    const next = await shoot();
     if (next.equals(previous)) return next;
     previous = next;
   }
   throw new Error('capture instable');
 }
+
+const compare = (a: Buffer, b: Buffer) => timedSync('comparaison', () => comparePng(a, b));
 
 /** Une capture : page de texte (rang), bloc, occurrence dans la page. */
 interface Shot {
@@ -279,7 +284,7 @@ async function captureJournal(
   specs: readonly { id: string; region: RegionSpec }[],
   { plan, css }: { plan?: readonly Shot[]; css?: string } = {},
 ): Promise<{ shots: Shot[]; counts: Map<string, number>; classes: string[] }> {
-  const journalSheet = await openJournal(page, id);
+  const journalSheet = await timed('ouverture de la fiche', () => openJournal(page, id));
   await page.evaluate(({ id, position }) => game.journal.get(id).sheet.setPosition(position), {
     id,
     position: SHEET_POSITION,
@@ -288,7 +293,7 @@ async function captureJournal(
   await journalSheet.evaluate((element) =>
     Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
   );
-  await page.waitForTimeout(500);
+  await timed('attente fixe', () => page.waitForTimeout(500));
   // Rien par-dessus la fiche pendant les captures (notifications, bulles) ; sabotage du cas témoin : une règle de
   // plus sur le contenu des pages de cette fiche seulement.
   const overlay = await page.addStyleTag({
@@ -310,7 +315,9 @@ async function captureJournal(
       ? specs.filter((spec) => plan.some((shot) => shot.page === number && shot.block === spec.id))
       : specs.filter((spec) => (taken.get(spec.id) ?? 0) < CAPTURE_LIMIT);
     if (!wanted.length) continue;
-    const content = await showPage(page, journalSheet, id, pageId);
+    const content = await timed('changement de page', () =>
+      showPage(page, journalSheet, id, pageId),
+    );
     const found = await countRegions(content, wanted);
     for (const spec of wanted) {
       const count = found[spec.id] ?? 0;
@@ -330,10 +337,12 @@ async function captureJournal(
         let position = '';
         for (let attempt = 0; attempt < 5 && !image; attempt++) {
           // Images décodées oubliées : chaque côté les décode et les réduit dans les mêmes conditions.
-          await purgeCaches(page);
-          const placed = await placeRegion(content, spec.region, occurrence - 1);
+          await timed('caches vidés', () => purgeCaches(page));
+          const place = () =>
+            timed('mise en place du bloc', () => placeRegion(content, spec.region, occurrence - 1));
+          const placed = await place();
           const shot = await stableShot(page, placed.clip);
-          const again = await placeRegion(content, spec.region, occurrence - 1);
+          const again = await place();
           if (again.position === placed.position) {
             image = shot;
             position = placed.position;
@@ -373,10 +382,11 @@ export async function benchJournal(
   testInfo: TestInfo,
 ): Promise<Result[]> {
   const wanted = specs.filter((spec) => picked.blocks.includes(spec.id));
-  const official = await copyJournal(page, picked);
-  const compared = await copyJournal(page, picked);
+  const copy = () => timed('copie du journal', () => copyJournal(page, picked));
+  const official = await copy();
+  const compared = await copy();
   try {
-    if (style) await convertWithStyle(page, compared, style);
+    if (style) await timed('conversion', () => convertWithStyle(page, compared, style));
     const before = await captureJournal(
       page,
       official,
@@ -400,9 +410,9 @@ export async function benchJournal(
       return { shot, official: [shot], compared: other ? [other] : [] };
     });
     const identical = (v: (typeof variants)[number]) =>
-      v.official.some((a) => v.compared.some((b) => comparePng(a.image, b.image).identical));
+      v.official.some((a) => v.compared.some((b) => compare(a.image, b.image).identical));
     const sameSize = (a: Buffer, b: Buffer) => {
-      const [first, second] = comparePng(a, b).sizes;
+      const [first, second] = compare(a, b).sizes;
       return first === second;
     };
     const countsMatch = (shot: Shot) =>
@@ -451,7 +461,7 @@ export async function benchJournal(
       const other = comparedShots[0];
       if (counts[0] !== counts[1] || !other) return { ...base, status: 'structure', counts };
       const same = identical({ shot, official: officialShots, compared: comparedShots });
-      const comparison = comparePng(shot.image, other.image);
+      const comparison = compare(shot.image, other.image);
       let images: [string, string] | undefined;
       if (!same) {
         const name = `${journal}-p${shot.page}-${shot.block}-${shot.occurrence}`.replace(
@@ -476,7 +486,9 @@ export async function benchJournal(
       };
     });
   } finally {
-    await deleteJournal(page, official);
-    await deleteJournal(page, compared);
+    await timed('suppression des copies', async () => {
+      await deleteJournal(page, official);
+      await deleteJournal(page, compared);
+    });
   }
 }

@@ -10,11 +10,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 1_800_000,
   expect: { timeout: 15_000 },
-  reporter: 'list',
+  reporter: [['list'], ['./tests/e2e/kit/reporter.mjs']],
   // Captures et rapports : jamais dans le dépôt (test-results/ est ignoré).
   outputDir: 'test-results/pixel',
   use: {
-    baseURL: process.env.E2E_BASE_URL,
     trace: 'off',
     actionTimeout: 30_000,
     // Un rendu déterministe : texte sans lissage sous-pixel, rastérisation logicielle, couleurs sRGB.
