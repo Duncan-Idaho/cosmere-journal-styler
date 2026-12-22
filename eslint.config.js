@@ -10,6 +10,7 @@ export default tseslint.config(
       'playwright-report/',
       'tests/e2e/lanceur/',
       'tests/e2e/kit/',
+      'tests/e2e/essais/repos.mjs',
     ],
   },
   js.configs.recommended,

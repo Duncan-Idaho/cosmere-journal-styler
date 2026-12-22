@@ -1,68 +1,48 @@
 // Essai 5 : conversion de l'ancien réglage `journalStyles` au chargement d'une session MJ, jamais d'un joueur seul.
-import { expect, test } from '@playwright/test';
-import { GM, MODULE_ID, moduleErrors, PLAYER } from './content';
-import { join, leave } from './foundry';
+import { ESSAIS_ID, MODULE_ID } from './content';
+import { benchTest as test, expect } from './fixtures';
 import { createJournal, deleteJournal, flagOf } from './journal';
+import { attendrePret, attendreRepos } from './kit/foundry.mjs';
 
 const LEGACY = 'journalStyles';
 
 test('l’ancien réglage devient des drapeaux au chargement du MJ, pas du joueur seul', async ({
-  browser,
-  baseURL,
+  mj,
+  joueur,
+  reglages,
 }) => {
-  let gm = await join(browser, baseURL!, GM);
-  const id = await createJournal(gm.page, { name: 'Essai conversion' });
-  try {
-    const uuid = `JournalEntry.${id}`;
-    const legacy = JSON.stringify([{ journalId: uuid, cssClass: 'sljwg' }]);
-    await gm.page.evaluate(async ({ scope, key, value }) => game.settings.set(scope, key, value), {
+  const legacyOf = (page: typeof mj.page) =>
+    page.evaluate(({ scope, key }) => game.settings.get(scope, key), {
       scope: MODULE_ID,
       key: LEGACY,
-      value: legacy,
     });
-    expect(moduleErrors(gm.errors, MODULE_ID)).toEqual([]);
-    await leave(gm);
+  const id = await createJournal(mj.page, { name: 'Essai conversion' });
+  try {
+    const legacy = JSON.stringify([{ journalId: `JournalEntry.${id}`, cssClass: 'sljwg' }]);
+    await reglages.poser(`${MODULE_ID}.${LEGACY}`, legacy);
 
-    // Joueur seul : aucun MJ actif, rien n'est converti.
-    const player = await join(browser, baseURL!, PLAYER);
+    // La session du MJ reste ouverte pour les essais suivants : sa page va ailleurs, ce qui le déconnecte.
+    await mj.page.goto('about:blank');
     try {
-      await expect
-        .poll(() => player.page.evaluate(() => game.users.activeGM?.id ?? null))
-        .toBeNull();
-      // Laisser passer `ready` et ce qui suit : une conversion aurait le temps de se faire.
-      await player.page.waitForTimeout(3_000);
-      expect(
-        await player.page.evaluate(({ scope, key }) => game.settings.get(scope, key), {
-          scope: MODULE_ID,
-          key: LEGACY,
-        }),
-      ).toBe(legacy);
-      expect(await flagOf(player.page, id)).toBeNull();
-      expect(moduleErrors(player.errors, MODULE_ID)).toEqual([]);
+      await joueur.page.waitForFunction((name) => !game.users.getName(name).active, mj.utilisateur);
+      // Joueur seul : il recharge sans aucun MJ actif, rien n'est converti.
+      await joueur.page.reload();
+      await attendrePret(joueur.page);
+      expect(await joueur.page.evaluate(() => game.users.activeGM?.id ?? null)).toBeNull();
+      // `ready` est passé, et tout ce qu'il a lancé est fini : une conversion serait faite.
+      await joueur.page.waitForFunction((id) => game.modules.get(id).api.pret, ESSAIS_ID);
+      expect(await attendreRepos(joueur.page)).toBe(true);
+      expect(await legacyOf(joueur.page)).toBe(legacy);
+      expect(await flagOf(joueur.page, id)).toBeNull();
     } finally {
-      await leave(player);
+      await mj.page.goto('/game');
+      await attendrePret(mj.page);
     }
 
-    // Le MJ se connecte : drapeau posé, réglage vidé.
-    gm = await join(browser, baseURL!, GM);
-    await expect.poll(() => flagOf(gm.page, id)).toBe('sljwg');
-    await expect
-      .poll(() =>
-        gm.page.evaluate(({ scope, key }) => game.settings.get(scope, key), {
-          scope: MODULE_ID,
-          key: LEGACY,
-        }),
-      )
-      .toBe('[]');
-    expect(moduleErrors(gm.errors, MODULE_ID)).toEqual([]);
+    // Le MJ est revenu : drapeau posé, réglage vidé.
+    await expect.poll(() => flagOf(mj.page, id)).toBe('sljwg');
+    await expect.poll(() => legacyOf(mj.page)).toBe('[]');
   } finally {
-    await gm.page
-      .evaluate(({ scope, key }) => game.settings.set(scope, key, '[]'), {
-        scope: MODULE_ID,
-        key: LEGACY,
-      })
-      .catch(() => undefined);
-    await deleteJournal(gm.page, id).catch(() => undefined);
-    await leave(gm);
+    await deleteJournal(mj.page, id);
   }
 });

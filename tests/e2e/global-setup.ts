@@ -1,68 +1,40 @@
-// Instance neuve, module construit lié, modules officiels téléchargés depuis la source, monde préparé.
-// La fonction rendue arrête l'instance (par pid) ; E2E_KEEP=1 la laisse en marche, E2E_URL=<adresse> la reprend.
-import { chromium } from '@playwright/test';
-import { ACTIVE_MODULES, GM, MODULE_ID, OFFICIAL_MODULES, PLAYER, WORLD } from './content';
-import { join, leave } from './foundry';
-import { INSTANCE_NAME, startInstance } from './instance';
-import { installModules } from './premium';
-import { enableModules, seedWorld } from './seed';
+// Banc principal par le service de bancs du poste : réserve une place, lie le module construit et le module d'essai
+// dans l'instance fournie, active les modules, contrôle ce qui est actif ; la fonction rendue libère la place, même en
+// échec. Sans service ou sans jeton : « banc en jeu non disponible », sans repli sur une instance locale.
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { ACTIVE_MODULES, ESSAIS_ID, GM, MODULE_ID, PLAYER } from './content';
+import { miseEnPlace } from './kit/mise-en-place.mjs';
 
-export interface SetupOptions {
-  /** Nom de l'instance de test. */
-  name: string;
-  /** Modules officiels installés depuis la source. */
-  installed: readonly string[];
-  /** Ceux d'entre eux qui sont cochés dans le monde. */
-  active: readonly string[];
+/** Les modules actifs sont ceux du banc, et eux seuls : un autre module officiel changerait la liste des styles. */
+async function checkModules(page: Page): Promise<void> {
+  const active: Record<string, string> = await page.evaluate(() =>
+    Object.fromEntries(
+      game.modules.filter((m: any) => m.active).map((m: any) => [m.id, m.version] as const),
+    ),
+  );
+  const expected = [MODULE_ID, ESSAIS_ID, ...ACTIVE_MODULES].sort();
+  const found = Object.keys(active).sort();
+  if (found.join() !== expected.join()) {
+    throw new Error(`modules actifs : ${found.join(', ')} ; attendus : ${expected.join(', ')}`);
+  }
+  // Le dossier lié prend la place d'une version publiée qui serait installée dans l'instance.
+  const built = JSON.parse(readFileSync('dist/module.json', 'utf8')) as { version: string };
+  if (active[MODULE_ID] !== built.version) {
+    throw new Error(`${MODULE_ID} ${active[MODULE_ID]} actif, ${built.version} construit`);
+  }
+  for (const id of ACTIVE_MODULES) console.log(`[banc] ${id} ${active[id]}`);
 }
 
-/** Met en place l'instance d'un banc ; rend la fonction de fin. */
-export async function setUpInstance({
-  name,
-  installed,
-  active,
-}: SetupOptions): Promise<() => void> {
-  // Mise au point : rejouer sur une instance laissée en marche par E2E_KEEP=1, sans la refaire.
-  if (process.env.E2E_URL) {
-    process.env.E2E_BASE_URL = process.env.E2E_URL;
-    return () => undefined;
-  }
+export default miseEnPlace({
+  module: MODULE_ID,
   // dist/ : le module construit (`npm run build`, fait par le script npm du banc).
-  const instance = startInstance(['dist'], name);
-  try {
-    // Lu par la configuration dans les processus des essais.
-    process.env.E2E_BASE_URL = instance.url;
-    const browser = await chromium.launch();
-    try {
-      await installModules(browser, instance.url, [...installed], WORLD);
-      const gm = await join(browser, instance.url, GM);
-      await enableModules(gm.page, [MODULE_ID, ...active]);
-      await seedWorld(gm.page);
-      await leave(gm);
-    } finally {
-      await browser.close();
-    }
-  } catch (error) {
-    instance.stop();
-    throw error;
-  }
-
-  return () => {
-    if (process.env.E2E_KEEP) {
-      console.log(
-        `\nInstance « ${instance.name} » laissée en marche : ${instance.url}/join\n` +
-          `Utilisateurs sans mot de passe : ${GM}, ${PLAYER}.\n`,
-      );
-    } else {
-      instance.stop();
-    }
-  };
-}
-
-export default function globalSetup(): Promise<() => void> {
-  return setUpInstance({
-    name: INSTANCE_NAME,
-    installed: OFFICIAL_MODULES,
-    active: ACTIVE_MODULES,
-  });
-}
+  liens: ['dist', 'tests/e2e/essais'],
+  modules: [ESSAIS_ID, ...ACTIVE_MODULES],
+  mj: GM,
+  joueurs: [PLAYER],
+  preparer: async (page) => {
+    await checkModules(page);
+    await page.evaluate((id) => game.modules.get(id).api.relever(), ESSAIS_ID);
+  },
+});

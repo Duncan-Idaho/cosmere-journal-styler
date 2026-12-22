@@ -9,10 +9,13 @@ export const WORLD = 'essai';
 export const GM = 'Gamemaster';
 export const PLAYER = 'Joueur e2e';
 
+/** Module d'essai du banc principal (tests/e2e/essais/), jamais livré. */
+export const ESSAIS_ID = 'cjs-essais';
+
 /** Compendium des Starter Rules du système (JournalEntry), stylé par le système (`sljsr`). */
 export const STARTER_RULES_PACK = 'cosmere-rpg.starter-rules';
 
-/** Les modules officiels du registre : installés depuis la source à chaque mise en place. */
+/** Les modules officiels du registre : présents dans l'instance du service de bancs. */
 export const OFFICIAL_MODULES = [
   ...new Set(STYLES.flatMap((style) => style.moduleIds ?? [])),
 ].sort();

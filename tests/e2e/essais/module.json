@@ -1,0 +1,8 @@
+{
+  "id": "cjs-essais",
+  "title": "Journal styler bench helper (e2e)",
+  "description": "Lets the bench wait for a client to be at rest and reset the world between tests. Never shipped.",
+  "version": "0.0.0",
+  "compatibility": { "minimum": "13" },
+  "esmodules": ["essais.js"]
+}
