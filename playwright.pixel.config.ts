@@ -16,15 +16,27 @@ export default defineConfig({
   use: {
     trace: 'off',
     actionTimeout: 30_000,
-    // Un rendu déterministe : texte sans lissage sous-pixel, rastérisation logicielle, couleurs sRGB.
+    // Un rendu déterministe : texte sans lissage sous-pixel, couleurs sRGB.
     launchOptions: {
       args: [
         '--disable-lcd-text',
-        '--disable-gpu',
-        '--disable-gpu-rasterization',
         '--force-color-profile=srgb',
         '--font-render-hinting=none',
         '--disable-checker-imaging',
+        // Les images se suivent sans attendre l'écran : le banc en attend plusieurs par bloc.
+        '--disable-frame-rate-limit',
+        '--disable-gpu-vsync',
+        // PIXEL_CPU=1 : tout le rendu sur le processeur, pour comparer.
+        ...(process.env.PIXEL_CPU
+          ? ['--disable-gpu', '--disable-gpu-rasterization']
+          : [
+              '--use-angle=d3d11',
+              '--enable-gpu',
+              '--ignore-gpu-blocklist',
+              // La carte compose les pages (flou, transparences, défilement) ; textes et images sont dessinés par le
+              // processeur : sur la carte, ils varient de 1/255 d'une capture à l'autre, sans gain de temps (#56).
+              '--disable-gpu-rasterization',
+            ]),
       ],
     },
   },

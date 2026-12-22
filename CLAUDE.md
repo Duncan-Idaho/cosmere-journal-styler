@@ -24,9 +24,8 @@ cours, ou d'une issue sans label.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
-Pour ce qui garde sa propre instance : le banc pixel (`test:pixel`, #56), `demo` (monde laissé ouvert à l'humain),
-`test:release` (installation depuis l'écran de configuration), `test:v14` (Foundry 14) et les essais à la main. Le banc
-principal n'en a pas besoin (voir « Bancs »). Le lanceur de ce dépôt lance une instance Foundry jetable : il installe
+Pour ce qui garde sa propre instance : `demo` (monde laissé ouvert à l'humain), `test:release` (installation depuis l'écran de configuration), `test:v14` (Foundry 14) et les essais à la main. Le banc
+principal et le banc pixel n'en ont pas besoin (voir « Bancs »). Le lanceur de ce dépôt lance une instance Foundry jetable : il installe
 les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et n'écrit jamais
 dans les données Foundry de la machine.
 
@@ -82,7 +81,7 @@ repli). Environnement (jamais dans le dépôt) : `FOUNDRY_BANCS_JETON`, seul req
   publication, et en local avant de fusionner une PR qui change ce qui se voit en jeu.
 - Un essai e2e est justifié seulement pour le **geste réel** et ce que seul un vrai client Foundry montre (rendu, sockets
   entre MJ et joueur). La logique pure va dans **Vitest**.
-- `global-setup.ts` : `miseEnPlace` du kit, `dist/` et le module d'essai liés, `ACTIVE_MODULES` (`content.ts`) actifs :
+- `global-setup.ts` (par `bench-setup.ts`, commun avec le banc pixel) : `miseEnPlace` du kit, `dist/` et le module d'essai liés, `ACTIVE_MODULES` (`content.ts`) actifs :
   les modules officiels du registre, Stormlight et Mistborn, sauf Advanced Adversaries (essai de la liste). La mise en
   place échoue si un autre module est actif ou si le module n'est pas celui qu'on a construit. Elle affiche la version de
   chaque module officiel (celles de l'instance du service) ; un module que Foundry refuse d'activer est annoncé
@@ -139,21 +138,29 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
 - Projet Playwright à part (`playwright.pixel.config.ts`, `tests/e2e/pixel/`) : il est **rouge tant que les styles
   `cjs-*` ne rendent pas le contenu officiel comme les styles officiels** (#21, #22), et ne doit pas bloquer
   `test:e2e`. À rejouer avant de fusionner une PR qui touche au CSS des styles du module.
-- Instance `cjs-e2e-<empreinte>-pixel` : les 12 modules officiels (8 Stormlight, 4 Mistborn) installés depuis la source
-  et actifs (`local-instance.ts`). Arrêt par pid à la fin ; `E2E_KEEP=1` laisse le serveur en marche, `E2E_URL=<adresse>`
-  rejoue sur lui sans refaire l'instance (mise au point seulement). Fenêtre 1600 × 2400, fiche 1000 × 2340.
+- Par le **service de bancs**, comme le banc principal (même mise en place, `bench-setup.ts`), avec les 12 modules
+  officiels actifs (8 Stormlight, 4 Mistborn). Sans service : « banc en jeu non disponible ». Une session MJ pour tout le
+  banc, fenêtre 1600 × 2400, fiche 1000 × 2340. Mise au point : `npx playwright test --config playwright.pixel.config.ts
+  --grep "<source>"`, sur quelques sources.
+- Rendu (#56, mesures dans l'issue) : la carte graphique compose les pages (flou, transparences) ; textes et images
+  restent dessinés par le processeur : sur la carte, ils varient de 1/255 d'une capture à l'autre, sans gain.
+  `PIXEL_CPU=1` : tout sur le processeur. La comparaison des images reste sur le processeur : en WebGPU, mêmes nombres,
+  mais plus lente (6,0 ms par paire contre 4,4, les PNG étant de toute façon à décoder).
+- Aucune attente fixe : captures par CDP jusqu'à deux images de suite identiques, animations de la fiche menées à leur
+  fin, transitions de Foundry à 1 ms pendant la conversion, images qui se suivent sans attendre l'écran
+  (`--disable-frame-rate-limit`). Chaque rapport donne la durée cumulée de chaque étape (`timings.ts`).
 - Sources (`content.ts`) : Starter Rules du système (Stormlight et Mistborn), puis chaque module. Pour chaque bloc de
   `src/blocks.ts` de la famille, le premier journal qui le porte (compendiums triés, documents par identifiant) ; deux
   copies importées telles quelles (source de compendium gardée : le module officiel y reconnaît ses journaux). L'une
   reste sous le style officiel ; l'autre est convertie par le geste réel (Style → `cjs-<famille>` → Oui). Les
   `PIXEL_LIMIT` (3) premières occurrences de chaque bloc sont capturées des deux côtés (bloc en haut de la page, images
   décodées, polices chargées, contenu repeint à cette position, boîte re-mesurée après capture, deux captures de
-  suite identiques) et comparées au pixel (`compare.ts`). Chromium lancé pour un rendu déterministe (texte sans
-  lissage sous-pixel, rastérisation logicielle, sRGB) : sans ces précautions, le témoin voyait des écarts d'un pixel
-  sur des lignes de texte, d'un passage à l'autre.
+  suite identiques) et comparées au pixel (`compare.ts`). Chromium est lancé pour un rendu déterministe (texte sans
+  lissage sous-pixel, sRGB) : sans ces précautions, le témoin voyait des écarts d'un pixel sur des lignes de texte.
 - Une image SVG peut être rastérisée de deux façons d'une ouverture de la fiche à l'autre : un écart **de même taille**
   est repris deux fois (fiches rouvertes de chaque côté) ; identique si un rendu officiel égale un rendu comparé. Un
-  écart de style reste dans toutes les reprises (le sabotage le vérifie) ; un écart de taille n'est pas repris.
+  écart de style reste dans toutes les reprises (le sabotage le vérifie) ; un écart de taille n'est pas repris, ni un
+  arrondi (il passe déjà), sauf dans le cas témoin.
 - Correspondance des blocs avant et après conversion : `regions.ts` (encart de personnage daté : son tableau, retrouvé
   comme la conversion le lit ; le portrait seul n'est pas un encart), vérifiée sous Vitest
   (`tests/pixel.test.ts`). Nombre d'occurrences différent : écart de `structure`.
@@ -303,9 +310,6 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
 - Module d'adversaire (`cjs-adversary-module`) : le titre de section est la case du milieu d'une rangée à trois cases dans
   les livres (largeur de la répartition automatique du tableau) ; le `h4` est un petit tableau (cases de côté en
   pseudo-éléments, retrait de 32 px pour le rembourrage de la case du milieu), voir le commentaire de la feuille.
-- Mesure en instance : `E2E_KEEP=1` garde l'instance du banc pixel ; une instance gardée se relance sans réinstallation par
-  `instance.ps1 arreter` puis `lancer -Nom <nom> -Module <worktree>\dist` (après `npm run build` : le manifeste n'est
-  lu qu'au démarrage).
 
 ### Contenu sous licence
 

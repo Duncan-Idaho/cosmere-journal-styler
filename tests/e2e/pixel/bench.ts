@@ -1,10 +1,11 @@
 // Le banc pixel perfect (#20), sur une page Foundry : choix des journaux par critères, copies, conversion par le geste
 // réel, captures bloc par bloc, comparaison. Aucun nom ni texte sous licence ne sort de la page : identifiants,
 // classes et nombres seulement ; les images vont dans test-results/ (ignoré).
-import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, type CDPSession, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { chooseStyle, deleteJournal, openJournal } from '../journal';
+import { chooseStyle, deleteJournal, flagOf, openJournal } from '../journal';
+import { attendreRepos } from '../kit/foundry.mjs';
 import { comparePng, withinThreshold } from './compare';
 import { CAPTURE_LIMIT, type BlockSpec, type RegionSpec, type Source } from './content';
 import { findRegions } from './regions';
@@ -14,6 +15,14 @@ import { timed, timedSync } from './timings';
 /** Fenêtre du navigateur et de la fiche : assez hautes pour qu'un bloc entier tienne dans la page du journal. */
 export const PIXEL_VIEWPORT = { width: 1600, height: 2400 };
 const SHEET_POSITION = { left: 20, top: 20, width: 1000, height: 2340 };
+
+/** Une zone de la fenêtre, en pixels entiers. */
+interface Clip {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /** Un journal retenu : par compendium et identifiant (et journal d'une aventure), avec les blocs qu'il porte. */
 export interface Picked {
@@ -121,25 +130,38 @@ export async function officialClasses(journalSheet: Locator): Promise<string[]> 
   return classes.filter((name) => /^(sl|mb)j[a-z0-9]+$/.test(name));
 }
 
+/** Mène à leur fin les animations d'ouverture de la fiche, au lieu de les attendre (environ 1 s). */
+async function finishAnimations(journalSheet: Locator): Promise<void> {
+  await journalSheet.evaluate((element) => {
+    for (const animation of element.getAnimations({ subtree: true })) {
+      if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
+    }
+  });
+}
+
 /** Convertit le journal par le geste réel : menu ⋮ → Style → style du module → Oui. */
 export async function convertWithStyle(page: Page, id: string, style: string): Promise<void> {
   const journalSheet = await openJournal(page, id);
+  // Foundry attend la fin de ses transitions (menu ⋮, fenêtre qui se ferme) : presque nulles, elles finissent aussitôt.
+  const quick = await page.addStyleTag({
+    content: '*, ::before, ::after { transition-duration: 1ms !important; }',
+  });
   await chooseStyle(page, journalSheet, style);
   const dialog = page
     .locator('.application.dialog')
     .filter({ has: page.locator('button[data-action="yes"]') });
-  // Pas de fenêtre : rien à convertir.
-  if (
-    await dialog.waitFor({ timeout: 5_000 }).then(
-      () => true,
-      () => false,
-    )
-  ) {
+  // Le module propose la conversion dès que le style est enregistré. Au repos sans fenêtre : rien à convertir. Une
+  // fenêtre manquée laisserait la forme datée : le bloc serait en écart de structure, jamais vert à tort.
+  await expect.poll(() => flagOf(page, id)).toBe(style);
+  expect(await attendreRepos(page)).toBe(true);
+  await nextFrames(page);
+  if (await dialog.isVisible()) {
     await dialog.locator('button[data-action="yes"]').click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('#notifications .notification.info').last()).toBeVisible();
   }
   await closeSheet(page, id);
+  await quick.evaluate((element) => (element as Element).remove());
 }
 
 async function closeSheet(page: Page, id: string): Promise<void> {
@@ -194,8 +216,8 @@ function countRegions(content: Locator, specs: readonly { id: string; region: Re
   );
 }
 
-/** Amène la région en haut de la page du journal, attend ses images, et rend sa boîte en pixels entiers. */
-function placeRegion(content: Locator, region: RegionSpec, index: number) {
+/** Amène la région en haut de la page du journal, attend ses images et repeint la page à cette position. */
+function placeRegion(content: Locator, region: RegionSpec, index: number): Promise<void> {
   return content.evaluate(
     async (root, { region, index }) => {
       const elements: Element[] = (globalThis as any).cjsFindRegions(root, region)[index];
@@ -213,18 +235,31 @@ function placeRegion(content: Locator, region: RegionSpec, index: number) {
       await frames();
       page.style.visibility = '';
       await frames();
+    },
+    { region, index },
+  );
+}
+
+/** La boîte d'une région en pixels entiers, là où elle est. */
+function measureRegion(content: Locator, region: RegionSpec, index: number) {
+  return content.evaluate(
+    (root, { region, index }) => {
+      const elements: Element[] = (globalThis as any).cjsFindRegions(root, region)[index];
       const rects = elements.map((element) => element.getBoundingClientRect());
       const left = Math.floor(Math.min(...rects.map((r) => r.left)));
       const top = Math.floor(Math.min(...rects.map((r) => r.top)));
       const right = Math.ceil(Math.max(...rects.map((r) => r.right)));
       const bottom = Math.ceil(Math.max(...rects.map((r) => r.bottom)));
       const exact = (value: number) => Math.round(value * 1000) / 1000;
+      // Un bloc plus haut que la fenêtre est coupé à son bord : rien n'est peint au-delà.
+      const x = Math.max(0, left);
+      const y = Math.max(0, top);
       return {
         clip: {
-          x: left,
-          y: top,
-          width: Math.max(1, right - left),
-          height: Math.max(1, bottom - top),
+          x,
+          y,
+          width: Math.max(1, Math.min(right, innerWidth) - x),
+          height: Math.max(1, Math.min(bottom, innerHeight) - y),
         },
         // Position exacte (fractions de pixel comprises), pour le rapport d'un écart.
         position: `${exact(Math.min(...rects.map((r) => r.left)))},${exact(Math.min(...rects.map((r) => r.top)))} ${exact(Math.max(...rects.map((r) => r.width)))}×${exact(Math.max(...rects.map((r) => r.height)))}`,
@@ -234,31 +269,53 @@ function placeRegion(content: Locator, region: RegionSpec, index: number) {
   );
 }
 
-/** Vide les caches de Chromium (images décodées, tuiles) par une pression mémoire simulée. */
-async function purgeCaches(page: Page): Promise<void> {
-  const session = await page.context().newCDPSession(page);
-  try {
-    await session.send('Memory.simulatePressureNotification', { level: 'critical' });
-  } finally {
-    await session.detach();
-  }
+const cdpSessions = new WeakMap<Page, Promise<CDPSession>>();
+
+/** La session CDP de la page, gardée. */
+function cdp(page: Page): Promise<CDPSession> {
+  let session = cdpSessions.get(page);
+  if (!session) cdpSessions.set(page, (session = page.context().newCDPSession(page)));
+  return session;
 }
 
+/** Vide les caches de Chromium (images décodées, tuiles) par une pression mémoire simulée. */
+async function purgeCaches(page: Page): Promise<void> {
+  await (await cdp(page)).send('Memory.simulatePressureNotification', { level: 'critical' });
+}
+
+/**
+ * Une capture d'une zone, en PNG peu compressé. Sans `page.screenshot`, qui refait à chaque appel ce que
+ * `captureJournal` pose une fois (animations, curseur).
+ */
+async function shoot(page: Page, clip: Clip): Promise<Buffer> {
+  const { data } = await (
+    await cdp(page)
+  ).send('Page.captureScreenshot', {
+    format: 'png',
+    clip: { ...clip, scale: 1 },
+    optimizeForSpeed: true,
+  });
+  return Buffer.from(data, 'base64');
+}
+
+/** Laisse la page peindre deux images. */
+const nextFrames = (page: Page): Promise<void> =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+
 /** Une capture stable : deux images de suite identiques (chargements tardifs, polices, transitions). */
-async function stableShot(
-  page: Page,
-  clip: { x: number; y: number; width: number; height: number },
-) {
-  // Après un défilement, Chromium peint les images réduites en basse qualité, puis les repeint : attendre.
-  await timed('attente fixe', () => page.waitForTimeout(300));
-  const shoot = () =>
-    timed('capture', () => page.screenshot({ clip, animations: 'disabled', caret: 'hide' }));
-  let previous = await shoot();
-  for (let attempt = 0; attempt < 10; attempt++) {
-    await timed('attente fixe', () => page.waitForTimeout(250));
-    const next = await shoot();
+async function stableShot(page: Page, clip: Clip): Promise<Buffer> {
+  const capture = () => timed('capture', () => shoot(page, clip));
+  let previous = await capture();
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const next = await capture();
     if (next.equals(previous)) return next;
     previous = next;
+    await timed('attente d’une image stable', () => nextFrames(page));
   }
   throw new Error('capture instable');
 }
@@ -289,16 +346,17 @@ async function captureJournal(
     id,
     position: SHEET_POSITION,
   });
-  // Fiche ouverte et posée : animations finies, rien n'est peint pendant un changement d'échelle.
-  await journalSheet.evaluate((element) =>
-    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
-  );
-  await timed('attente fixe', () => page.waitForTimeout(500));
+  // Fiche ouverte et posée : animations menées à leur fin, rien n'est peint pendant un changement d'échelle.
+  await timed('fin des animations', async () => {
+    await finishAnimations(journalSheet);
+    await nextFrames(page);
+  });
   // Rien par-dessus la fiche pendant les captures (notifications, bulles) ; sabotage du cas témoin : une règle de
   // plus sur le contenu des pages de cette fiche seulement.
   const overlay = await page.addStyleTag({
     content:
       '#notifications, #tooltip, .locked-tooltip { display: none !important; }' +
+      '*, ::before, ::after { transition: none !important; caret-color: transparent !important; }' +
       (css ? `.application.sheet.journal-entry[id$="${id}"] .journal-page-content { ${css} }` : ''),
   });
   // Le pointeur hors de la fiche : aucun survol.
@@ -338,11 +396,14 @@ async function captureJournal(
         for (let attempt = 0; attempt < 5 && !image; attempt++) {
           // Images décodées oubliées : chaque côté les décode et les réduit dans les mêmes conditions.
           await timed('caches vidés', () => purgeCaches(page));
-          const place = () =>
-            timed('mise en place du bloc', () => placeRegion(content, spec.region, occurrence - 1));
-          const placed = await place();
+          await timed('mise en place du bloc', () =>
+            placeRegion(content, spec.region, occurrence - 1),
+          );
+          const measure = () =>
+            timed('mesure du bloc', () => measureRegion(content, spec.region, occurrence - 1));
+          const placed = await measure();
           const shot = await stableShot(page, placed.clip);
-          const again = await place();
+          const again = await measure();
           if (again.position === placed.position) {
             image = shot;
             position = placed.position;
@@ -354,8 +415,10 @@ async function captureJournal(
       }
     }
   }
-  await overlay.evaluate((element) => (element as Element).remove());
-  await closeSheet(page, id);
+  await timed('fermeture de la fiche', async () => {
+    await overlay.evaluate((element) => (element as Element).remove());
+    await closeSheet(page, id);
+  });
   return { shots, counts, classes };
 }
 
@@ -418,6 +481,9 @@ export async function benchJournal(
     const countsMatch = (shot: Shot) =>
       before.counts.get(`${shot.page}|${shot.block}`) ===
       after.counts.get(`${shot.page}|${shot.block}`);
+    // Un arrondi passe déjà : pas de reprise, sauf dans le cas témoin, où il est un échec.
+    const rounded = (v: (typeof variants)[number]) =>
+      !!style && withinThreshold(compare(v.shot.image, v.compared[0]!.image));
     for (let retry = 0; retry < RETRIES; retry++) {
       // Une taille différente n'est pas une question de rendu : écart sans reprise.
       const pending = variants.filter(
@@ -425,7 +491,8 @@ export async function benchJournal(
           v.compared.length &&
           countsMatch(v.shot) &&
           sameSize(v.shot.image, v.compared[0]!.image) &&
-          !identical(v),
+          !identical(v) &&
+          !rounded(v),
       );
       if (!pending.length) break;
       const plan = pending.map((v) => v.shot);

@@ -26,6 +26,13 @@ const test = creerFixtures({ mj: GM, moduleEssai: ESSAIS_ID }).extend<{ gm: Page
   gm: async ({ mj }, use) => {
     await mj.page.setViewportSize(PIXEL_VIEWPORT);
     await installRegions(mj.page);
+    console.log(
+      await mj.page.evaluate(() => {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        const info = gl?.getExtension('WEBGL_debug_renderer_info');
+        return `[banc] WebGL : ${gl ? gl.getParameter(info!.UNMASKED_RENDERER_WEBGL) : 'absent'} ; WebGPU : ${'gpu' in navigator}`;
+      }),
+    );
     const seen = mj.erreurs.length;
     await use(mj.page);
     expect(moduleErrors(mj.erreurs.slice(seen), MODULE_ID), 'erreurs du module').toEqual([]);

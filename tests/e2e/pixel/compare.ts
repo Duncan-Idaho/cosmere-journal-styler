@@ -25,15 +25,24 @@ export function withinThreshold(comparison: Comparison): boolean {
   return !comparison.identical && first === second && comparison.maxDelta <= THRESHOLD;
 }
 
+/** Images décodées, gardées avec leur capture : un écart est comparé plusieurs fois (reprises). */
+const decoded = new WeakMap<Buffer, PNG>();
+
+function decode(png: Buffer): PNG {
+  let image = decoded.get(png);
+  if (!image) decoded.set(png, (image = PNG.sync.read(png)));
+  return image;
+}
+
+/** Taille d'une image, lue dans l'en-tête du PNG (bloc IHDR, toujours le premier). */
+const pngSize = (png: Buffer) => `${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`;
+
 export function comparePng(a: Buffer, b: Buffer): Comparison {
-  const first = PNG.sync.read(a);
-  const second = PNG.sync.read(b);
-  const sizes: [string, string] = [
-    `${first.width}×${first.height}`,
-    `${second.width}×${second.height}`,
-  ];
+  const sizes: [string, string] = [pngSize(a), pngSize(b)];
   if (a.equals(b))
     return { identical: true, sizes, differentPixels: 0, maxDelta: 0, strongPixels: 0 };
+  const first = decode(a);
+  const second = decode(b);
   const width = Math.min(first.width, second.width);
   const height = Math.min(first.height, second.height);
   let differentPixels =
