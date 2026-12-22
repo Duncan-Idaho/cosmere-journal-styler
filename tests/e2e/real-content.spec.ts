@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { ACTIVE_MODULES, STARTER_RULES_PACK, styleOfModule } from './content';
 import { expect, test } from './fixtures';
+import { whyInactive } from './seed';
 import {
   chooseStyle,
   deleteCreated,
@@ -49,6 +50,9 @@ async function importFromModule(
   gm: Page,
   moduleId: string,
 ): Promise<{ id: string; created: Created }> {
+  if (!(await gm.evaluate((id) => game.modules.get(id).active as boolean, moduleId))) {
+    throw new Error(`module inactif : ${await whyInactive(gm, moduleId)}`);
+  }
   const [journals] = await packsOf(gm, moduleId, 'JournalEntry');
   if (journals) return importJournal(gm, journals, await firstDocumentOf(gm, journals));
   const [adventures] = await packsOf(gm, moduleId, 'Adventure');

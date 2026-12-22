@@ -36,10 +36,10 @@ npm test           # Vitest, also in CI
 ```
 
 End-to-end tests (Playwright) run on the maintainer's machine only: they need a licensed Foundry VTT test instance provided
-outside this repository, and download the official Stormlight modules. They are not run in CI.
+outside this repository, with the official modules. They are not run in CI.
 
 ```
-npm run test:e2e                                        # GM and player gestures on a fresh instance
+npm run test:e2e                                        # GM and player gestures on the bench service
 MANIFEST_URL=<module.json of a release> npm run test:release   # install a published release by its manifest URL
 ```
 

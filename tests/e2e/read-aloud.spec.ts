@@ -59,14 +59,42 @@ function toggleModuleStylesheet(page: Page, present: boolean): Promise<boolean> 
   );
 }
 
-/** Image stable de la zone : deux captures égales de suite (ornements chargés). */
-async function stableShot(page: Page, clip: Rect): Promise<Buffer> {
+/** Polices et ornements de l'encart chargés, puis la page repeinte avec eux. */
+function painted(box: Locator): Promise<void> {
+  return box.evaluate(async (element) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // Calculer les styles d'abord : ce sont eux qui demandent polices et images.
+    const sources = [element, ...element.querySelectorAll('*')].flatMap((target) =>
+      [undefined, '::before', '::after'].flatMap((pseudo) => {
+        const { backgroundImage, borderImageSource, maskImage } = getComputedStyle(target, pseudo);
+        return [backgroundImage, borderImageSource, maskImage].flatMap((value) =>
+          [...value.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1]!),
+        );
+      }),
+    );
+    await frame();
+    await document.fonts.ready;
+    await Promise.all(
+      [...new Set(sources)].map((src) => {
+        const image = new Image();
+        image.src = src;
+        // Une image absente ne se charge jamais : la comparaison se fait sans elle, comme à l'écran.
+        return image.decode().catch(() => undefined);
+      }),
+    );
+    await frame();
+    await frame();
+  });
+}
+
+/** Image stable de la zone : ornements chargés, et deux captures égales de suite. */
+async function stableShot(page: Page, box: Locator, clip: Rect): Promise<Buffer> {
   let last: Buffer = Buffer.alloc(0);
   for (let i = 0; i < 20; i++) {
+    await painted(box);
     const shot = await page.screenshot({ clip, animations: 'disabled' });
     if (shot.equals(last)) return shot;
     last = shot;
-    await page.waitForTimeout(150);
   }
   throw new Error('image instable');
 }
@@ -88,10 +116,10 @@ for (const style of expectedStyles()) {
         await expect(box).toBeVisible();
         const clip = await area(box);
 
-        const withModule = await stableShot(gm, clip);
+        const withModule = await stableShot(gm, box, clip);
         expect(await toggleModuleStylesheet(gm, false), 'feuille du module trouvée').toBe(true);
         try {
-          const without = await stableShot(gm, clip);
+          const without = await stableShot(gm, box, clip);
           writeFileSync(testInfo.outputPath(`${style.id}-${variant}-module.png`), withModule);
           writeFileSync(testInfo.outputPath(`${style.id}-${variant}-origine.png`), without);
           expect(withModule.equals(without), 'même image avec et sans le CSS du module').toBe(true);
