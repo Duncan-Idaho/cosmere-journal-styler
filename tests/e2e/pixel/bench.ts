@@ -226,6 +226,12 @@ function placeRegion(content: Locator, region: RegionSpec, index: number): Promi
       const images = [...root.querySelectorAll('img')] as HTMLImageElement[];
       for (const image of images) image.loading = 'eager';
       await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+      // Animations figées comme par `page.screenshot({ animations: 'disabled' })` : menées à leur fin, ou annulées si
+      // elles sont sans fin (des images des livres en ont une : la capture ne serait jamais stable).
+      for (const animation of document.getAnimations()) {
+        if (animation.effect?.getComputedTiming().endTime === Infinity) animation.cancel();
+        else animation.finish();
+      }
       const frames = () =>
         new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       // Repeint complet à cette position : des tuiles peintes plus tôt, à une autre position de défilement, ne
@@ -285,7 +291,7 @@ async function purgeCaches(page: Page): Promise<void> {
 
 /**
  * Une capture d'une zone, en PNG peu compressé. Sans `page.screenshot`, qui refait à chaque appel ce que
- * `captureJournal` pose une fois (animations, curseur).
+ * `placeRegion` et `captureJournal` font une fois (animations, curseur).
  */
 async function shoot(page: Page, clip: Clip): Promise<Buffer> {
   const { data } = await (
