@@ -144,11 +144,13 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
   --grep "<source>"`, sur quelques sources.
 - Rendu (#56, mesures dans l'issue) : la carte graphique compose les pages (flou, transparences) ; textes et images
   restent dessinés par le processeur : sur la carte, ils varient de 1/255 d'une capture à l'autre, sans gain.
-  `PIXEL_CPU=1` : tout sur le processeur. La comparaison des images reste sur le processeur : en WebGPU, mêmes nombres,
+  Choix de l'humain (2026-12-22) : les arbitrages sont mesurés ainsi ; un pilote ou une carte qui change peut les bouger de
+  quelques pixels. `PIXEL_CPU=1` rend tout sur le processeur, pour savoir si un écart vient de la carte (dix arbitrages
+  y ont une mesure un peu différente). La comparaison des images reste sur le processeur : en WebGPU, mêmes nombres,
   mais plus lente (6,0 ms par paire contre 4,4, les PNG étant de toute façon à décoder).
 - Aucune attente fixe : captures par CDP jusqu'à deux images de suite identiques, animations de la fiche menées à leur
-  fin, transitions de Foundry à 1 ms pendant la conversion, images qui se suivent sans attendre l'écran
-  (`--disable-frame-rate-limit`). Chaque rapport donne la durée cumulée de chaque étape (`timings.ts`).
+  fin (annulées si elles sont sans fin : des images des Handbook et de Scenarios), transitions de Foundry à 1 ms pendant la conversion, images qui se suivent sans attendre l'écran
+  (`--disable-frame-rate-limit`). Banc complet : environ 4 min (30 avant #56). Chaque rapport donne la durée cumulée de chaque étape (`timings.ts`).
 - Sources (`content.ts`) : Starter Rules du système (Stormlight et Mistborn), puis chaque module. Pour chaque bloc de
   `src/blocks.ts` de la famille, le premier journal qui le porte (compendiums triés, documents par identifiant) ; deux
   copies importées telles quelles (source de compendium gardée : le module officiel y reconnaît ses journaux). L'une

@@ -26,7 +26,7 @@ export default defineConfig({
         // Les images se suivent sans attendre l'écran : le banc en attend plusieurs par bloc.
         '--disable-frame-rate-limit',
         '--disable-gpu-vsync',
-        // PIXEL_CPU=1 : tout le rendu sur le processeur, pour comparer.
+        // PIXEL_CPU=1 : tout le rendu sur le processeur, pour savoir si un écart vient de la carte.
         ...(process.env.PIXEL_CPU
           ? ['--disable-gpu', '--disable-gpu-rasterization']
           : [
