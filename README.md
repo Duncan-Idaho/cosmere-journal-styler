@@ -23,7 +23,8 @@ It offers:
 In Foundry, **Add-on Modules** → **Install Module**, with this manifest URL:
 `https://github.com/Duncan-Idaho/cosmere-journal-styler/releases/latest/download/module.json`.
 
-Requires Foundry VTT 13 and the `cosmere-rpg` system 3.0.0 or later.
+Requires Foundry VTT 13 or later and the `cosmere-rpg` system 3.0.0 or later. Foundry 14 has only been tried with a
+system port: the official `cosmere-rpg` system does not support it yet.
 
 ## Development
 
