@@ -97,12 +97,29 @@ async function chooseInFormat(page: Page, editor: Locator, action: string): Prom
   await item.click();
 }
 
-/** Le menu Tableau de la barre, s'il est affiché ; sinon (V14, barre étroite) le sous-menu Format → Tableau. */
+/**
+ * En V14, Format reprend les menus que la barre cache faute de place (Tableau, Listes), et les cache quand la barre les
+ * montre : on lit le menu Format ouvert pour savoir où est l'entrée. Refermé ensuite.
+ */
+async function inFormat(page: Page, editor: Locator, submenu: string): Promise<boolean> {
+  await editor.locator('.editor-menu .pm-dropdown.format').click();
+  const dropdown = page.locator('#prosemirror-dropdown');
+  await expect(dropdown.locator('li[data-action]:not([hidden])').first()).toBeVisible();
+  const shown = await dropdown.evaluate(
+    (element, submenu) =>
+      element.querySelector(`li[data-action="${submenu}"]:not([hidden])`) !== null,
+    submenu,
+  );
+  await dropdown.evaluate((element) => element.remove());
+  return shown;
+}
+
+/** Le menu Tableau de la barre (V13, ou V14 assez large). */
 const tableMenu = (editor: Locator) => editor.locator('.editor-menu .pm-dropdown.tables');
 
 /** Une entrée du menu Tableau de l'éditeur. */
 async function chooseTable(page: Page, editor: Locator, action: string): Promise<void> {
-  if (!(await tableMenu(editor).isVisible())) return chooseInFormat(page, editor, action);
+  if (await inFormat(page, editor, 'tables')) return chooseInFormat(page, editor, action);
   await tableMenu(editor).click();
   await page.locator(`#prosemirror-dropdown li[data-action="${action}"]`).click();
 }
@@ -119,7 +136,7 @@ async function formatEntries(page: Page, editor: Locator, submenu: string): Prom
 
 /** Les entrées du menu Tableau (ou de Format → Tableau), menu ouvert puis refermé. */
 async function tableEntries(page: Page, editor: Locator): Promise<string[]> {
-  if (!(await tableMenu(editor).isVisible())) return formatEntries(page, editor, 'tables');
+  if (await inFormat(page, editor, 'tables')) return formatEntries(page, editor, 'tables');
   await tableMenu(editor).click();
   const actions = await page
     .locator('#prosemirror-dropdown li[data-action]')
@@ -337,8 +354,8 @@ for (const style of ['cjs-stormlight', 'cjs-mistborn']) {
       // Liste à puces : le bouton de la barre.
       await paragraph('Point').click();
       const bullets = editor.locator('.editor-menu button[data-action="bullet-list"]');
-      if (await bullets.isVisible()) await bullets.click();
-      else await chooseInFormat(gm, editor, 'bullet-list');
+      if (await inFormat(gm, editor, 'lists')) await chooseInFormat(gm, editor, 'bullet-list');
+      else await bullets.click();
       // Citation, puis l'auteur de la citation.
       await paragraph('Citation').click();
       await paragraph('Auteur').click({ modifiers: ['Shift'] });
@@ -515,6 +532,9 @@ test('double clic sur une image de l’éditeur : la fenêtre « Image » de Fou
       'icons/svg/castle.svg',
     );
   } finally {
+    // La petite fenêtre du menu n'est pas une application : la remise à zéro ne la ferme pas, et en V14 elle reste
+    // par-dessus la page pour les essais suivants.
+    await gm.evaluate(() => document.querySelector('.menu-dialog.prosemirror')?.remove());
     await deleteJournal(gm, id);
   }
 });

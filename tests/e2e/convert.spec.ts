@@ -4,7 +4,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { ACTIVE_MODULES } from './content';
 import { expect, test } from './fixtures';
-import { chooseStyle, deleteJournal, flagOf, openHeaderMenu, openJournal } from './journal';
+import {
+  chooseStyle,
+  deleteJournal,
+  flagOf,
+  headerEntry,
+  openHeaderMenu,
+  openJournal,
+} from './journal';
 
 /** Crée dans le monde une copie du premier journal officiel qui a les trois formes datées ; rend son identifiant. */
 function importDatedJournal(page: Page, moduleIds: readonly string[]): Promise<string> {
@@ -112,7 +119,7 @@ const conversionDialog = (page: Page) =>
 
 async function convertFromMenu(page: Page, journalSheet: Locator): Promise<void> {
   const entries = await openHeaderMenu(journalSheet);
-  await entries.and(page.locator('[data-action="cjsConvert"]')).click();
+  await headerEntry(entries, 'cjsConvert', 'fa-wand-magic-sparkles').click();
 }
 
 test('journal officiel : la fenêtre propose la conversion au choix d’un style cjs, qui réécrit les pages', async ({

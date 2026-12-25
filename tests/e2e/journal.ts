@@ -63,15 +63,20 @@ export function importJournal(
 }
 
 /**
- * Importe une aventure d'un compendium telle quelle (`Adventure#import`, sans le dialogue d'écrasement) ; rend ce
- * qui a été créé.
+ * Importe les journaux d'une aventure d'un compendium tels quels (`Adventure#import`, sans le dialogue
+ * d'écrasement) ; rend ce qui a été créé.
  */
 export function importAdventure(page: Page, packId: string, documentId: string): Promise<Created> {
   return page.evaluate(
     async ({ packId, documentId }) => {
       const before = new Set(game.folders.map((folder: any) => folder.id));
       const adventure = await game.packs.get(packId).getDocument(documentId);
-      const { created } = await adventure.import({ dialog: false });
+      // Les journaux et leurs dossiers seuls : l'essai ne porte que sur eux, et l'import des scènes d'une aventure ne
+      // s'achève pas en V14 sans canvas (#42).
+      const { created } = await adventure.import({
+        dialog: false,
+        importFields: ['folders', 'journal'],
+      });
       const result: Record<string, string[]> = {};
       for (const [name, documents] of Object.entries(created)) {
         result[name] = (documents as any[]).map((document) => document.id);
