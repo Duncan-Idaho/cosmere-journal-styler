@@ -11,7 +11,7 @@ GitHub.
 
 | Dépendance | Version | Source |
 | --- | --- | --- |
-| Foundry VTT | 13.351 (travail) ; 14.371 surveillée | code non public : pas de lien |
+| Foundry VTT | 13.351 (travail) ; 14.371 essayée | code non public : pas de lien |
 | Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
@@ -24,8 +24,8 @@ cours, ou d'une issue sans label.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
-Pour ce qui garde sa propre instance : `demo` (monde laissé ouvert à l'humain), `test:release` (installation depuis l'écran de configuration), `test:v14` (Foundry 14) et les essais à la main. Le banc
-principal et le banc pixel n'en ont pas besoin (voir « Bancs »). Le lanceur de ce dépôt lance une instance Foundry jetable : il installe
+Pour ce qui garde sa propre instance : `demo` (monde laissé ouvert à l'humain), `test:release` (installation depuis l'écran de configuration) et les essais à la main. Les bancs
+principal, V14 et pixel n'en ont pas besoin (voir « Bancs »). Le lanceur de ce dépôt lance une instance Foundry jetable : il installe
 les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et n'écrit jamais
 dans les données Foundry de la machine.
 
@@ -59,8 +59,8 @@ npm test
 - Tests Vitest dans `tests/**/*.test.ts` ; `tests/build.test.ts` construit le module et le charge avec une doublure.
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés.
 - Classes CSS propres au module : préfixe `cjs-`.
-- Foundry V13 est la version de travail ; le manifeste accepte la V14 (sans `maximum`, `verified` reste en V13 tant
-  que le système Cosmere n'y tourne pas, #42). Rien qui casse en V14 : pas d'AppV1 nouvelle, pas de jQuery
+- Foundry V13 est la version de travail ; le manifeste accepte la V14 et la déclare vérifiée (sans `maximum` ;
+  essayée avec un système Cosmere porté en V14, l'officiel n'y tournant pas encore, #42). Rien qui casse en V14 : pas d'AppV1 nouvelle, pas de jQuery
   dans les hooks de rendu, éléments DOM natifs.
 - Système `cosmere-rpg` 3.0.0 minimum : le 2.1.0 installé chez l'humain n'est **pas** une cible (il migre son monde
   en v3, décision du 2026-12-10) ; vérifier dans le code du système au tag `release-3.1.2`
@@ -88,8 +88,7 @@ repli). Environnement (jamais dans le dépôt) : `FOUNDRY_BANCS_JETON`, seul req
   « INACTIF », et l'essai de son contenu échoue.
 - `fixtures.ts` : une connexion MJ et une joueur **par worker** (1600 × 900) ; `gm` et `player` sont leurs pages. Après
   chaque essai, aucune erreur de console ne doit venir du module, dans aucune session ouverte. Un essai propre à ce banc
-  prend `benchTest` (`mj`, `joueur`, `reglages`) ; `test` sert aussi au banc V14, qui y trouve les fixtures de
-  `fixtures-local.ts` (`E2E_LOCAL_INSTANCE`, posé par sa configuration).
+  prend `test` (`gm`, `player`, et `mj`, `joueur`, `reglages` du kit) ; le banc V14 reprend les mêmes.
 - `essais/` : module d'essai (`cjs-essais`), attente du repos (`repos.mjs`, copie du kit vérifiée par
   `tests/kit.test.ts`) et remise à zéro : après chaque essai, tout document absent du relevé de départ est supprimé,
   imports d'aventure compris. Un essai travaille sur ses propres copies ; un essai qui modifierait un document gardé
@@ -123,15 +122,20 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
 
 ### Banc V14 (`npm run test:v14`, sur le poste seulement)
 
-- Le système Cosmere n'a pas de version V14 : `tests/e2e/v14/global-setup.ts` pose dans l'instance de test V14
-  une **doublure** de système (identifiant `cosmere-rpg`, aucun contenu) et son monde. On n'essaie que ce qui tient à
-  Foundry : ni modules officiels, ni images du système (soleil, chevrons, rendu « comme les livres » non vérifiés).
-  La doublure déclare seulement les variables du système que lisent nos feuilles (`--cosmere-color-*`,
-  `--cosmere-font-*`, valeurs de la 3.1.2) : sans elles, une couleur serait héritée du parent (#15).
-- Rejoue `editor.spec.ts` et `semantic-form.spec.ts`, plus `v14/detached.spec.ts` (journal et éditeur détachés).
-  À rejouer avec le banc V13 avant de fusionner une PR qui change ce qui se voit en jeu.
+- Par le **service de bancs**, comme le banc principal, avec `generation: '14'` : système Cosmere porté en V14
+  (3.2.0.1, le système officiel n'y tournant pas) et modules officiels.
+- Rejoue tout le banc principal, plus `v14/detached.spec.ts` (journal et éditeur détachés). À rejouer avec le banc V13
+  avant de fusionner une PR qui change ce qui se voit en jeu.
 - Différences V13 / V14 rencontrées : page de connexion (`userId`), menu d'en-tête en menu contextuel (entrées sans
-  `data-action`), classe d'un nœud de l'éditeur dans `attrs.classes` au lieu de `attrs._preserve.class`.
+  `data-action`), classe d'un nœud de l'éditeur dans `attrs.classes` au lieu de `attrs._preserve.class` ; la barre de
+  l'éditeur cache Tableau et Listes faute de place (repris par Format) ; la petite fenêtre « Image » reste ouverte
+  par-dessus la page tant qu'on ne l'enlève pas ; l'import des scènes d'une aventure ne s'achève pas sans canvas (les
+  essais n'importent que ses journaux).
+- Rendu (#42) : Foundry 14 retire la marge du premier et du dernier paragraphe d'une case de tableau ou d'un élément de
+  liste. Les encarts des livres, dessinés en tableau, y sont plus serrés (32 px le plus souvent) ; les encarts du module
+  gardent leur rendu de la V13. Tableaux, pastilles et encart à lire restent identiques aux livres.
+- Banc pixel en V14 : `PIXEL_GENERATION=14 npm run test:pixel`, pour information (rouge sur les encarts, voir
+  ci-dessus) ; le critère reste la V13.
 
 ### Banc pixel perfect (`npm run test:pixel`, sur le poste seulement)
 
@@ -245,8 +249,7 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
   `getProseMirrorMenuDropDowns`). Portrait par défaut des gabarits : `icons/svg/mystery-man-black.svg`.
 - Fenêtres détachées (V14, #41) : un éditeur y émet `plugins` sur le `document` de sa fenêtre ; l'écouteur y est
   reposé par le hook `openDetachedWindow` (jamais émis en V13). Sur ce chemin, pas d'`instanceof` sur un nœud du DOM.
-  Essayé en V14 par `npm run test:v14` (doublure de
-  système).
+  Essayé en V14 par `npm run test:v14`.
 
 ### Conversion de la forme datée
 

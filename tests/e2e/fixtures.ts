@@ -1,17 +1,7 @@
 // Fixtures du banc principal (tests/e2e/kit/fixtures.mjs) : une session MJ et une session joueur par worker, et la remise
-// à zéro par l'API après chaque essai. Le banc V14 rejoue des essais d'ici sur sa propre instance : sa configuration
-// pose E2E_LOCAL_INSTANCE, et `test` est alors celui de fixtures-local.ts.
-import {
-  expect,
-  type Page,
-  type PlaywrightTestArgs,
-  type PlaywrightTestOptions,
-  type PlaywrightWorkerArgs,
-  type PlaywrightWorkerOptions,
-  type TestType,
-} from '@playwright/test';
+// à zéro par l'API après chaque essai. Le banc V14 les reprend sur une instance Foundry 14 du même service.
+import { expect, type Page } from '@playwright/test';
 import { ESSAIS_ID, GM, MODULE_ID, moduleErrors, PLAYER } from './content';
-import { test as localTest } from './fixtures-local';
 import { creerFixtures, type SessionBanc } from './kit/fixtures.mjs';
 
 interface Fixtures {
@@ -45,8 +35,8 @@ async function track(session: SessionBanc, use: (session: SessionBanc) => Promis
     throw new Error(`erreurs du module (${session.utilisateur}) : ${left.join('\n')}`);
 }
 
-/** Pour un essai du banc principal seulement : les sessions du kit (`mj`, `joueur`), `reglages`… */
-export const benchTest = creerFixtures({
+/** Les essais : `gm` et `player`, les sessions du kit (`mj`, `joueur`), `reglages`… */
+export const test = creerFixtures({
   mj: GM,
   joueur: PLAYER,
   moduleEssai: ESSAIS_ID,
@@ -64,14 +54,5 @@ export const benchTest = creerFixtures({
     { auto: true },
   ],
 });
-
-type SharedTest = TestType<
-  PlaywrightTestArgs & PlaywrightTestOptions & Fixtures,
-  PlaywrightWorkerArgs & PlaywrightWorkerOptions
->;
-
-export const test: SharedTest = process.env.E2E_LOCAL_INSTANCE
-  ? (localTest as unknown as SharedTest)
-  : (benchTest as unknown as SharedTest);
 
 export { expect };

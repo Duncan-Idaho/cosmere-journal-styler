@@ -1,6 +1,6 @@
 // Essai 5 : conversion de l'ancien réglage `journalStyles` au chargement d'une session MJ, jamais d'un joueur seul.
 import { ESSAIS_ID, MODULE_ID } from './content';
-import { benchTest as test, expect } from './fixtures';
+import { test, expect } from './fixtures';
 import { createJournal, deleteJournal, flagOf } from './journal';
 import { attendrePret, attendreRepos } from './kit/foundry.mjs';
 

@@ -33,9 +33,10 @@ async function checkModules(page: Page, modules: readonly string[]): Promise<voi
 }
 
 /** La mise en place d'un banc où ces modules officiels sont actifs. */
-export const benchSetup = (modules: readonly string[]) =>
+export const benchSetup = (modules: readonly string[], generation = '13') =>
   miseEnPlace({
     module: MODULE_ID,
+    generation,
     // dist/ : le module construit (`npm run build`, fait par le script npm du banc).
     liens: ['dist', 'tests/e2e/essais'],
     modules: [ESSAIS_ID],

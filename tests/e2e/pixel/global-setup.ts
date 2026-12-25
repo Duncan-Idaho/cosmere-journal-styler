@@ -3,4 +3,4 @@
 import { benchSetup } from '../bench-setup';
 import { PIXEL_MODULES } from './content';
 
-export default benchSetup(PIXEL_MODULES);
+export default benchSetup(PIXEL_MODULES, process.env.PIXEL_GENERATION ?? '13');

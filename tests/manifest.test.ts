@@ -11,7 +11,7 @@ describe('module.json', () => {
   });
 
   it('déclare le système (3.0.0 minimum) et Foundry 13 et plus, sans maximum', () => {
-    expect(manifest.compatibility).toEqual({ minimum: '13', verified: '13.351' });
+    expect(manifest.compatibility).toEqual({ minimum: '13', verified: '14.371' });
     expect(manifest.relationships.systems).toEqual([
       { id: 'cosmere-rpg', type: 'system', compatibility: { minimum: '3.0.0' } },
     ]);

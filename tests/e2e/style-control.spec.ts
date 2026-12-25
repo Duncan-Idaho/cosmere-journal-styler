@@ -7,6 +7,7 @@ import {
   createJournal,
   deleteJournal,
   flagOf,
+  headerEntry,
   openHeaderMenu,
   openJournal,
   styleClasses,
@@ -58,7 +59,7 @@ test('le joueur observateur n’a pas l’entrée « Style » dans le menu d’e
   try {
     // Le MJ l'a : la même fiche, le même menu.
     const gmEntries = await openHeaderMenu(await openJournal(gm, id));
-    await expect(gmEntries.and(gm.locator('[data-action="cjsStyle"]'))).toHaveCount(1);
+    await expect(headerEntry(gmEntries, 'cjsStyle', 'fa-palette')).toHaveCount(1);
 
     // Chez le joueur, Foundry cache le bouton ⋮ quand le menu n'a aucune entrée visible : l'entrée est absente
     // du menu, qu'il soit montré ou non.
@@ -70,7 +71,7 @@ test('le joueur observateur n’a pas l’entrée « Style » dans le menu d’e
     const toggle = playerSheet.locator('.window-header [data-action="toggleControls"]');
     if (await toggle.isVisible()) {
       const entries = await openHeaderMenu(playerSheet);
-      await expect(entries.and(player.locator('[data-action="cjsStyle"]'))).toHaveCount(0);
+      await expect(headerEntry(entries, 'cjsStyle', 'fa-palette')).toHaveCount(0);
     }
   } finally {
     await deleteJournal(gm, id);
