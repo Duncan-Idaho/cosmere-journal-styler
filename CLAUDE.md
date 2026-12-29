@@ -96,6 +96,9 @@ repli). Environnement (jamais dans le dépôt) : `FOUNDRY_BANCS_JETON`, seul req
 - Les pages ne sont pas rechargées entre deux essais : ce qu'un essai remplace dans la page, il le remet dans un
   `finally`. Un réglage se change par `reglages.poser('module.cle', valeur)`. Un essai « sans le MJ » envoie sa page sur
   `about:blank` puis la ramène (`legacy.spec.ts`) ; il ne ferme jamais une session.
+- `startup.spec.ts` : le module démarre **sans** le module d'essai (page du MJ seule rechargée). La remise à zéro ne rend
+  ni les scènes modifiées ni la vue : aucun essai n'y touche (sessions sans canevas, vérifié sur le banc complet, #66) ;
+  un essai qui le ferait doit d'abord les faire restaurer.
 - **Jamais d'attente fixe** (`waitForTimeout`, `setTimeout`) : une assertion qui réessaie ou, pour vérifier que « rien ne se
   passe », `attendreRepos(page)` du kit après avoir vu l'effet du geste.
 - Gestes réels : barre latérale → journal → menu ⋮ → « Style » → dialogue (`journal.ts`). Le contenu officiel est
