@@ -19,8 +19,8 @@ versions sont tenues à jour par des issues de ce dépôt.
 
 ## Connaissances nouvelles
 
-Ce qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section « Pour le pilote » de l'état de l'issue en
-cours, ou d'une issue sans label.
+Ce qui servirait au-delà de ce module (Foundry, système, modules tiers) se fait savoir aussitôt par l'outil `remonter`
+du gouverneur (skill `remontee`) : un sujet par appel, compréhensible seul.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
@@ -43,7 +43,7 @@ Prérequis du poste (Windows, PowerShell 7), fournis hors de ce dépôt et régl
 - `FOUNDRY_TEST_PROTECTED` : dossiers de la machine où rien ne doit être écrit, séparés par « ; ».
 
 Les fichiers du lanceur sont une copie : on ne les modifie pas ici (une nouvelle copie arrive par une issue de ce
-dépôt) ; un défaut se signale dans « Pour le pilote ».
+dépôt) ; un défaut se signale par l'outil `remonter`.
 
 ## Développement
 
@@ -69,7 +69,7 @@ npm test
 ### Bancs : le banc principal (`npm run test:e2e`, sur le poste seulement)
 
 Kit de banc copié tel quel dans `tests/e2e/kit/` (version dans `VERSION`, guide complet dans `BANCS.md`) ; on ne le modifie
-pas ici : un écart se signale dans « Pour le pilote », et une nouvelle copie arrive par une issue de ce dépôt.
+pas ici : un écart se signale par l'outil `remonter`, et une nouvelle copie arrive par une issue de ce dépôt.
 
 `npm run test:e2e` construit le module et joue `tests/e2e/*.spec.ts` par le **service de bancs** du poste : il tient la file
 d'attente, lance une instance Foundry prête (modules officiels compris), la suit et la nettoie. Ce banc ne lance jamais
