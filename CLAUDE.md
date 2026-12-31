@@ -12,7 +12,7 @@ GitHub.
 | Dépendance | Version | Source |
 | --- | --- | --- |
 | Foundry VTT | 13.351 (travail) ; 14.371 essayée | code non public : pas de lien |
-| Système `cosmere-rpg` | 3.2.1 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.2.1` |
+| Système `cosmere-rpg` | 3.2.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.2.2` |
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt.
@@ -63,7 +63,7 @@ npm test
   essayée avec un système Cosmere porté en V14, l'officiel n'y tournant pas encore, #42). Rien qui casse en V14 : pas d'AppV1 nouvelle, pas de jQuery
   dans les hooks de rendu, éléments DOM natifs.
 - Système `cosmere-rpg` 3.0.0 minimum : le 2.1.0 installé chez l'humain n'est **pas** une cible (il migre son monde
-  en v3, décision du 2026-12-10) ; vérifier dans le code du système au tag `release-3.2.1`
+  en v3, décision du 2026-12-10) ; vérifier dans le code du système au tag `release-3.2.2`
   que ce qu'on utilise existe.
 
 ### Bancs : le banc principal (`npm run test:e2e`, sur le poste seulement)
