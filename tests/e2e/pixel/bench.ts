@@ -221,8 +221,8 @@ function placeRegion(content: Locator, region: RegionSpec, index: number): Promi
   return content.evaluate(
     async (root, { region, index }) => {
       const elements: Element[] = (globalThis as any).cjsFindRegions(root, region)[index];
-      elements[0]!.scrollIntoView({ block: 'start', inline: 'nearest' });
-      // Toutes les images de la page : une image plus haut, chargée plus tard, déplacerait le bloc.
+      // Toutes les images de la page, puis seulement le défilement : une image plus haut, chargée après, déplacerait le
+      // bloc (#71 : le même bloc à des hauteurs différentes d'un côté à l'autre, ou sous la fenêtre).
       const images = [...root.querySelectorAll('img')] as HTMLImageElement[];
       for (const image of images) image.loading = 'eager';
       await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
@@ -232,6 +232,7 @@ function placeRegion(content: Locator, region: RegionSpec, index: number): Promi
         if (animation.effect?.getComputedTiming().endTime === Infinity) animation.cancel();
         else animation.finish();
       }
+      elements[0]!.scrollIntoView({ block: 'start', inline: 'nearest' });
       const frames = () =>
         new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       // Repeint complet à cette position : des tuiles peintes plus tôt, à une autre position de défilement, ne
