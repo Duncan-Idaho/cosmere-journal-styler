@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  timeout: 1_800_000,
+  // Par source (1,4 min au plus observées) ; une étape bloquée échoue plus tôt (`timings.ts`).
+  timeout: 300_000,
   expect: { timeout: 15_000 },
   reporter: [['list'], ['./tests/e2e/kit/reporter.mjs']],
   // Captures et rapports : jamais dans le dépôt (test-results/ est ignoré).

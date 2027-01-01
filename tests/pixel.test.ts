@@ -7,6 +7,7 @@ import { BLOCKS } from '../src/blocks';
 import { convertHtml } from '../src/convert';
 import { OFFICIAL_MODULES } from './e2e/content';
 import { arbitrate, type Arbitrage } from './e2e/pixel/arbitrages';
+import { takeTimings, timed } from './e2e/pixel/timings';
 import { comparePng, THRESHOLD, withinThreshold } from './e2e/pixel/compare';
 import { buildPage, buildSheet, diffImage, sheetId, zoomBox } from './e2e/pixel/page';
 import {
@@ -520,5 +521,19 @@ describe('rapport', () => {
     expect(describeResult(retried)).toBe(
       'sl-blue — p/A p1 #1 : identique (10×5, 3 captures de chaque côté)',
     );
+  });
+});
+
+describe('étapes du banc pixel (#71)', () => {
+  it('rend le résultat d’une étape qui répond', async () => {
+    await expect(timed('essai', async () => 42)).resolves.toBe(42);
+    expect(takeTimings()).toContain('essai');
+  });
+
+  it('échoue en nommant l’étape qui ne répond pas', async () => {
+    await expect(timed('capture', () => new Promise(() => {}), 10)).rejects.toThrow(
+      'étape « capture » sans réponse',
+    );
+    takeTimings();
   });
 });

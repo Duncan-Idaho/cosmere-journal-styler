@@ -158,6 +158,10 @@ $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-journal-styler/rele
 - Aucune attente fixe : captures par CDP jusqu'à deux images de suite identiques, animations de la fiche menées à leur
   fin (annulées si elles sont sans fin : des images des Handbook et de Scenarios), transitions de Foundry à 1 ms pendant la conversion, images qui se suivent sans attendre l'écran
   (`--disable-frame-rate-limit`). Banc complet : environ 4 min (30 avant #56). Chaque rapport donne la durée cumulée de chaque étape (`timings.ts`).
+- Stabilité (#71) : les images de la page sont chargées **avant** le défilement vers le bloc (chargées après, elles le
+  déplaçaient : même bloc à des hauteurs différentes d'un côté à l'autre, mesures instables). Chaque étape (`timed`,
+  `timings.ts`) échoue après 60 s en se nommant, et une source après 5 min : un blocage unique de 30 min (Stonewalkers,
+  cause non trouvée) n'a pas été revu ; s'il revient, le message dit quelle étape.
 - Sources (`content.ts`) : Starter Rules du système (Stormlight et Mistborn), puis chaque module. Pour chaque bloc de
   `src/blocks.ts` de la famille, le premier journal qui le porte (compendiums triés, documents par identifiant) ; deux
   copies importées telles quelles (source de compendium gardée : le module officiel y reconnaît ses journaux). L'une
